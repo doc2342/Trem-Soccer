@@ -270,6 +270,9 @@ export const CONFIG = {
   //   do cruzamento alto; escanteio: − na chance do cabeceio por (Força − referencia) / 25. referencia: a Força média dos goleiros
   grade: false,
   gradeValores: {
+    // penalti (15/11, ajuste fino): das faltas na faixa 5 por dentro (a área). Era o CONFIG.penalti do V0 (0,072, das faltas no centro do ataque):
+    // 4,8% dos gols, ~0,13 por jogo. 0,135 → ~8,8% (Brasileirão), +0,07 gol por jogo
+    penalti: 0.135,
     lotacao: { E: 1.6, e: 2.0, C: 2.2, resto: 0.6 }, compactacao: { razao: 0.9 }, pesoPosse: { C: 1.5, e: 1.25, E: 1 },
     passagemPorDentro: { "4D": -0.10, "5D": -0.10, "4d": 0.10, "5d": 0.10 },
     vazio: 6, basculacao: 0.6, zonaCinza: 0.15, vazia: 0.35, ameaca: 1.3, emprestimo: 0.65, fisicoLado: 0.3, buracoZaga: 0.25, buracoLateral: 0.2,
@@ -1928,7 +1931,7 @@ function jogarPartida(rng, casa, fora, opcoes) {
           fraca = null; kFraca = -1;
           if (d.recomeca && !d.pivo) return recomecar(para, d); // lesão: o time recomeça dali
           if (d.parada) {
-            const penal = naFaixa5 && lado === "C" && rng.chance(CONFIG.penalti); // pênalti só dentro da área (faixa 5 por dentro)
+            const penal = naFaixa5 && lado === "C" && rng.chance(CONFIG.gradeValores.penalti); // pênalti só dentro da área (faixa 5 por dentro)
             if (d.pivo && d.marcador) { recebe(d.pivo); evento(i, "falta", comTrilha(penal ? marcaPenalti(i, d) : `Falta de ${nm(d.marcador)} em ${nm(d.pivo)} ${ondeDe(para)}.`)); }
             else if (penal) evento(i, "falta", "A falta foi dentro da área: pênalti!");
             return bolaParada(i, "falta", lado, penal);
