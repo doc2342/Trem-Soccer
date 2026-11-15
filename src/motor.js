@@ -274,6 +274,9 @@ export const CONFIG = {
     // 4,8% dos gols, ~0,13 por jogo. 0,135 → ~8,8% (Brasileirão), +0,07 gol por jogo
     penalti: 0.135,
     // ocupação da área com a bola pelo lado (15/11): fração do peso que vai para a área (ver prepararTime)
+    // ataquesPorMinuto (15/11, ajuste fino): na grade, no lugar do da T1 (0,79). Os gols seguem as posses (cada ataque já termina em chute mais que o real):
+    // 0,79 → 78 posses e 2,24 gols; 0,91 → ~90 posses (Premier 71–91) e ~2,5 gols. Cruzar mais ou chutar mais de longe só trocava chance boa por pior
+    ataquesPorMinuto: 0.91,
     ocupacao: { lado: 0.6, centro: 0.5 }, // régua 300: chutes da faixa 5 pelo centro 93→82%, cut-backs 0,07→0,23, 4-2-3-1×4-4-2 +0,99→+0,36; gols iguais
     lotacao: { E: 1.6, e: 2.0, C: 2.2, resto: 0.6 }, compactacao: { razao: 0.9 }, pesoPosse: { C: 1.5, e: 1.25, E: 1 },
     passagemPorDentro: { "4D": -0.10, "5D": -0.10, "4d": 0.10, "5d": 0.10 },
@@ -2092,7 +2095,7 @@ function jogarPartida(rng, casa, fora, opcoes) {
         * (CONFIG.regrasT1 && t.instr.aoPerder === "pressionar" ? 1 + CONFIG.transicao.pressionar.gasto : 1);
       jog.energia = Math.max(0, jog.energia - gasto);
     }
-    const ritmo = CONFIG.ataquesPorMinuto * (1 + times.reduce((s, t) => s + t.instr.mentalidade * (t.instr.mentalidade < 0 ? CONFIG.ritmoPorRetranca : CONFIG.ritmoPorMentalidade), 0)) * (naCera[0] || naCera[1] ? CONFIG.cera.ritmo : 1);
+    const ritmo = (CONFIG.grade ? CONFIG.gradeValores.ataquesPorMinuto : CONFIG.ataquesPorMinuto) * (1 + times.reduce((s, t) => s + t.instr.mentalidade * (t.instr.mentalidade < 0 ? CONFIG.ritmoPorRetranca : CONFIG.ritmoPorMentalidade), 0)) * (naCera[0] || naCera[1] ? CONFIG.cera.ritmo : 1);
     const n = (rng.chance(Math.min(1, ritmo)) ? 1 : 0) + (rng.chance(Math.max(0, ritmo - 1)) ? 1 : 0);
     for (let k = 0; k <= n; k++) {
       if (sujo || (k === 0 && min % CONFIG.recalcularACada === 1)) {
