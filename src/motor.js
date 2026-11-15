@@ -273,6 +273,8 @@ export const CONFIG = {
     // penalti (15/11, ajuste fino): das faltas na faixa 5 por dentro (a área). Era o CONFIG.penalti do V0 (0,072, das faltas no centro do ataque):
     // 4,8% dos gols, ~0,13 por jogo. 0,135 → ~8,8% (Brasileirão), +0,07 gol por jogo
     penalti: 0.135,
+    // ocupação da área com a bola pelo lado (15/11): fração do peso que vai para a área (ver prepararTime)
+    ocupacao: { lado: 0.6, centro: 0.5 }, // régua 300: chutes da faixa 5 pelo centro 93→82%, cut-backs 0,07→0,23, 4-2-3-1×4-4-2 +0,99→+0,36; gols iguais
     lotacao: { E: 1.6, e: 2.0, C: 2.2, resto: 0.6 }, compactacao: { razao: 0.9 }, pesoPosse: { C: 1.5, e: 1.25, E: 1 },
     passagemPorDentro: { "4D": -0.10, "5D": -0.10, "4d": 0.10, "5d": 0.10 },
     vazio: 6, basculacao: 0.6, zonaCinza: 0.15, vazia: 0.35, ameaca: 1.3, emprestimo: 0.65, fisicoLado: 0.3, buracoZaga: 0.25, buracoLateral: 0.2,
@@ -571,6 +573,26 @@ function recalcular(t, saldo) {
     if (W > limite) forca[z] *= (limite + (W - limite) * L.resto) / W;
   };
   if (CONFIG.regrasT1 || grade) for (const z of Z) { lotar(t.atk, t.zonas[z], z); lotar(t.def, t.zonasDef[z], z); }
+  // ocupação da área (15/11, opção A aprovada pelo dono): com a bola na faixa 4 ou 5 de um lado, quem joga daquele lado (lateral, ala, meia, ponta) leva
+  // a fração ocupacao.lado do peso dele no 4 do lado e no meio-espaço do 4 para a zona da área daquele lado (5E/5D), e o centroavante leva ocupacao.centro
+  // do 5C para o meio-espaço de perto (5e/5d): a área atacada em três faixas. Guarda as faixas 4–5 de base e as de cada lado; o ataque troca pela bola
+  if (grade) {
+    const OC = G.ocupacao, F45 = Z.filter(z => z[0] === "4" || z[0] === "5");
+    t.ocupa = { base: { zonas: Object.fromEntries(F45.map(z => [z, t.zonas[z]])), atk: Object.fromEntries(F45.map(z => [z, t.atk[z]])) } };
+    for (const s of ["E", "D"]) {
+      const h = s === "E" ? "e" : "d", zonas = Object.fromEntries(F45.map(z => [z, t.zonas[z].map(o => ({ ...o }))]));
+      const passa = (jog, de, para, f) => { const o = zonas[de].find(x => x.jog === jog); if (!o || !(f > 0)) return; const dw = f * o.w, dp = f * o.p; o.w -= dw; o.p -= dp;
+        const d = zonas[para].find(x => x.jog === jog); if (d) { d.w += dw; d.p += dp; } else zonas[para].push({ jog, w: dw, p: dp }); };
+      for (const jog of t.emCampo) {
+        const P = POSICOES[jog.pos];
+        if (P.lado === s) { passa(jog, "4" + s, "5" + s, OC.lado); passa(jog, "4" + h, "5" + s, OC.lado); }
+        else if (jog.pos === "SC" || jog.pos === "FC") passa(jog, "5C", "5" + h, OC.centro);
+      }
+      const atk = {};
+      for (const z of F45) { atk[z] = zonas[z].reduce((v, o) => v + o.w * habilidadeAtaque(o.jog.at, z) * mAtk[linhaDaZona(z)], 0); lotar(atk, zonas[z], z); }
+      t.ocupa[s] = { zonas, atk };
+    }
+  }
   // compactação na grade (spec 9.3): a defesa da faixa k (2 a 5) só vale até razao vezes a da faixa k−1 no mesmo corredor (já compactada);
   // o que passa disso não conta (o bolsão entre as linhas). As faixas 2–3 entram assim no controle do meio
   const centroDaDefesa = grade ? "1C" : "DC";
@@ -1028,6 +1050,9 @@ export function simularPartida(rng, casa, fora, opcoes = {}) {
   CONFIG.regrasT1 = true;
   try { return jogarPartida(rng, casa, fora, opcoes); } finally { Object.assign(CONFIG, antes); CONFIG.regrasT1 = false; }
 }
+// troca as faixas 4–5 do ataque pelas da ocupação do lado s ("E"/"D"; outro valor: a base). Ver a ocupação da área em prepararTime
+function aplicarOcupacao(t, s) { const V = t.ocupa[s] || t.ocupa.base; for (const z in V.zonas) { t.zonas[z] = V.zonas[z]; t.atk[z] = V.atk[z]; } }
+
 function jogarPartida(rng, casa, fora, opcoes) {
   const chuva = opcoes.chuva || 0, calor = opcoes.calor ? 1 + CONFIG.calor : 1, grande = !!opcoes.jogoGrande;
   const times = [iniciar(casa, rng, grande), iniciar(fora, rng, grande)], estat = [novaEstatistica(), novaEstatistica()];
@@ -1727,6 +1752,11 @@ function jogarPartida(rng, casa, fora, opcoes) {
       // atrair conduzindo: o companheiro mais forte ao lado ou à frente de k (-1: ninguém) e quanto há de marcação para puxar em k
       const vizinhoLivre = k => { const b = k - k % 5, c = k % 5; let m = -1, w = G.presenca; for (const x of [c > 0 ? b + c - 1 : -1, c < 4 ? b + c + 1 : -1, b < 20 ? b + 5 + c : -1]) if (x >= 0 && PESO[x] >= w) { w = PESO[x]; m = x; } return m; };
       const atracao = k => Math.min(1, defesaNo(k) / AC.marcador);
+      // ocupação da área (prepararTime): com a bola nas faixas 4–5 de um lado, as zonas das faixas 4–5 passam às daquele lado; volta à base no fim do ataque
+      let ladoOc = null;
+      const ocupar = () => { const c = ka % 5, s = ka >= 15 && c !== 2 ? (c < 2 ? "E" : "D") : null; if (s === ladoOc || !atk.ocupa) return; ladoOc = s; aplicarOcupacao(atk, s);
+        for (let k = 15; k < 25; k++) { const z = ZONAS_GRADE[k]; AT[k] = atk.atk[z] + Zv; PESO[k] = 0; for (const o of atk.zonas[z]) PESO[k] += o.w; }
+        CHEGA.length = 0; APARECE.length = 0; };
       // a foto do lance: antes de escolher, cada zona já tem quem recebe e quem marca, e o mano a mano entre eles (acima ou abaixo da média da zona) pesa no
       // duelo. Quem decide bem o vê (ve, 0 a 1, cai sob pressão); quem decide mal vê só a média. Na faixa 5, quem chega é quem se movimenta melhor (dono, 01/11)
       let FOTO = [], ve = 0, sq, sm = 0;
@@ -1890,6 +1920,7 @@ function jogarPartida(rng, casa, fora, opcoes) {
         if (rep) { const z = reposicaoDoGoleiro(rep); if (z) seguir(z); else if (z === undefined) return; }
         for (let n = rep ? 1 : 0; ; n++) { // a reposição é o 1º passo
           // o passe precisa de alguém nosso no destino; a condução (só com quem leva a bola) pode ir para o espaço vazio
+          ocupar();
           lanc = portador ? G.lancamento * (portador.at[A.plo] - 25) / 25 : 0;
           if (portador) conduz = G.conduzir.base + G.conduzir.peso * (media(portador.at[A.dri], portador.at[A.vel], portador.at[A.dom]) - 25) / 25;
           // a zona sem ninguém nosso, para a frente (Tarefa 9b): na faixa 4 por dentro, passe entrelinhas para quem aparece ali (no pé; com a zona ocupada também, outro aparece ao lado de quem já está lá, menos na zona lotada); no resto, passe
@@ -1986,6 +2017,7 @@ function jogarPartida(rng, casa, fora, opcoes) {
           dif = difDe(atual);
         }
       } finally {
+        if (ladoOc) aplicarOcupacao(atk, null);
         eg.passosPorAtaque.push(certos);
         if (certos >= 10) eg.posses10++;
         if (e.gols > gols0) eg.passosNoGol.push(certos);
