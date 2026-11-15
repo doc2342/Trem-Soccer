@@ -1745,7 +1745,9 @@ function jogarPartida(rng, casa, fora, opcoes) {
           aperta: sq ? G.foto.marca * (decisao(sq.at) - 25) + G.pressaoJogador * (temPapel(sq, "pressionador") ? Math.max(P, G.pressionador) : P) * (media(sq.at[A.vel], sq.at[A.res], sq.at[A.agr], sq.at[A.equ]) - 25) : 0 };
       };
       const manoDe = o => { if (o.goleiro) return 0;
-        const F = fotoDe(o.i), a = o.espaco || o.entre ? 0 : o.conduzir ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : F.da;
+        // a condução compara quem leva com a média dos companheiros no destino; na faixa 5 ele fica fora da média, e sem ninguém lá ela era 0:
+        // o ponta que conduzia para a área vazia de companheiros ganhava ~97% (09/11, achado no ajuste do Apoiador). Sem companheiro, não há mano a mano
+        const F = fotoDe(o.i), a = o.espaco || o.entre ? 0 : o.conduzir ? (F.quem ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : 0) : F.da;
         return (G.foto.peso * (a - F.dd) - F.aperta) / 25; }; // Decisões sem a bola: quem marca acerta a hora do bote; a pressão rende pelo fôlego, pela pegada e pelo trabalho de quem pressiona
       const valorDe = o => {
         if (o.fim && o.tipo === "finalizar") { // vale mais quanto melhor quem tem a bola para aquilo e quanto menos gente em cima dele

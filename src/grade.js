@@ -315,6 +315,8 @@ export const LIMITE_DE_PASSOS = 30;
 // Pivô escora (volta) e não leva; Flutuante gira a bola (lado, volta, diagonal) e leva um pouco; Pressionador ataca a frente
 export const PREFERENCIA = {
   pivo: { voltar: 1.3, conduzir: 0.7 },
+  // lateral: o Apoiador vai ao fundo e cruza (09/11: sem isso cruzava menos que o Fixo; 1,6/1,4 já piora, o cruzamento vale pouco)
+  apoiador: { cruzar: 1.3, finalizar: 1.2 },
   flutuante: { lado: 1.2, voltar: 1.15, diagonal: 1.15, conduzir: 1.1 },
   pressionador: { subir: 1.15, diagonal: 1.1, conduzir: 1.1 },
   // pontas; cruzar, chutar e finalizar são os fins da jogada (o cruzamento da faixa 4, o chute da zona 14, a finalização da faixa 5)

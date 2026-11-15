@@ -34,7 +34,9 @@ export const PAPEIS = {
     mapas: { DR: { com: { AD: 0.30, MD: 0.40, DC: 0.05, DD: 0.25 }, sem: { AD: 0.10, MD: 0.40, DC: 0.05, DD: 0.45 } }, WBR: { com: { AD: 0.32, MD: 0.42, DD: 0.26 }, sem: { AD: 0.10, MD: 0.45, DD: 0.45 } } },
     // na grade: sobe pelo lado até as faixas 4–5; o ala (padrão) fica na faixa 2 sem a bola
     grade: {
-      DR: { com: { "1D": 0.20, "1d": 0.05, "2D": 0.15, "3D": 0.25, "4D": 0.20, "5D": 0.15 }, sem: { "1D": 0.45, "1d": 0.05, "2D": 0.25, "3D": 0.15, "4D": 0.10 } },
+      // sem a bola, quase na linha do Fixo (09/11: era 1D 0,45, 1d 0,05, 3D 0,15, 4D 0,10, e sofria 0,10 gol a mais com a defesa armada);
+      // o custo dele fica na transição, pego lá na frente
+      DR: { com: { "1D": 0.20, "1d": 0.05, "2D": 0.15, "3D": 0.25, "4D": 0.20, "5D": 0.15 }, sem: { "1D": 0.50, "1d": 0.10, "2D": 0.25, "3D": 0.10, "4D": 0.05 } },
       WBR: { com: { "1D": 0.16, "2D": 0.20, "3D": 0.32, "4D": 0.20, "5D": 0.12 }, sem: { "1D": 0.35, "2D": 0.45, "3D": 0.10, "4D": 0.10 } },
     },
     gasto: { DR: 1.10, WBR: 1.15 },

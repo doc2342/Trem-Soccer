@@ -606,6 +606,8 @@ const __grade = (() => {
   // Pivô escora (volta) e não leva; Flutuante gira a bola (lado, volta, diagonal) e leva um pouco; Pressionador ataca a frente
   const PREFERENCIA = {
     pivo: { voltar: 1.3, conduzir: 0.7 },
+    // lateral: o Apoiador vai ao fundo e cruza (09/11: sem isso cruzava menos que o Fixo; 1,6/1,4 já piora, o cruzamento vale pouco)
+    apoiador: { cruzar: 1.3, finalizar: 1.2 },
     flutuante: { lado: 1.2, voltar: 1.15, diagonal: 1.15, conduzir: 1.1 },
     pressionador: { subir: 1.15, diagonal: 1.1, conduzir: 1.1 },
     // pontas; cruzar, chutar e finalizar são os fins da jogada (o cruzamento da faixa 4, o chute da zona 14, a finalização da faixa 5)
@@ -682,7 +684,9 @@ const __papeis = (() => {
       mapas: { DR: { com: { AD: 0.30, MD: 0.40, DC: 0.05, DD: 0.25 }, sem: { AD: 0.10, MD: 0.40, DC: 0.05, DD: 0.45 } }, WBR: { com: { AD: 0.32, MD: 0.42, DD: 0.26 }, sem: { AD: 0.10, MD: 0.45, DD: 0.45 } } },
       // na grade: sobe pelo lado até as faixas 4–5; o ala (padrão) fica na faixa 2 sem a bola
       grade: {
-        DR: { com: { "1D": 0.20, "1d": 0.05, "2D": 0.15, "3D": 0.25, "4D": 0.20, "5D": 0.15 }, sem: { "1D": 0.45, "1d": 0.05, "2D": 0.25, "3D": 0.15, "4D": 0.10 } },
+        // sem a bola, quase na linha do Fixo (09/11: era 1D 0,45, 1d 0,05, 3D 0,15, 4D 0,10, e sofria 0,10 gol a mais com a defesa armada);
+        // o custo dele fica na transição, pego lá na frente
+        DR: { com: { "1D": 0.20, "1d": 0.05, "2D": 0.15, "3D": 0.25, "4D": 0.20, "5D": 0.15 }, sem: { "1D": 0.50, "1d": 0.10, "2D": 0.25, "3D": 0.10, "4D": 0.05 } },
         WBR: { com: { "1D": 0.16, "2D": 0.20, "3D": 0.32, "4D": 0.20, "5D": 0.12 }, sem: { "1D": 0.35, "2D": 0.45, "3D": 0.10, "4D": 0.10 } },
       },
       gasto: { DR: 1.10, WBR: 1.15 },
@@ -2841,7 +2845,9 @@ const __motor = (() => {
             aperta: sq ? G.foto.marca * (decisao(sq.at) - 25) + G.pressaoJogador * (temPapel(sq, "pressionador") ? Math.max(P, G.pressionador) : P) * (media(sq.at[A.vel], sq.at[A.res], sq.at[A.agr], sq.at[A.equ]) - 25) : 0 };
         };
         const manoDe = o => { if (o.goleiro) return 0;
-          const F = fotoDe(o.i), a = o.espaco || o.entre ? 0 : o.conduzir ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : F.da;
+          // a condução compara quem leva com a média dos companheiros no destino; na faixa 5 ele fica fora da média, e sem ninguém lá ela era 0:
+          // o ponta que conduzia para a área vazia de companheiros ganhava ~97% (09/11, achado no ajuste do Apoiador). Sem companheiro, não há mano a mano
+          const F = fotoDe(o.i), a = o.espaco || o.entre ? 0 : o.conduzir ? (F.quem ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : 0) : F.da;
           return (G.foto.peso * (a - F.dd) - F.aperta) / 25; }; // Decisões sem a bola: quem marca acerta a hora do bote; a pressão rende pelo fôlego, pela pegada e pelo trabalho de quem pressiona
         const valorDe = o => {
           if (o.fim && o.tipo === "finalizar") { // vale mais quanto melhor quem tem a bola para aquilo e quanto menos gente em cima dele
