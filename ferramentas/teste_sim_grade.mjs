@@ -18,7 +18,8 @@ const p = simularPartida(criarRng(3), a, b, { registro: reg }), sem = simularPar
 assert.deepEqual(p.placar, sem.placar); assert.equal(JSON.stringify(p.narracao), JSON.stringify(sem.narracao));
 for (const i of [0, 1]) {
   const g = p.estat[i].grade, passos = reg.filter(r => r[0] === i && r[1] !== "fim");
-  const tent = Object.values(g.passos).reduce((s, x) => s + x[0], 0) + g.conducoes[0], cert = Object.values(g.passos).reduce((s, x) => s + x[1], 0) + g.conducoes[1];
+  // + as corridas ao fundo (estat.grade.fundos: no registro com o tipo "fundo", fora dos passes e das conduções)
+  const tent = Object.values(g.passos).reduce((s, x) => s + x[0], 0) + g.conducoes[0] + g.fundos[0], cert = Object.values(g.passos).reduce((s, x) => s + x[1], 0) + g.conducoes[1] + g.fundos[1];
   assert.equal(passos.length, tent, `time ${i}: tentados`); assert.equal(passos.filter(r => r[6]).length, cert, `time ${i}: certos`);
   assert.equal(reg.filter(r => r[0] === i && r[1] === "fim").length, p.estat[i].ataques, `time ${i}: um fim por ataque`);
 }

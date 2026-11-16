@@ -362,4 +362,16 @@ const A = onze("4-2-3-1", 1), B = onze("4-4-2", 2);
   assert.ok(lento.xg - rapido.xg > lento0.xg - rapido0.xg + 0.03, "o volante rápido e inteiro fecha o lado");
 }
 
+// 21. Corrida ao fundo (opção B, dono 15/11): de 4E/4D, o ponta corre para a linha de fundo pela Velocidade dele contra a do lateral. Ponta 45 contra
+// lateral 10 chega mais (e acerta mais) que ponta 10 contra lateral 45; a corrida não é drible (as conduções não a contam)
+{
+  const P3 = onze("4-3-3 com pontas", 1), PONTAS = ["RW", "LW", "AMR", "AML", "MR", "ML"], LATS = ["DR", "DL"];
+  const vel = (l, ps, v) => l.map(x => ps.includes(x.pos) ? comAtr([x], ["vel"], v)[0] : x);
+  const mede = (vp, vl) => { const t = [0, 0]; partidas(vel(P3, PONTAS, vp), vel(B, LATS, vl), {}, {}, p => { const f = p.estat[0].grade.fundos; t[0] += f[0]; t[1] += f[1]; }); return t; };
+  const [rapido, lento] = [mede(45, 10), mede(10, 45)];
+  console.log(`21 corrida ao fundo por jogo (certas, acerto): ponta 45 × lateral 10 ${(rapido[0] / JOGOS).toFixed(2)} (${(rapido[1] / JOGOS).toFixed(2)}, ${(rapido[1] / rapido[0]).toFixed(3)}); ponta 10 × lateral 45 ${(lento[0] / JOGOS).toFixed(2)} (${(lento[1] / JOGOS).toFixed(2)}, ${(lento[1] / lento[0]).toFixed(3)})`);
+  assert.ok(lento[0] > 0, "a corrida ao fundo acontece");
+  assert.ok(rapido[1] > lento[1] && rapido[1] / rapido[0] > lento[1] / lento[0], "o ponta rápido contra o lateral lento chega mais ao fundo");
+}
+
 console.log("ok: mecânicas");

@@ -611,8 +611,8 @@ const __grade = (() => {
     flutuante: { lado: 1.2, voltar: 1.15, diagonal: 1.15, conduzir: 1.1 },
     pressionador: { subir: 1.15, diagonal: 1.1, conduzir: 1.1 },
     // pontas; cruzar, chutar e finalizar são os fins da jogada (o cruzamento da faixa 4, o chute da zona 14, a finalização da faixa 5)
-    agudo: { subir: 1.2, conduzir: 1.2, cruzar: 1.1 },
-    pontainvertido: { diagonal: 1.25, conduzir: 1.15, lado: 0.9, cruzar: 0.75, finalizar: 1.2, chutar: 1.3 },
+    agudo: { subir: 1.2, conduzir: 1.2, cruzar: 1.1, fundo: 1.2 }, // fundo: a corrida à linha de fundo (motor, gradeValores.fundo)
+    pontainvertido: { diagonal: 1.25, conduzir: 1.15, lado: 0.9, cruzar: 0.75, finalizar: 1.2, chutar: 1.3, fundo: 0.75 },
     garcom: { cruzar: 1.4, voltar: 1.1, conduzir: 0.9 },
     condutor: { conduzir: 1.3 },
     articulador: { lado: 1.15, diagonal: 1.2, voltar: 1.1, conduzir: 0.9, cruzar: 0.9 },
@@ -1377,6 +1377,12 @@ const __motor = (() => {
       // ataquesPorMinuto (15/11, ajuste fino): na grade, no lugar do da T1 (0,79). Os gols seguem as posses (cada ataque já termina em chute mais que o real):
       // 0,79 → 78 posses e 2,24 gols; 0,91 → ~90 posses (Premier 71–91) e ~2,5 gols. Cruzar mais ou chutar mais de longe só trocava chance boa por pior
       ataquesPorMinuto: 0.91,
+      // corrida ao fundo (opção B, dono 15/11): de 4E/4D, quem tem a bola corre para a linha de fundo (5E/5D). Não é drible: logit = dificuldade + corrida ×
+      // (Velocidade dele − a de quem marca o 5E/5D, o lateral) / 25 + linhaAlta (espaço nas costas); o espaço vazio ali já pesa no duelo. Ganhou: a chance
+      // sai na hora, com o peso do cutback × cutback (da linha de fundo se rola para trás de quem chega)
+      // valor: × no xT do 5E/5D no valor da opção (a corrida dá a chance na hora). Régua 300 (15/11): 1 → 0,24 corrida por time e cut-backs 0,35; 1,75 →
+      // 1,22 corrida (64% certas), cut-backs 0,27→0,87, gols 2,42→2,61, centro 81→70%, drible 65% igual; 2 → cut-backs 1,10 (passa da meta)
+      fundo: { dificuldade: 0, corrida: 0.6, linhaAlta: 0.3, cutback: 3, valor: 1.75 },
       ocupacao: { lado: 0.6, centro: 0.5 }, // régua 300: chutes da faixa 5 pelo centro 93→82%, cut-backs 0,07→0,23, 4-2-3-1×4-4-2 +0,99→+0,36; gols iguais
       lotacao: { E: 1.6, e: 2.0, C: 2.2, resto: 0.6 }, compactacao: { razao: 0.9 }, pesoPosse: { C: 1.5, e: 1.25, E: 1 },
       passagemPorDentro: { "4D": -0.10, "5D": -0.10, "4d": 0.10, "5d": 0.10 },
@@ -1872,7 +1878,7 @@ const __motor = (() => {
   // Com a grade (zona = onde a jogada termina, buracos = o que a cobertura emprestada abriu), a mistura vem do corredor (spec 8): 5C área, profundidade
   // e longe; meio-espaço da faixa 5 cutback, enfiada e o corte (raro); lado da faixa 5 cruzamento da linha de fundo e cutback; 4E/4D o cruzamento
   // antecipado; 4C (zona 14) o chute de longe. Sem zona, o de sempre.
-  function criarChance(rng, atk, def, lado, pivo, { forcado = false, contra = false, superados = null, zona = null, buracos = null, marcacao = 0, fora = null } = {}) {
+  function criarChance(rng, atk, def, lado, pivo, { forcado = false, contra = false, superados = null, zona = null, buracos = null, marcacao = 0, fora = null, fundo = false } = {}) {
     const area = naArea(atk), x = CONFIG.xgBase, k = CONFIG.inclinacaoXg, I = atk.instr;
     const alvoAereo = area.reduce((s, o) => s + o.w * media(o.jog.at[A.cab], o.jog.at[A.for]), 0) / 30;
     const alvoVeloz = area.reduce((s, o) => s + o.w * media(o.jog.at[A.vel], o.jog.at[A.dom]), 0) / 30;
@@ -1893,7 +1899,7 @@ const __motor = (() => {
     const fechado = 1 + G.blocoBaixo * Math.max(0, -def.instr.mentalidade); // bloco baixo: ir ao fundo e cruzar ou rolar para trás
     const opcoes = zona === "4C" ? [["longe", 1]] : zona && !f5 ? [["cruzamento", 1]]
       : f5 && (cz === "e" || cz === "d") ? [["corte", pt.corte * G.corteMeio * pe(media(pivo.at[A.fin], pivo.at[A.lon]))], ["cutback", G.cutback * Math.max(presenca, G.cruzamento.cego * cegueira(pivo.at))], ["profundidade", pt.profundidade * alvoVeloz * estilo.profundidade * G.enfiada], ["area", pt.area * presenca * estilo.area * G.areaMeio]]
-      : f5 && cz !== "C" ? [["cruzamento", pt.cruzamento * Math.max(alvoCruz, G.cruzamento.cego * cegueira(pivo.at)) * estilo.cruzamento * b.cruzamento * fechado], ["cutback", G.cutback * Math.max(presenca, G.cruzamento.cego * cegueira(pivo.at)) * fechado]]
+      : f5 && cz !== "C" ? [["cruzamento", pt.cruzamento * Math.max(alvoCruz, G.cruzamento.cego * cegueira(pivo.at)) * estilo.cruzamento * b.cruzamento * fechado], ["cutback", G.cutback * Math.max(presenca, G.cruzamento.cego * cegueira(pivo.at)) * fechado * (fundo ? CONFIG.gradeValores.fundo.cutback : 1)]]
       : lado === "C"
       ? [["profundidade", pt.profundidade * alvoVeloz * estilo.profundidade], ["area", pt.area * presenca * estilo.area], ["longe", pt.longe * estilo.longe * pe(pivo.at[A.lon])]]
       : [["cruzamento", pt.cruzamento * alvoCruz * estilo.cruzamento], ["corte", pt.corte * pe(media(pivo.at[A.fin], pivo.at[A.lon]))], ["longe", pt.longeLado * estilo.longe * pe(pivo.at[A.lon])]];
@@ -1909,7 +1915,7 @@ const __motor = (() => {
     const zagueiro = (sortearPeso(rng, zona ? zaga.concat([{ jog: null, w: SL.livre * Math.max(0, SL.guarda - guarda) }]) : zaga, o => o.jog ? o.w * volta(o) : o.w) || {}).jog;
     const zag = zagueiro ? zagueiro.at : null, gk = def.goleiro ? def.goleiro.at : null;
     const semZaga = 12, semGoleiro = 5; // valores usados quando não há zagueiro na zona ou goleiro em campo
-    const c = { tipo, lado, criador: pivo, finalizador: pivo, zagueiro, contra, recuperou: !!(zagueiro && superados && superados.has(zagueiro)), ...(zona ? { zona, guarda: Math.min(1, guarda / SL.guarda) } : {}) };
+    const c = { tipo, lado, criador: pivo, finalizador: pivo, zagueiro, contra, recuperou: !!(zagueiro && superados && superados.has(zagueiro)), ...(zona ? { zona, guarda: Math.min(1, guarda / SL.guarda) } : {}), ...(fundo ? { fundo } : {}) };
     // quem recebe o passe ou o cruzamento não é quem o fez, a não ser que esteja sozinho na área
     const outros = area.filter(o => o.jog !== pivo), alvos = outros.length ? outros : area;
     const ehAlvo = o => o.jog.j.id === I.alvo ? CONFIG.pesoAlvo : 1;
@@ -2083,7 +2089,7 @@ const __motor = (() => {
     const inicio = {
       cruzamento: c.antecipado ? `${cr} ${temPapel(c.criador, "apoiador") ? "sobe pela lateral e " : ""}cruza cedo${c.rasteiro ? `, rasteiro, da ${lado}, e ${f} bate de primeira` : ` da ${lado} e ${f} ${alto}${c.poste === 2 ? " na segunda trave" : ""}`}`
         : `${cr} ${temPapel(c.criador, "apoiador") ? "chega ao fundo e " : ""}${c.rasteiro ? `cruza rasteiro da ${lado} e ${f} bate de primeira` : `cruza da ${lado} e ${f} ${alto}${c.poste === 2 ? " na segunda trave" : ""}`}`,
-      cutback: c.zona && "ED".includes(c.zona[1]) ? `${cr} vai ao fundo pela ${lado} e rola para trás para ${f}, que ${c.chegou ? "chega de trás e " : ""}finaliza` : `${cr} invade a área pela ${lado} e rola para trás para ${f}, que ${c.chegou ? "chega de trás e " : ""}finaliza`,
+      cutback: c.fundo ? `${cr} olha para trás e rola para ${f}, que ${c.chegou ? "chega de trás e " : ""}finaliza` : c.zona && "ED".includes(c.zona[1]) ? `${cr} vai ao fundo pela ${lado} e rola para trás para ${f}, que ${c.chegou ? "chega de trás e " : ""}finaliza` : `${cr} invade a área pela ${lado} e rola para trás para ${f}, que ${c.chegou ? "chega de trás e " : ""}finaliza`,
       corte: `${f} vem da ${lado} em diagonal e chuta`,
       profundidade: cara || (c.criador === c.finalizador ? `${f} dá um toque longo e sai na cara do gol` : c.goleiroSaiu ? `${cr} lança em profundidade, ${nm(goleiro)} sai da área e não chega, e ${f} fica com o gol quase vazio` : `${cr} lança em profundidade e ${f} sai na cara do gol`),
       area: c.criador === c.finalizador ? `${f} recebe na área${q.antes ? ", " + q.antes : ""} e finaliza${q.depois}` : `${cr} acha ${f} na área, que ${q.antes ? q.antes + " e " : ""}finaliza${q.depois}`,
@@ -2133,7 +2139,7 @@ const __motor = (() => {
     zonas: Object.fromEntries(zonasDoMotor().map(z => [z, [0, 0]])), // duelos de ataque vencidos e perdidos por zona
     // na grade: passos [tentados, certos] por tipo, conduções, ataques com 10 passos certos ou mais, passos certos de cada ataque e dos que terminaram em gol
     // toquesArea: passos certos na faixa 5; cutbacks: [tentados, no gol]; cruzamentos: [tentados, certos]
-    ...(CONFIG.grade ? { grade: { passos: {}, conducoes: [0, 0], posses10: 0, passosPorAtaque: [], passosNoGol: [], toquesArea: 0, cutbacks: [0, 0], cruzamentos: [0, 0],
+    ...(CONFIG.grade ? { grade: { passos: {}, conducoes: [0, 0], posses10: 0, passosPorAtaque: [], passosNoGol: [], toquesArea: 0, cutbacks: [0, 0], cruzamentos: [0, 0], fundos: [0, 0],
       aereos: [0, 0], segundas: [0, 0], longas: [0, 0], sobras: [0, 0], tabelas: [0, 0], terceiros: [0, 0], espaco: [0, 0], entrelinhas: [0, 0], tiros: [0, 0, 0], maos: [0, 0], rebotes: [0, 0], saidasAlto: [0, 0, 0], golsContra: 0, olimpicos: 0,
       perdasAtras: 0, perdasAtrasChute: 0, reciclagens: 0, contraInicio: {}, contraPorCorredor: { E: 0, e: 0, C: 0, d: 0, D: 0 } } } : {}),
   });
@@ -2846,6 +2852,8 @@ const __motor = (() => {
         const velDef = k => VDEF[k] ?? (VDEF[k] = (l => { let s = 0, w = 0; for (const x of l) { s += x.w * x.jog.at[A.vel]; w += x.w; } return w ? s / w : 25; })(def.zonasDef[espelho(ZONAS_GRADE[k])]));
         const chegadaDe = (jog, k) => ES.peso * habilidadeAtaque(jog.at, ZONAS_GRADE[k]) * chegada(jog.at) / 25;
         const corrida = (vel, k) => ES.dificuldade + ES.corrida * (vel - velDef(k)) / 25 + (k >= 20 ? G.papelDefesa.combativoCorrida * (def.costas || 0) : 0); // o Combativo que sobe deixa as costas
+        // corrida ao fundo: a Velocidade de quem tem a bola contra a do lateral, e as costas dele (linha alta, o Combativo que subiu)
+        const FU = G.fundo, corridaFundo = k => FU.dificuldade + FU.corrida * (portador.at[A.vel] - velDef(k)) / 25 + (def.instr.impedimento || def.instr.mentalidade > 0 ? FU.linhaAlta : 0) + G.papelDefesa.combativoCorrida * (def.costas || 0);
         // entrelinhas: quem pode aparecer na zona k da faixa 4 (faixas 3 a 5, mesmo corredor ou vizinho, menos a própria zona) e a chegada esperada
         const EL = G.entrelinhas, APARECE = [], ENTRE = new Set([16, 17, 18]); // 4e, 4C, 4d
         const quemAparece = k => APARECE[k] ?? (APARECE[k] = (() => { const c = k % 5, l = [];
@@ -2883,7 +2891,7 @@ const __motor = (() => {
         const manoDe = o => { if (o.goleiro) return 0;
           // a condução compara quem leva com a média dos companheiros no destino; na faixa 5 ele fica fora da média, e sem ninguém lá ela era 0:
           // o ponta que conduzia para a área vazia de companheiros ganhava ~97% (09/11, achado no ajuste do Apoiador). Sem companheiro, não há mano a mano
-          const F = fotoDe(o.i), a = o.espaco || o.entre ? 0 : o.conduzir ? (F.quem ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : 0) : F.da;
+          const F = fotoDe(o.i), a = o.espaco || o.entre || o.fundo ? 0 : o.conduzir ? (F.quem ? habEm(HAB_A, portador, o.i, habilidadeAtaque, ZONAS_GRADE[o.i]) - F.ma : 0) : F.da;
           return (G.foto.peso * (a - F.dd) - F.aperta) / 25; }; // Decisões sem a bola: quem marca acerta a hora do bote; a pressão rende pelo fôlego, pela pegada e pelo trabalho de quem pressiona
         const valorDe = o => {
           if (o.fim && o.tipo === "finalizar") { // vale mais quanto melhor quem tem a bola para aquilo e quanto menos gente em cima dele
@@ -2894,17 +2902,17 @@ const __motor = (() => {
             : fimChutar * portador.at[A.lon] / 25;
           const k = o.i, ch = o.espaco ? chegadaEsperada(k) : null, ap = o.entre ? apareceEsperado(k) : 0;
           if ((o.espaco && !ch) || (o.entre && !ap)) return null;
-          const ext = ch ? corrida(ch.vel, k) : o.entre ? EL.dificuldade : 0, az = ch ? ch.az + Zv : o.entre ? ap + Zv : AT[k];
+          const ext = ch ? corrida(ch.vel, k) : o.entre ? EL.dificuldade : o.fundo ? corridaFundo(k) : 0, az = ch ? ch.az + Zv : o.entre ? ap + Zv : o.fundo ? chegadaDe(portador, k) + Zv : AT[k];
           const p = 1 / (1 + Math.exp(-(BASE[(k / 5) | 0] + logitDe(o) + taticoEm(k) + ext + ve * manoDe(o) + CONFIG.inclinacaoDuelo * Math.log(az / (defesaNo(k) + Zv)))));
           const v = o.conduzir ? vizinhoLivre(k) : -1;
-          return p * (XT[k] + (v >= 0 ? AC.ganho * atracao(k) * XT[v] : 0)) - (1 - p) * (G.risco * XT[24 - k] + G.posse[(ka / 5) | 0]);
+          return p * (XT[k] * (o.fundo ? FU.valor : 1) + (v >= 0 ? AC.ganho * atracao(k) * XT[v] : 0)) - (1 - p) * (G.risco * XT[24 - k] + G.posse[(ka / 5) | 0]);
         };
         // o que multiplica a nota da opção (a nota já é positiva; no valor, que pode ser negativo, o multiplicador trocaria de sentido)
         // a ousadia (Excentricidade) fica fora da potência da Decisão (revisão do passo 3): dentro dela, o bom decisor multiplicava o fator por ele mesmo ~8 vezes
         const ousaDe = o => !o.fim && portador && dificil(o) ? Math.max(0.2, 1 + OU.peso * OU.faixas[(ka / 5) | 0] * (portador.at[A.exc] - 25) / 25) : 1;
         // a hora da ousadia: no passo difícil, quem é excêntrico e decide bem acerta o momento, quem decide mal tenta na hora errada (só no duelo; quem escolhe não se vê)
         const horaDaOusadia = o => portador && dificil(o) ? OU.hora * Math.max(0, portador.at[A.exc] - 25) / 25 * (decisao(portador.at) - 25) / 25 : 0;
-        const OU = G.ousadia, dificil = o => o.conduzir ? o.tipo !== "lado" : o.espaco || o.entre || o.tipo === "pular" || o.tipo === "virada" || o.tipo === "inversao";
+        const OU = G.ousadia, dificil = o => o.conduzir ? o.tipo !== "lado" : o.espaco || o.entre || o.fundo || o.tipo === "pular" || o.tipo === "virada" || o.tipo === "inversao";
         const multDe = o => o.fim ? preferenciaDoPasso(portador && portador.papel !== PAPEL_PADRAO[portador.pos] && portador.papel, o.tipo, false) : (o.goleiro ? (G.goleiro.vontade + G.goleiro.pressao * P) * (temPapel(atk.goleiro, "goleiroarmador") ? G.papelGoleiro.recuo : 1) : 1) * (o.espaco && !PESO[o.i] ? ES.vontade : 1) * (o.tipo === "pular" ? pular : o.tipo === "virada" || o.tipo === "inversao" ? vir : 1)
           * (o.conduzir && portador && portador.mancha && !portador.mancha.com[o.para] && (portador.papel || PAPEL_PADRAO[portador.pos]) === "fixo" ? G.conduzir.fora : 1) * (seg && o.tipo === "voltar" ? 1 + PV.vontade * seg : 1)
           * (imp.prende && o.i - o.i % 5 > ka - ka % 5 ? G.impulso.prende : 1) * preferenciaDoPasso(portador && portador.papel !== PAPEL_PADRAO[portador.pos] && portador.papel, o.tipo, !!o.conduzir);
@@ -2923,11 +2931,11 @@ const __motor = (() => {
           // a bola nas costas
           if (m && m.pos === "DC" && +Z[0] <= 4) { if (!foraDaLinha.has(m)) { foraDaLinha.add(m); buracos.profundidade = (buracos.profundidade ?? 1) * (1 + G.saiDaLinha.costas); } }
           // o marcador vencido só entra no texto quando conta (com folga, ou na entrada da área, a faixa 5): o ge não narra cada duelo ganho (dono, 02/11 e 06/11)
-          const supera = !m || !(facil || faixaDe(Z) >= 5) ? null : leva && facil && dribleNarrado(p.at, nm(m), seq) || (facil ? `deixa ${nm(m)} para trás${deNovo} com facilidade` : `passa por ${nm(m)}${deNovo}`);
+          const supera = !m || !(facil || faixaDe(Z) >= 5) ? null : o.fundo ? `ganha de ${nm(m)} na corrida` : leva && facil && dribleNarrado(p.at, nm(m), seq) || (facil ? `deixa ${nm(m)} para trás${deNovo} com facilidade` : `passa por ${nm(m)}${deNovo}`);
           const cobra = aposFalta ? (leva ? "cobra a falta rápido e " : "cobra a falta e ") : "";
           const escora = th === 1 && o.tipo === "voltar" && p !== de; // a volta de primeira depois do passe apertado: tabela, ou o terceiro homem
           const N = G.narrar, efeito = escora && de.at[A.exc] >= N.alto && de.at[A.dom] >= N.alto - 3 && seq % 2 ? `dá de calcanhar para ${R}` : escora && p !== parA && seq % 3 === 0 ? `faz o corta-luz e a bola chega a ${R}` : null;
-          const t = !de ? `${R} recebe ${naZona(Z)}` : o.frase ? `${P} ${o.frase} ${R}` : o.entre ? (o.recuou ? `${R} volta para buscar${supera ? "," : " e"} recebe de ${P} ${naZona(Z)}` : `${P} ${cobra}acha ${R} nas costas dos volantes, ${naZona(Z)}`) : o.espaco ? (contra && "ED".includes(Z[1]) && POSICOES[p.pos].lado === "C" ? `${P} ${cobra}lança ${R}, que abre nas costas do lateral, ${naZona(Z)}` : `${P} ${cobra}lança ${R} no espaço, ${naZona(Z)}`) : leva ? `${P} ${cobra}${o.conduzir ? "conduz" : "segue com a bola"} ${naZona(Z, "pel")}`
+          const t = !de ? `${R} recebe ${naZona(Z)}` : o.frase ? `${P} ${o.frase} ${R}` : o.entre ? (o.recuou ? `${R} volta para buscar${supera ? "," : " e"} recebe de ${P} ${naZona(Z)}` : `${P} ${cobra}acha ${R} nas costas dos volantes, ${naZona(Z)}`) : o.espaco ? (contra && "ED".includes(Z[1]) && POSICOES[p.pos].lado === "C" ? `${P} ${cobra}lança ${R}, que abre nas costas do lateral, ${naZona(Z)}` : `${P} ${cobra}lança ${R} no espaço, ${naZona(Z)}`) : leva ? `${P} ${cobra}${o.conduzir ? "conduz" : o.fundo ? "dispara" : "segue com a bola"} ${naZona(Z, "pel")}`
             : `${P} ${cobra}` + ({ voltar: !escora ? `recua para ${R}` : seg ? `segura de costas e escora para a passagem de ${R}` : efeito || (p === parA ? `tabela com ${R}` : `deixa de primeira para ${R}`), lado: `toca de lado para ${R}`, virada: `vira o jogo para ${R}, ${naZona(Z)}`, pular: `lança para ${R}, ${naZona(Z)}`, inversao: `inverte para ${R}, ${naZona(Z)}` }[o.tipo] || `acha ${R} ${naZona(Z)}`);
           // quebrou linha: o lançamento, a virada e a inversão; a subida e a diagonal ganhas com folga
           const quebra = ["pular", "virada", "inversao"].includes(o.tipo) || ((o.tipo === "subir" || o.tipo === "diagonal") && facil) || dentro || escora || !!o.espaco || !!o.entre || !!o.frase; // o papel também se conta
@@ -3030,6 +3038,7 @@ const __motor = (() => {
             // no espaço para quem chega correndo
             const ehGk = portador === atk.goleiro, chave = atual + !!portador + ehGk, lista = OPC[chave] || (OPC[chave] = opcoesDoPasso(atual).flatMap(x => x.conduzir ? (portador && !ehGk ? [x] : []) : PESO[x.i] > 0 ? (portador && ENTRE.has(x.i) && PESO[x.i] < EL.lotado && x.i - x.i % 5 > ka - ka % 5 && quemAparece(x.i).length ? [x, { ...x, entre: true }] : portador && (x.i >= 20 && PESO[x.i] < ES.lotado || contra && x.i >= 15 && (x.i % 5 === 0 || x.i % 5 === 4)) && x.i - x.i % 5 > ka - ka % 5 && quemChega(x.i).length ? [x, { ...x, espaco: true }] : [x])
               : !portador || x.i - x.i % 5 <= ka - ka % 5 ? [] : ENTRE.has(x.i) ? (quemAparece(x.i).length ? [{ ...x, entre: true }] : []) : quemChega(x.i).length ? [{ ...x, espaco: true }] : [])
+              .concat(portador && !ehGk && (atual === "4E" || atual === "4D") ? opcoesDoPasso(atual).filter(x => x.tipo === "subir" && !x.conduzir).map(x => ({ ...x, tipo: "fundo", fundo: true })) : []) // a corrida ao fundo
               .concat(portador && (atual === "4E" || atual === "4D" || atual === "4e" || atual === "4d") && PESO[21] + PESO[22] + PESO[23] > 0 ? [{ tipo: "cruzar", fim: true, i: ka }] : portador && atual === "4C" ? [{ tipo: "chutar", fim: true, i: ka }] : portador && ka >= 20 ? [{ tipo: "finalizar", fim: true, i: ka }] : portador && atk.goleiro && !ehGk && ka < 5 ? [{ tipo: "voltar", goleiro: true, para: "1C", i: 2, k: -1 }] : []));
             const dec = decisaoSobPressao(portador ? decisao(portador.at) : 25, P * (1 - G.calma.pressao * atk.calma), G);
             FOTO = []; ve = limitar((dec - G.foto.de) / (G.foto.ate - G.foto.de), 0, 1);
@@ -3057,9 +3066,9 @@ const __motor = (() => {
             const chega = seg && o.tipo === "voltar" && !o.goleiro ? (sortearPeso(rng, atk.zonas[para].filter(x => x.jog !== portador), x => x.w * x.jog.at[A.mov]) || {}).jog : null; // a escora: quem chega, pela Movimentação
             // o passe para a área: quem chega é quem se movimenta melhor, e ela o solta do marcador (dono, 01/11)
             const F = o.goleiro ? {} : fotoDe(o.i), naArea5 = naFaixa5 && !o.conduzir && !corre && !aparece ? F.quem : null;
-            const quemVai = o.goleiro ? atk.goleiro : o.conduzir ? portador : corre || (aparece && aparece.jog) || chega || naArea5 || F.quem;
-            const d = duelo(i, para, logitDe(o, true) + manoDe(o) + (naArea5 ? G.area.mov * (naArea5.at[A.mov] - 25) / 25 : 0) + (th === 2 && quemVai && !o.conduzir && faixaDe(para) > faixaDe(atual) ? T3.mov * (quemVai.at[A.mov] - 25) / 25 : 0) + horaDaOusadia(o) + (corre ? corrida(chegada(corre.at), o.i) : aparece ? EL.dificuldade + EL.mov * (aparece.jog.at[A.mov] - 25) / 25 + (temPapel(aparece.jog, "flutuante") ? PP.flutuanteLivre : 0) : 0), contra,
-              { dz: defesaNo(o.i), quem: quemVai, marcador: F.marcador, ...(corre ? { az: chegadaDe(corre, o.i) } : aparece ? { az: EL.peso * habilidadeAtaque(aparece.jog.at, para) } : {}) });
+            const quemVai = o.goleiro ? atk.goleiro : o.conduzir || o.fundo ? portador : corre || (aparece && aparece.jog) || chega || naArea5 || F.quem;
+            const d = duelo(i, para, logitDe(o, true) + manoDe(o) + (naArea5 ? G.area.mov * (naArea5.at[A.mov] - 25) / 25 : 0) + (th === 2 && quemVai && !o.conduzir && faixaDe(para) > faixaDe(atual) ? T3.mov * (quemVai.at[A.mov] - 25) / 25 : 0) + horaDaOusadia(o) + (corre ? corrida(chegada(corre.at), o.i) : aparece ? EL.dificuldade + EL.mov * (aparece.jog.at[A.mov] - 25) / 25 + (temPapel(aparece.jog, "flutuante") ? PP.flutuanteLivre : 0) : o.fundo ? corridaFundo(o.i) : 0), contra,
+              { dz: defesaNo(o.i), quem: quemVai, marcador: F.marcador, ...(corre ? { az: chegadaDe(corre, o.i) } : o.fundo ? { az: chegadaDe(portador, o.i) } : aparece ? { az: EL.peso * habilidadeAtaque(aparece.jog.at, para) } : {}) });
             const passador = portador, subiu = faixaDe(para) > faixaDe(atual), era2 = th === 2 && subiu;
             livre = false;
             fraca = null; kFraca = -1;
@@ -3072,7 +3081,7 @@ const __motor = (() => {
             }
             if (!d.venceu && d.recomeca) return recomecar(para, d);
             if (!d.falta || d.faltaAtaque) { // a falta de ataque é passe perdido; a do defensor não conta
-              const k = o.conduzir ? eg.conducoes : (eg.passos[o.tipo] = eg.passos[o.tipo] || [0, 0]);
+              const k = o.conduzir ? eg.conducoes : o.fundo ? eg.fundos : (eg.passos[o.tipo] = eg.passos[o.tipo] || [0, 0]);
               k[0]++; if (d.venceu) { k[1]++; certos++; }
               if (o.espaco) { eg.espaco[0]++; if (d.venceu) eg.espaco[1]++; }
               if (o.entre) { eg.entrelinhas[0]++; if (d.venceu) eg.entrelinhas[1]++; }
@@ -3087,6 +3096,8 @@ const __motor = (() => {
             if (!d.venceu && !naFaixa5) return perda(o.tipo === "voltar" ? atual : para);
             if (d.venceu && passador && dificil(o)) d.folga += OU.folga * Math.max(0, passador.at[A.exc] - 25) / 25; // deu certo: mais folga
             if (d.venceu) { passoGrade(o, d); if (naFaixa5) eg.toquesArea++; }
+            // chegou ao fundo: a chance sai da linha de fundo (o cutback para quem chega, ou o cruzamento)
+            if (o.fundo && d.venceu && d.pivo && atk.emCampo.includes(d.pivo)) { const ch = criarChance(rng, atk, def, lado, d.pivo, { contra, superados, zona: para, buracos, marcacao: defesaNo(o.i), fora: foraDaLinha, fundo: true }); const z = fimDaChance(ch); if (!z) return; seguir(z); continue; }
             if (d.venceu && faixaDe(para) === 4 && temPapel(d.pivo, "flutuante")) buracos.profundidade *= PP.flutuanteBuraco; // o zagueiro sai atrás do Flutuante e abre as costas
             if (naFaixa5) {
               if (!d.pivo || !atk.emCampo.includes(d.pivo)) { if (trilha.length) evento(1 - i, "posse", comTrilha(`${tm(1 - i)} fica com a bola ${ondeDe(para)}.`)); return; }

@@ -36,7 +36,7 @@ export function jogar(N, jogo = null, semente = 7) {
     golsTipo: {}, chJF5: 0, chJF5C: 0, ataques: 0, ataquesChute: 0, posses10: 0, passosNoGol: [], estatPassos: [0, 0],
     tipo: {}, meio: { diagonal: 0, subir: 0 }, ladoF: { diagonal: 0, subir: 0 }, movs: 0, voltas: 0, pularF: [[0, 0], [0, 0], [0, 0]], longas: 0, passes: 0,
     tabelas: 0, terceiros: 0, cutbacks: 0, cruz: [0, 0], toques: 0, aereos: [0, 0], segundas: [0, 0], lancadorFica: [0, 0], sobras: [0, 0],
-    porPos: { volante: [0, 0], zagueiro: [0, 0], ponta: [0, 0] }, dribles: [0, 0], enfiadas: [0, 0], espaco: [0, 0], entre: [0, 0],
+    porPos: { volante: [0, 0], zagueiro: [0, 0], ponta: [0, 0] }, dribles: [0, 0], corridas: [0, 0], enfiadas: [0, 0], espaco: [0, 0], entre: [0, 0],
     ppda: { 0: [0, 0], 1: [0, 0], 2: [0, 0] }, roubadas: { 0: [0, 0], 1: [0, 0], 2: [0, 0] }, perdasAtras: 0, perdasAtrasChute: 0, contraCorredor: { E: 0, e: 0, C: 0, d: 0, D: 0 },
     golsContraN: 0, xgZona: ZONAS_GRADE.map(() => [0, 0]), entradas: 0, entradasPosse: [0, 0], progressivos: [0, 0], fundos: 0, sca: 0, gca: 0,
     territorio: [], faltas: 0, amarelos: 0, escanteios: 0, tiros: [0, 0, 0], maos: [0, 0], rebotes: [0, 0], autogols: 0, olimpicos: 0, rodadas: [] };
@@ -82,7 +82,8 @@ export function jogar(N, jogo = null, semente = 7) {
       passos[i]++; if (fp <= 2) fundo[i]++;
       if (espaco === "entre") { t.entre[0]++; if (venceu) t.entre[1]++; }
       if (espaco === "espaco") { t.espaco[0]++; if (venceu) t.espaco[1]++; if (fp >= 4) { t.enfiadas[0]++; if (venceu) t.enfiadas[1]++; } }
-      if (conduziu) { if (ATAQUE.has(pos(quem))) { t.dribles[0]++; if (venceu) t.dribles[1]++; } }
+      if (tp === "fundo") { t.corridas[0]++; if (venceu) t.corridas[1]++; } // a corrida ao fundo: nem passe nem drible
+      else if (conduziu) { if (ATAQUE.has(pos(quem))) { t.dribles[0]++; if (venceu) t.dribles[1]++; } }
       else {
         const k = t.tipo[tipo] = t.tipo[tipo] || [0, 0]; k[0]++; if (venceu) k[1]++;
         t.passes++; if (tipo === "pular" || tipo === "virada" || tipo === "inversao") t.longas++;
@@ -185,6 +186,7 @@ function finalizacao(t, forte) {
   meta("esforco", G, "chutes de jogo corrido da faixa 5", "quase todos (≥ 85%)", pc(r(t.chJF5, t.chJ)), r(t.chJF5, t.chJ) >= 0.85);
   meta("esforco", G, "dos chutes da faixa 5, pelo centro", "~50%", pc(r(t.chJF5C, t.chJF5)), entre(r(t.chJF5C, t.chJF5), 0.42, 0.58));
   meta("esforco", G, "cut-backs certos por jogo", "0,5–1", f2(t.cutbacks / j), entre(t.cutbacks / j, 0.5, 1));
+  meta("info", G, "corridas ao fundo por time (certas)", "—", `${f2(t.corridas[0] / j / 2)} (${pc(r(t.corridas[1], t.corridas[0]))})`, null);
   meta("esforco", G, "toques na área por time", "14–22", f1(t.toques / j / 2), entre(t.toques / j / 2, 14, 22));
   meta("esforco", G, "cruzamentos por time (Brasileirão ~19); acerto 19–30%", "~19; 24%", `${f1(t.cruz[0] / j / 2)}; ${pc(r(t.cruz[1], t.cruz[0]))}`, entre(t.cruz[0] / j / 2, 15, 23) && entre(r(t.cruz[1], t.cruz[0]), 0.19, 0.30));
   meta("esforco", G, "enfiadas por time (profundidade + espaço nas faixas 4–5; certas)", "2–6 (~30%)", `${f2(t.enfiadas[0] / j / 2)} (${pc(r(t.enfiadas[1], t.enfiadas[0]))})`, entre(t.enfiadas[0] / j / 2, 2, 6));

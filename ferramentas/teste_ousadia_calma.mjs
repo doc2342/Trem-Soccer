@@ -11,7 +11,7 @@ const nomes = JSON.parse(readFileSync(new URL("../dados/nomes.json", import.meta
 const onze = s => gerarOnze(criarRng(s), FORMACOES["4-2-3-1"], { nivel: 30, nomes, prefixoId: "p" + s + "_", novos: true });
 const muda = (l, f) => l.map((x, k) => ({ ...x, j: { ...x.j, at: f(x.j.at.slice(), k) } }));
 const com = (l, i, v) => muda(l, at => { at[i] = v; return at; });
-const DIFICIL = new Set(["pular", "virada", "inversao"]);
+const DIFICIL = new Set(["pular", "virada", "inversao", "fundo"]); // fundo: a corrida ao fundo (15/11), difícil no motor (ousaDe)
 // parte das opções difíceis nos passos de A, e o acerto delas
 const medir = (exc, jogos = 60) => {
   let dif = 0, tot = 0, ganhos = 0;
