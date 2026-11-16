@@ -16,8 +16,8 @@ const G = CONFIG.gradeValores, JOGOS = 200;
 const onze = (f, s) => gerarOnze(criarRng(s), FORMACOES[f], { nivel: 30, nomes, prefixoId: "p" + s + "_", novos: true });
 // a linha toda (menos o goleiro) com os atributos em v
 const comAtr = (l, ks, v) => l.map(x => x.pos === "GK" ? x : { ...x, j: { ...x.j, at: x.j.at.map((n, k) => ks.some(c => IDX[c] === k) ? v : n) } });
-const partidas = (a, b, ia, ib, f) => { for (let s = 1; s <= JOGOS; s++) f(simularPartida(criarRng(s), prepararTime({ nome: "A", escalacao: a, instrucoes: ia }), prepararTime({ nome: "B", escalacao: b, instrucoes: ib }))); };
-const acerto = (a, b, ib = {}) => { let n = 0, g = 0; partidas(a, b, {}, ib, p => { for (const v of Object.values(p.estat[0].grade.passos)) { n += v[0]; g += v[1]; } }); assert.ok(n > 0, "nenhum passo"); return g / n; };
+const partidas = (a, b, ia, ib, f, jogos = JOGOS) => { for (let s = 1; s <= jogos; s++) f(simularPartida(criarRng(s), prepararTime({ nome: "A", escalacao: a, instrucoes: ia }), prepararTime({ nome: "B", escalacao: b, instrucoes: ib }))); };
+const acerto = (a, b, ib = {}, jogos = JOGOS) => { let n = 0, g = 0; partidas(a, b, {}, ib, p => { for (const v of Object.values(p.estat[0].grade.passos)) { n += v[0]; g += v[1]; } }, jogos); assert.ok(n > 0, "nenhum passo"); return g / n; };
 const com = (o, k, v, f) => { const v0 = o[k]; o[k] = v; try { return f(); } finally { o[k] = v0; } };
 // sem ver a foto do lance: quem decide bem foge do marcador forte, e o acerto geral esconde o efeito no duelo
 const semFoto = f => com(G.foto, "de", 999, () => com(G.foto, "ate", 1000, f));
@@ -49,8 +49,9 @@ const A = onze("4-2-3-1", 1), B = onze("4-4-2", 2);
 }
 
 // 3. Pressão: rende pelos atributos de quem pressiona; a instrução segue valendo e, sem pressão, a regra não muda nada
+// 600 jogos (15/11): com 200, a pressão 1 passou da 2 por ruído (−0,0107 × −0,0093); com 600, −0,0103 × −0,0140
 {
-  const KS = ["vel", "res", "agr", "equ"], efeito = (v, pressao) => semFoto(() => { const b = comAtr(B, KS, v); return acerto(A, b, { pressao }) - com(G, "pressaoJogador", 0, () => acerto(A, b, { pressao })); });
+  const KS = ["vel", "res", "agr", "equ"], efeito = (v, pressao) => semFoto(() => { const b = comAtr(B, KS, v); return acerto(A, b, { pressao }, 600) - com(G, "pressaoJogador", 0, () => acerto(A, b, { pressao }, 600)); });
   const [r, m, b] = [10, 25, 45].map(v => efeito(v, 2)), um = efeito(45, 1), zero = efeito(45, 0);
   console.log(`3 pressão: acerto do rival pela regra, pressão 2, com 10/25/45: ${r.toFixed(4)} ${m.toFixed(4)} ${b.toFixed(4)}; 45 com pressão 1: ${um.toFixed(4)}; 45 com pressão 0: ${zero}`);
   assert.ok(r > m && m > b && r > 0 && b < 0, "quem pressiona bem rende mais, quem pressiona mal rende menos");
