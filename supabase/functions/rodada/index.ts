@@ -1382,6 +1382,12 @@ const __motor = (() => {
       // sai na hora, com o peso do cutback × cutback (da linha de fundo se rola para trás de quem chega)
       // valor: × no xT do 5E/5D no valor da opção (a corrida dá a chance na hora). Régua 300 (15/11): 1 → 0,24 corrida por time e cut-backs 0,35; 1,75 →
       // 1,22 corrida (64% certas), cut-backs 0,27→0,87, gols 2,42→2,61, centro 81→70%, drible 65% igual; 2 → cut-backs 1,10 (passa da meta)
+      // alvo (15/11, ajuste fino): × no semGol.alvo de cada tipo, só na grade. Mais chutes no gol e mais defesas, os gols iguais: baixa a conversão no alvo
+      // régua 300: 1 → conversão 34,3%, no alvo 41%; 1,1 → 31,3%, 44%; 1,2 → 29,8%, 48% (meta ~30%, 37–54%)
+      alvo: 1.2,
+      // cantos (15/11, ajuste fino): × nas chances de escanteio da grade (chute defendido ou bloqueado, cruzamento cortado, duelo perdido pelo lado na faixa 5)
+      // régua 600: 1 → 2,4 escanteios por time e 6,7% dos gols; 1,6 → 4,3 e 11,0% (gols 2,67, contra 5,5%); 1,8 → 4,9 e 12,0%, mas contra 4,8% (fora)
+      cantos: 1.6,
       fundo: { dificuldade: 0, corrida: 0.6, linhaAlta: 0.3, cutback: 3, valor: 1.75 },
       ocupacao: { lado: 0.6, centro: 0.5 }, // régua 300: chutes da faixa 5 pelo centro 93→82%, cut-backs 0,07→0,23, 4-2-3-1×4-4-2 +0,99→+0,36; gols iguais
       lotacao: { E: 1.6, e: 2.0, C: 2.2, resto: 0.6 }, compactacao: { razao: 0.9 }, pesoPosse: { C: 1.5, e: 1.25, E: 1 },
@@ -2547,7 +2553,7 @@ const __motor = (() => {
       const B = c.guarda != null && (c.tipo === "area" || c.tipo === "cruzamento" || c.tipo === "cutback") ? S.bloqueado * Math.pow(Math.max(c.guarda, 0.3), CONFIG.gradeValores.saiDaLinha.bloqueio) : S.bloqueado, passa = (1 - B) / (1 - S.bloqueado);
       const chanceDeGol = defesa => limitar(c.xg * passa * (CONFIG.ajusteGol[c.tipo] || 1) * pe * mod(R, defesa, F.goleiro * m), 0.005, 0.92);
       const xg = chanceDeGol(c.defesa), pGol = chanceDeGol(c.defesa + ruido); // xG publicado = a chance já com o duelo de quem chuta contra o goleiro (sem a sorte da excentricidade)
-      const alvo = Math.max(limitar(S.alvo * pe + CONFIG.semGol.alvoPorGol * pGol, 0.1, 0.95), pGol / (1 - B)); // gol = (1 - bloqueado) x alvo x (gol no alvo), igual a pGol
+      const alvo = Math.max(limitar(S.alvo * (CONFIG.grade ? CONFIG.gradeValores.alvo : 1) * pe + CONFIG.semGol.alvoPorGol * pGol, 0.1, 0.95), pGol / (1 - B)); // gol = (1 - bloqueado) x alvo x (gol no alvo), igual a pGol
       const resultado = rng.chance(B) ? "bloqueado" : !rng.chance(alvo) ? (rng.chance(CONFIG.semGol.trave) ? "trave" : "fora")
         : rng.chance(pGol / ((1 - B) * alvo)) ? "gol" : "defesa";
       // para a narração: a chance de gol do chute que foi no gol (difícil ou fácil para o goleiro) e quanto a Excentricidade o piorou no lance
@@ -2649,7 +2655,7 @@ const __motor = (() => {
       empurrar(lances, { n: seq++, min, ...(ac ? { ac } : {}), time: i, tipo: c.tipo, lado: c.lado, ...(c.zona ? { zona: c.zona } : {}), xg, xgGk: def.goleiro && (resultado === "gol" || resultado === "defesa") ? chanceDeGol(CONFIG.goleiroReferencia) : undefined, resultado, ...(c.contra ? { contra: c.contra.origem } : {}), finalizador: c.finalizador.j.id, criador: c.criador.j.id, quem: c.finalizador.j.nome, assist: c.criador !== c.finalizador ? c.criador.j.nome : null, goleiro: def.goleiro ? def.goleiro.j.id : null, rota: rota.length ? rota : undefined, texto: comTrilha(narrar(c, resultado, def.goleiro, nm, noAlvo, falha, seq) + (resultado === "gol" ? placarDoGol(i) : "") + fecha, true,
         lembra || (resultado === "gol" ? origemDoGol(i, c, pressao) : quase ? quaseNoPlacar(i) : "")), ...(fases ? { fases } : {}), p: parcial() });
       if (c.tipo === "penalti" || (c.tipo === "falta" && c.criador === c.finalizador)) { const l = lances[lances.length - 1], fs = fasesDaCobranca(c.tipo, l.texto, nm(c.finalizador), def.goleiro && nm(def.goleiro), l.n); if (fs) l.fases = fs; }
-      if ((resultado === "defesa" || resultado === "bloqueado") && c.tipo !== "penalti" && rng.chance(CONFIG.escanteio[resultado])) { evento(i, "canto", `Escanteio para o ${tm(i)}.`); bolaParada(i, "escanteio", "C"); }
+      if ((resultado === "defesa" || resultado === "bloqueado") && c.tipo !== "penalti" && rng.chance(CONFIG.escanteio[resultado] * (CONFIG.grade ? CONFIG.gradeValores.cantos : 1))) { evento(i, "canto", `Escanteio para o ${tm(i)}.`); bolaParada(i, "escanteio", "C"); }
       else if (CONFIG.grade) {
         const RB = CONFIG.gradeValores.rebote, gk = def.goleiro; // o rebote de um rebote fica de fora: a chance do rebote é de um lance só
         const solta = !c.rebote && (resultado === "trave" ? RB.trave : resultado === "defesa" && gk && !c.goleiroSaiu ? RB.defesa * RB.referencia / Math.max(5, gk.at[A.enc]) * (c.tipo === "longe" ? RB.longe : 1) : 0);
@@ -2962,7 +2968,7 @@ const __motor = (() => {
           if (c.tipo === "cruzamento") { eg.cruzamentos[0]++; if (!c.errado) eg.cruzamentos[1]++; }
           if (!c.errado) return finalizar(i, c);
           const cr = nm(c.criador), ld = NOME_LADO[c.lado], zg = c.zagueiro ? nm(c.zagueiro) : quemAfasta(def, seq) || "a zaga", gk = def.goleiro;
-          if (!c.vazia && rng.chance(CONFIG.gradeValores.chance.cruzamento.escanteio)) { recebe(c.criador); evento(1 - i, "canto", comTrilha(`${cr} cruza da ${ld}, ${zg} corta e cede o escanteio.`)); return bolaParada(i, "escanteio", c.lado); }
+          if (!c.vazia && rng.chance(CONFIG.gradeValores.chance.cruzamento.escanteio * G.cantos)) { recebe(c.criador); evento(1 - i, "canto", comTrilha(`${cr} cruza da ${ld}, ${zg} corta e cede o escanteio.`)); return bolaParada(i, "escanteio", c.lado); }
           const GC = G.golContra;
           if (!c.vazia && c.zagueiro && rng.chance(GC.cruzamento * GC.referencia / Math.max(5, c.zagueiro.at[A.pos]))) { recebe(c.criador); return golSemChute(i, c.zagueiro, "golcontra", `${cr} cruza da ${ld}, ${zg} tenta cortar e manda contra o próprio gol: GOL contra!`); }
           const n = c.vazia ? 0 : rng.int(0, 2);
@@ -3105,7 +3111,7 @@ const __motor = (() => {
               if (d.venceu) entrada = d;
             }
             if (naFaixa5 && !d.venceu) {
-              if (lado !== "C" && rng.chance(CONFIG.escanteioDuelo)) { recebe(d.pivo); evento(1 - i, "canto", comTrilha(`${d.marcador ? nm(d.marcador) : tm(1 - i)} corta ${nm(d.pivo)} e cede o escanteio.`)); return bolaParada(i, "escanteio", lado); }
+              if (lado !== "C" && rng.chance(Math.min(0.95, CONFIG.escanteioDuelo * G.cantos))) { recebe(d.pivo); evento(1 - i, "canto", comTrilha(`${d.marcador ? nm(d.marcador) : tm(1 - i)} corta ${nm(d.pivo)} e cede o escanteio.`)); return bolaParada(i, "escanteio", lado); }
               if (!rng.chance(CONFIG.chuteForcado * ((CONFIG.finalizar[atk.instr.finalizar] || {}).forcado || 1))) return perda(para);
               const chance = criarChance(rng, atk, def, lado, d.pivo, { forcado: true, contra, superados, zona: para, buracos, marcacao: defesaNo(o.i), fora: foraDaLinha });
               const z = fimDaChance(chance); if (!z) return; seguir(z); continue;

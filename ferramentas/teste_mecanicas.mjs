@@ -272,11 +272,11 @@ const A = onze("4-2-3-1", 1), B = onze("4-4-2", 2);
 
 // 15. Papéis do meia (fichas de 29/10): no AMC, o Criador é o padrão; o Infiltrador chega à área e chuta mais; o Organizador recua para armar. No MC, o
 // Organizador é o padrão; o Criador sobe para receber entre as linhas; o Ladrão faz mais falta; o Mezzala sobe pelo meio-espaço até a faixa 4 e chega mais
-// à área que o Box-to-box, que sobe pelo corredor dele
+// à área que o Box-to-box, que sobe pelo corredor dele (400 jogos desde 20/11: com 150 a diferença no meio-espaço era ruído)
 {
   const P4 = onze("4-2-3-1", 1), P3 = onze("4-3-3 com pontas", 1);
   const mede = (l, pos, papel) => { const a = l.map(x => x.pos === pos ? { ...x, papel } : x), ids = new Set(a.filter(x => x.pos === pos).map(x => x.j.id)), t = { chutes: 0, f4: 0, f3: 0, faltas: 0, me4: 0, c4: 0 };
-    for (let s = 1; s <= 150; s++) { const reg = [], p = simularPartida(criarRng(s), prepararTime({ nome: "A", escalacao: a }), prepararTime({ nome: "B", escalacao: B }), { registro: reg });
+    for (let s = 1; s <= 400; s++) { const reg = [], p = simularPartida(criarRng(s), prepararTime({ nome: "A", escalacao: a }), prepararTime({ nome: "B", escalacao: B }), { registro: reg });
       for (const id of ids) { t.chutes += p.jogadores[id].finalizacoes || 0; t.faltas += p.jogadores[id].faltas || 0; }
       for (const r of reg) if (r[0] === 0 && r[1] !== "fim" && r[6] && ids.has(r[5])) { if (r[2][0] === "4") { t.f4++; if (!r[7] && "ed".includes(r[2][1])) t.me4++; else if (!r[7] && r[2][1] === "C") t.c4++; } if (r[2][0] === "3") t.f3++; } }
     return t; };
