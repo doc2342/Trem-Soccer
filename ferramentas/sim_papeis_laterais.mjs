@@ -22,7 +22,9 @@ const nomes = JSON.parse(readFileSync(new URL("../dados/nomes.json", import.meta
 const onze = (f, s) => gerarOnze(criarRng(s), FORMACOES[f], { nivel: 30, nomes, prefixoId: "p" + s + "_" });
 const f1 = v => v.toFixed(2).replace(".", ","), pc = v => (100 * v).toFixed(1).replace(".", ",") + "%";
 
-for (const [formacao, lados] of [["4-2-3-1", ["DR", "DL"]], ["4-3-3 com pontas", ["DR", "DL"]], ["3-5-2 com alas", ["WBR", "WBL"]]].filter(([f]) => !process.env.FORMACAO || f === process.env.FORMACAO)) {
+// todas as formações (dono, 20/11: antes só 4-2-3-1, 4-3-3 com pontas e 3-5-2 com alas); os lados são DR/DL ou WBR/WBL, o que a formação tiver
+const TODAS = Object.keys(FORMACOES).map(f => [f, JSON.stringify(FORMACOES[f]).includes('"WBR"') ? ["WBR", "WBL"] : ["DR", "DL"]]);
+for (const [formacao, lados] of TODAS.filter(([f]) => !process.env.FORMACAO || f === process.env.FORMACAO)) {
   console.log(`\n${formacao} (${lados.join(" e ")}), ${N} jogos por papel, contra o mesmo esquema com papel padrão`);
   console.log("papel".padEnd(12) + "vitória  empate  pts/j  GP    GC   | lateral: chances  cruzam.  duelos%  | sofre pelos lados: chances  xG   | posse  contra sofridos");
   for (const papel of papeisDaPosicao(lados[0]).filter(p => !process.env.PAPEL || p === process.env.PAPEL || p === papeisDaPosicao(lados[0])[0])) {

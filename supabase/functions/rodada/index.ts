@@ -1402,6 +1402,9 @@ const __motor = (() => {
       impulso: { parte: 0.5, teto: 0.28, giro: 0.85, deFrente: 0.3, prende: 0.5 }, atrairPressao: 0.12,
       // ousadia (passo 3 da revisão): o fator da Excentricidade no peso do passo difícil fica fora da potência da Decisão; perda, embalo a mais da defesa no passo difícil
       // perdido por quem é excêntrico; hora, logit no duelo do passo difícil por (Excentricidade − 25)/25 × (Decisões − 25)/25: a Decisões escolhe a hora de arriscar
+      // longaIncerta (dono, 20/11): a bola longa (pular, virada, inversão) erra mais do que quem lança vê — logit a menos só no duelo, como a armadilha; fora do contra-ataque
+      // régua 1500 (com os cruzamentos na conta): 0 → acerto 85,5%, bola longa 66,6%, gols 2,74; 0,6 → 84,0%, 56%, 2,55 (contra 5,3% → 4,8%)
+      longaIncerta: 0.6,
       baseDuelo: { D: 2.6, M: 1.7, A: 1.2 }, risco: 1.5, posse: [0.2, 0.2, 0.15, 0.06, 0.02], goleiro: { dificuldade: 1.2, vontade: 1, pressao: 0.1, superioridade: 0.12 }, ousadia: { peso: 0.6, folga: 0.5, perda: 0.5, hora: 2, faixas: [0.2, 0.4, 0.7, 1, 1] }, calma: { capitao: 0.7, equipe: 0.3, moral: 0.1, pressao: 0.5 }, pressaoNaVolta: 0.35, pressaoJogador: 0.15, pressionador: 1.5, papelAtaque: { pivoCruza: 1.3, flutuanteLivre: 0.4, flutuanteBuraco: 1.25 }, papelGoleiro: { armador: 0.08, recuo: 1.15, libero: 0.85, liberoAtr: 0.15, longe: 1.15, liberoFica: 0.5 }, papelDefesa: { libero: 0.15, liberoMin: 0.6, liberoMax: 0.9, combativo: 0.3, combativoCorrida: 0.4, falta: 1.3 }, saiDaLinha: { costas: 0.1, guarda: 1.5, livre: 0.15, bloqueio: 1, cruza: 1 }, dividir: 0.3, pularPressao: 0.25, pularLinha: 0.3, armadilhaLado: 0.15, atravessa: 0.15,
       // conduzir.faixas: logit por faixa do destino: perto da última linha, levar a bola é driblar, sem o toque de lado de graça
       conduzir: { base: -0.3, peso: 0.6, fora: 0.6, faixas: [0, 0, 0, -0.5, -1] }, area: { chute: 1, piso: 0.6, mov: 1 }, atrair: { ganho: 0.5, fator: 0.2, drible: 1, marcador: 20 }, pivo: { peso: 1, segura: 0.8, vontade: 1, mov: 1 }, presenca: 0.2, contato: 0.5, narrar: { passos: 2, passosChance: 4, alto: 30 },
@@ -2834,7 +2837,7 @@ const __motor = (() => {
           if (o.conduzir) l += conduz + G.conduzir.faixas[(k / 5) | 0]; // perto da última linha, levar a bola é driblar: sem o toque de lado de graça
           if (livre && (c === 1 || c === 3)) l += G.impulso.deFrente; // contra a linha alta, o 1º passo do contra para o meio-espaço sai livre
           if (th) l += terceiro(o, k, c);
-          if (o.tipo === "pular" || o.tipo === "virada" || o.tipo === "inversao") l += lanc;
+          if (o.tipo === "pular" || o.tipo === "virada" || o.tipo === "inversao") l += lanc - (armadilha && !contra ? G.longaIncerta || 0 : 0); // no contra-ataque a defesa está desarrumada: o espaço que ele vê é real
           return l;
         };
         // terceiro homem: a volta disputada (th 1) e o bônus do próximo passo para a frente (th 2, vale o maior com o impulso), fora do logitDe (custo)

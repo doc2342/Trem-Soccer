@@ -124,7 +124,7 @@ const entre = (v, a, b) => v >= a && v <= b;
 function geral(t) {
   const j = t.jogos, G = "geral";
   const gols = t.gols / j, conv = r(t.gols, t.noGol), contra = r(t.golsContra, t.gols), cruz = r(t.golsTipo.cruzamento || 0, t.gols);
-  const pen = r(t.golsTipo.penalti || 0, t.gols), esc = r(t.golsTipo.escanteio || 0, t.gols), acerto = r(t.estatPassos[1], t.estatPassos[0]);
+  const pen = r(t.golsTipo.penalti || 0, t.gols), esc = r(t.golsTipo.escanteio || 0, t.gols), acerto = r(t.estatPassos[1] + t.cruz[1], t.estatPassos[0] + t.cruz[0]); // com os cruzamentos, como a Opta (dono, 20/11)
   // gols (dono, 31/10): do Brasileirão (FotMob, 1,24 por time) à média das 8 europeias (1,44 por time), no lugar dos ~2,3 do spec
   meta("obrigatoria", G, "gols por jogo", "Brasileirão 2,48 a Europa 2,88", f2(gols), entre(gols, 2.48, 2.88));
   meta("obrigatoria", G, "conversão no alvo", "~30% (27–33)", pc(conv), entre(conv, 0.27, 0.33));
@@ -132,7 +132,7 @@ function geral(t) {
   meta("obrigatoria", "finalizacao", "gols de cruzamento", "13–20%", pc(cruz), entre(cruz, 0.13, 0.20));
   meta("obrigatoria", "finalizacao", "gols de pênalti", "~8,8% (7–11)", pc(pen), entre(pen, 0.07, 0.11));
   meta("obrigatoria", "finalizacao", "gols de escanteio", "~11,8% (10–14)", pc(esc), entre(esc, 0.10, 0.14));
-  meta("obrigatoria", "passe", "acerto geral de passe (estat.grade.passos)", "82–84%", pc(acerto), entre(acerto, 0.82, 0.84));
+  meta("obrigatoria", "passe", "acerto geral de passe (passos + cruzamentos, como a Opta)", "82–84%", pc(acerto), entre(acerto, 0.82, 0.84));
   const posses = t.ataques / j, chute = r(t.ataquesChute, t.ataques);
   meta("esforco", G, "posses por jogo (os dois times)", "71–91 (Premier 2024/25, The Athletic)", f1(posses), entre(posses, 71, 91));
   meta("esforco", G, "posses que acabam em chute", "~10%", pc(chute), entre(chute, 0.07, 0.13));
