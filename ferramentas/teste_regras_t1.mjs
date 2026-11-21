@@ -31,7 +31,8 @@ const soma = (papeis, instrA, N = 400) => {
   }
   return { contrasSofridos: contrasSofridos / N, retomadas: retomadas / N };
 };
-const fixos = soma({}, {}), apoiadores = soma({ DR: "apoiador", DL: "apoiador" }, {});
+// 1000 jogos (21/11): com o 2D contando na reserva da grade, 400 davam +9% (ruído); 1000 dão 0,82 x 1,03 (+25%)
+const fixos = soma({}, {}, 1000), apoiadores = soma({ DR: "apoiador", DL: "apoiador" }, {}, 1000);
 assert.ok(apoiadores.contrasSofridos > fixos.contrasSofridos * 1.1, // 1,15 nas 9 zonas; na grade, +14%
   `defesa de reserva: Apoiadores ${apoiadores.contrasSofridos} x Fixos ${fixos.contrasSofridos}`);
 const recompoe = soma({}, { aoPerder: "recompor" }), pressiona = soma({}, { aoPerder: "pressionar" });

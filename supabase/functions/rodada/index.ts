@@ -1405,6 +1405,11 @@ const __motor = (() => {
       // longaIncerta (dono, 20/11): a bola longa (pular, virada, inversão) erra mais do que quem lança vê — logit a menos só no duelo, como a armadilha; fora do contra-ataque
       // régua 1500 (com os cruzamentos na conta): 0 → acerto 85,5%, bola longa 66,6%, gols 2,74; 0,6 → 84,0%, 56%, 2,55 (contra 5,3% → 4,8%)
       longaIncerta: 0.6,
+      // reserva (dono, 21/11): reservaLado, parte do peso do lado da faixa 2 (2E/2D) que conta como defesa reserva (o lateral que segura no 2D; antes só o 2e/2d
+      // do Invertido contava, e ele sofria metade dos contra-ataques do Fixo); reservaMais, o "+1" da razão do contra na grade (era o 1 da T1: com o 2D contando,
+      // os contras caíam de 4,8% para 3,5% dos gols). Régua 600: gols 2,64, contra 5,2%. invertidoAbre: o Invertido não corre para o corredor de fora (E/D)
+      // no espaço (0 tira; 1 como era): no 3-5-2 o ala Invertido do 3d corria ~6 vezes por jogo para o 4D vazio (+16,6 de vitória → +8,5; losango +10,9 → +3,4)
+      reservaLado: 1, reservaMais: 1.9, invertidoAbre: 0,
       baseDuelo: { D: 2.6, M: 1.7, A: 1.2 }, risco: 1.5, posse: [0.2, 0.2, 0.15, 0.06, 0.02], goleiro: { dificuldade: 1.2, vontade: 1, pressao: 0.1, superioridade: 0.12 }, ousadia: { peso: 0.6, folga: 0.5, perda: 0.5, hora: 2, faixas: [0.2, 0.4, 0.7, 1, 1] }, calma: { capitao: 0.7, equipe: 0.3, moral: 0.1, pressao: 0.5 }, pressaoNaVolta: 0.35, pressaoJogador: 0.15, pressionador: 1.5, papelAtaque: { pivoCruza: 1.3, flutuanteLivre: 0.4, flutuanteBuraco: 1.25 }, papelGoleiro: { armador: 0.08, recuo: 1.15, libero: 0.85, liberoAtr: 0.15, longe: 1.15, liberoFica: 0.5 }, papelDefesa: { libero: 0.15, liberoMin: 0.6, liberoMax: 0.9, combativo: 0.3, combativoCorrida: 0.4, falta: 1.3 }, saiDaLinha: { costas: 0.1, guarda: 1.5, livre: 0.15, bloqueio: 1, cruza: 1 }, dividir: 0.3, pularPressao: 0.25, pularLinha: 0.3, armadilhaLado: 0.15, atravessa: 0.15,
       // conduzir.faixas: logit por faixa do destino: perto da última linha, levar a bola é driblar, sem o toque de lado de graça
       conduzir: { base: -0.3, peso: 0.6, fora: 0.6, faixas: [0, 0, 0, -0.5, -1] }, area: { chute: 1, piso: 0.6, mov: 1 }, atrair: { ganho: 0.5, fator: 0.2, drible: 1, marcador: 20 }, pivo: { peso: 1, segura: 0.8, vontade: 1, mov: 1 }, presenca: 0.2, contato: 0.5, narrar: { passos: 2, passosChance: 4, alto: 30 },
@@ -1666,7 +1671,9 @@ const __motor = (() => {
       for (const z in com) {
         const w = com[z];
         // reserva (R1): na grade, quem fica na faixa 1 inteira (o lateral que não sobe conta, como nas 9 zonas) e nos corredores de dentro da faixa 2
-        if (grade ? z[0] === "1" || (z[0] === "2" && ladoDaZona(z) === "C") : z[0] === "D") { t.reserva += w; velAtras += w * jog.at[A.vel]; }
+        // reservaLado (protótipo 21/11, 0 = como era): parte do peso do lado da faixa 2 (2E/2D) que conta — o lateral que segura no 2D também fica atrás
+        const rw = grade ? (z[0] === "1" || (z[0] === "2" && ladoDaZona(z) === "C") ? w : z[0] === "2" ? w * (G.reservaLado || 0) : 0) : z[0] === "D" ? w : 0;
+        if (rw) { t.reserva += rw; velAtras += rw * jog.at[A.vel]; }
         t.atk[z] += w * habilidadeAtaque(jog.at, z) * mAtk[linhaDaZona(z)];
         t.zonas[z].push({ jog, w, p: w * p });
       }
@@ -2758,7 +2765,7 @@ const __motor = (() => {
         // contra-ataque é arma de quem espera atrás: rende mais com mentalidade defensiva e menos com o próprio time adiantado
         const eu = def.instr.mentalidade, postura = !def.instr.contraAtaque ? 1 : eu < 0 ? 1 - K.porPostura * eu : Math.max(0.4, 1 - K.posturaOfensiva * eu);
         // R1: quem ficou atrás contra o que o adversário deixou na frente, mais um
-        const razao = CONFIG.regrasT1 ? (def.saida + T.reserva.mais) / Math.max(1, atk.reserva) : 1;
+        const razao = CONFIG.regrasT1 ? (def.saida + (grade && G.reservaMais != null ? G.reservaMais : T.reserva.mais)) / Math.max(1, atk.reserva) : 1;
         const p = (def.instr.contraAtaque ? K.com : K.sem) * fator * postura * (atk.instr.impedimento ? K.linhaAlta * atk.linhaAlta : 1) * (1 + CONFIG.embalo.contra * roubada)
           * (CONFIG.regrasT1 ? Math.pow(razao, T.reserva.expoente) * (ao === "pressionar" ? T.pressionar.falha : ao === "recompor" ? T.recompor.contra : 1) : 1) * expor;
         if (rng.chance(p)) {
@@ -2857,7 +2864,7 @@ const __motor = (() => {
         // e a Velocidade média de quem marca ali
         const ES = G.espaco, CHEGA = [], VDEF = [];
         const quemChega = k => CHEGA[k] ?? (CHEGA[k] = (() => { const f = (k / 5) | 0, c = k % 5, l = [], r = contra && f >= 3 && (c === 0 || c === 4) ? ES.abre : 1; if (f < 1) return l;
-          for (let x = Math.max(0, c - r); x <= Math.min(4, c + r); x++) for (const o of atk.zonas[ZONAS_GRADE[5 * f - 5 + x]]) l.push(o); return l; })());
+          for (let x = Math.max(0, c - r); x <= Math.min(4, c + r); x++) for (const o of atk.zonas[ZONAS_GRADE[5 * f - 5 + x]]) { if ((c === 0 || c === 4) && (G.invertidoAbre ?? 1) !== 1 && temPapel(o.jog, "invertido")) { if (G.invertidoAbre > 0) l.push({ ...o, w: o.w * G.invertidoAbre }); } else l.push(o); } return l; })());
         const velDef = k => VDEF[k] ?? (VDEF[k] = (l => { let s = 0, w = 0; for (const x of l) { s += x.w * x.jog.at[A.vel]; w += x.w; } return w ? s / w : 25; })(def.zonasDef[espelho(ZONAS_GRADE[k])]));
         const chegadaDe = (jog, k) => ES.peso * habilidadeAtaque(jog.at, ZONAS_GRADE[k]) * chegada(jog.at) / 25;
         const corrida = (vel, k) => ES.dificuldade + ES.corrida * (vel - velDef(k)) / 25 + (k >= 20 ? G.papelDefesa.combativoCorrida * (def.costas || 0) : 0); // o Combativo que sobe deixa as costas
