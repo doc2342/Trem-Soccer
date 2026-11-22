@@ -312,6 +312,12 @@ export const CONFIG = {
     // no espaço (0 tira; 1 como era): no 3-5-2 o ala Invertido do 3d corria ~6 vezes por jogo para o 4D vazio (+16,6 de vitória → +8,5; losango +10,9 → +3,4)
     reservaLado: 1, reservaMais: 1.9, invertidoAbre: 0,
     // ultrapassagem (dono, 21/11): bonus, logit a favor da condução e da corrida ao fundo de quem tem o Apoiador passando por fora (0 desliga); cheio, o peso dele que dá o bônus inteiro
+    // acompanha (dono, 21/11): o ala rival acompanha — no passe no espaço para o corredor de fora (E/D) das faixas 3–4, fora do contra-ataque, quem
+    // defende ali sem atacante para marcar está esperando a corrida: logit a menos, acompanha × (1 − ataque/defesa na zona). 0 desliga.
+    // No 3-5-2 com o ala Invertido por dentro, o MC recebia no 4D vazio e ia ao fundo (cutbacks do MC 1,08 por jogo; 14 passes no espaço ao corredor
+    // por jogo contra 0,4 do padrão, 59% certos). A 1ª versão (a defesa vista no mínimo a de quem é da zona) não mudava nada: o lateral já estava na conta.
+    // 1 (22/11): 3-5-2 Invertido − Apoiador, 4000 jogos, +7,5 → +3,0 pontos de vitória (passes ao corredor 14,2 → 6,9 por jogo); régua 1500: 7/7, gols 2,53, posses 90,4
+    acompanha: 1,
     ultrapassagem: { bonus: 0.8, cheio: 0.3 }, // 1000 jogos por papel: Apoiador − Fixo, média de 9 formações −4,3 → −1,2 pontos de vitória; régua 600: gols 2,70, 1/7 fora
     baseDuelo: { D: 2.6, M: 1.7, A: 1.2 }, risco: 1.5, posse: [0.2, 0.2, 0.15, 0.06, 0.02], goleiro: { dificuldade: 1.2, vontade: 1, pressao: 0.1, superioridade: 0.12 }, ousadia: { peso: 0.6, folga: 0.5, perda: 0.5, hora: 2, faixas: [0.2, 0.4, 0.7, 1, 1] }, calma: { capitao: 0.7, equipe: 0.3, moral: 0.1, pressao: 0.5 }, pressaoNaVolta: 0.35, pressaoJogador: 0.15, pressionador: 1.5, papelAtaque: { pivoCruza: 1.3, flutuanteLivre: 0.4, flutuanteBuraco: 1.25 }, papelGoleiro: { armador: 0.08, recuo: 1.15, libero: 0.85, liberoAtr: 0.15, longe: 1.15, liberoFica: 0.5 }, papelDefesa: { libero: 0.15, liberoMin: 0.6, liberoMax: 0.9, combativo: 0.3, combativoCorrida: 0.4, falta: 1.3 }, saiDaLinha: { costas: 0.1, guarda: 1.5, livre: 0.15, bloqueio: 1, cruza: 1 }, dividir: 0.3, pularPressao: 0.25, pularLinha: 0.3, armadilhaLado: 0.15, atravessa: 0.15,
     // conduzir.faixas: logit por faixa do destino: perto da última linha, levar a bola é driblar, sem o toque de lado de graça
@@ -1711,6 +1717,9 @@ function jogarPartida(rng, casa, fora, opcoes) {
       // a defesa bascula com um passo de atraso (A4): a arrumação do corredor onde a bola está misturada com a do destino; o arrasto (A5) só no passo seguinte
       let atual = inicio, ka = 0, fraca = null, kFraca = -1, imp = { logit: 0, prende: false }, certos = 0, conduz = 0, livre = !!(contra && contra.livre);
       const defesaNo = k => { const rap = RAP[(k / 5) | 0]; return (trans ? V.T[k] : rap * V.col[k % 5][k] + (1 - rap) * V.col[ka % 5][k]) * (k === kFraca ? fraca.fator : 1); };
+      // o ala rival acompanha (gradeValores.acompanha): no corredor de fora das faixas 3–4, quem defende ali sem atacante para marcar espera a corrida
+      // (logit a menos, pelo quanto ele está livre: 1 − ataque/defesa na zona)
+      const espera = k => { const c = k % 5; return G.acompanha && !trans && (c === 0 || c === 4) && k >= 10 && k < 20 ? G.acompanha * Math.max(0, 1 - AT[k] / (defesaNo(k) + Zv)) : 0; };
       // começo: a zona do recomeço, ou a linha antiga (D faixa 1; M, o meio e o contra-ataque, faixa 2; A, a roubada no ataque, faixa 4) no corredor mais forte
       if (!ehGrade(atual)) {
         const f = { D: 1, M: 2, A: 4 }[inicio], pref = atk.instr.lado;
@@ -1777,7 +1786,7 @@ function jogarPartida(rng, casa, fora, opcoes) {
         for (let x = Math.max(0, c - r); x <= Math.min(4, c + r); x++) for (const o of atk.zonas[ZONAS_GRADE[5 * f - 5 + x]]) { if ((c === 0 || c === 4) && (G.invertidoAbre ?? 1) !== 1 && temPapel(o.jog, "invertido")) { if (G.invertidoAbre > 0) l.push({ ...o, w: o.w * G.invertidoAbre }); } else l.push(o); } return l; })());
       const velDef = k => VDEF[k] ?? (VDEF[k] = (l => { let s = 0, w = 0; for (const x of l) { s += x.w * x.jog.at[A.vel]; w += x.w; } return w ? s / w : 25; })(def.zonasDef[espelho(ZONAS_GRADE[k])]));
       const chegadaDe = (jog, k) => ES.peso * habilidadeAtaque(jog.at, ZONAS_GRADE[k]) * chegada(jog.at) / 25;
-      const corrida = (vel, k) => ES.dificuldade + ES.corrida * (vel - velDef(k)) / 25 + (k >= 20 ? G.papelDefesa.combativoCorrida * (def.costas || 0) : 0); // o Combativo que sobe deixa as costas
+      const corrida = (vel, k) => ES.dificuldade + ES.corrida * (vel - velDef(k)) / 25 + (k >= 20 ? G.papelDefesa.combativoCorrida * (def.costas || 0) : 0) - espera(k); // o Combativo que sobe deixa as costas
       // corrida ao fundo: a Velocidade de quem tem a bola contra a do lateral, e as costas dele (linha alta, o Combativo que subiu)
       const FU = G.fundo, corridaFundo = k => FU.dificuldade + FU.corrida * (portador.at[A.vel] - velDef(k)) / 25 + (def.instr.impedimento || def.instr.mentalidade > 0 ? FU.linhaAlta : 0) + G.papelDefesa.combativoCorrida * (def.costas || 0);
       // entrelinhas: quem pode aparecer na zona k da faixa 4 (faixas 3 a 5, mesmo corredor ou vizinho, menos a própria zona) e a chegada esperada
