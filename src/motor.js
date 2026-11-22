@@ -276,7 +276,8 @@ export const CONFIG = {
     // ocupação da área com a bola pelo lado (15/11): fração do peso que vai para a área (ver prepararTime)
     // ataquesPorMinuto (15/11, ajuste fino): na grade, no lugar do da T1 (0,79). Os gols seguem as posses (cada ataque já termina em chute mais que o real):
     // 0,79 → 78 posses e 2,24 gols; 0,91 → ~90 posses (Premier 71–91) e ~2,5 gols. Cruzar mais ou chutar mais de longe só trocava chance boa por pior
-    ataquesPorMinuto: 0.91,
+    // 0,90 (21/11, com reserva, Invertido e ultrapassagem): régua 1500 → 90,4 posses, gols 2,53, 7/7 obrigatórias
+    ataquesPorMinuto: 0.90,
     // corrida ao fundo (opção B, dono 15/11): de 4E/4D, quem tem a bola corre para a linha de fundo (5E/5D). Não é drible: logit = dificuldade + corrida ×
     // (Velocidade dele − a de quem marca o 5E/5D, o lateral) / 25 + linhaAlta (espaço nas costas); o espaço vazio ali já pesa no duelo. Ganhou: a chance
     // sai na hora, com o peso do cutback × cutback (da linha de fundo se rola para trás de quem chega)
