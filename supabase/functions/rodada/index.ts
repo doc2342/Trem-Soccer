@@ -1410,6 +1410,8 @@ const __motor = (() => {
       // os contras caíam de 4,8% para 3,5% dos gols). Régua 600: gols 2,64, contra 5,2%. invertidoAbre: o Invertido não corre para o corredor de fora (E/D)
       // no espaço (0 tira; 1 como era): no 3-5-2 o ala Invertido do 3d corria ~6 vezes por jogo para o 4D vazio (+16,6 de vitória → +8,5; losango +10,9 → +3,4)
       reservaLado: 1, reservaMais: 1.9, invertidoAbre: 0,
+      // ultrapassagem (dono, 21/11): bonus, logit a favor da condução e da corrida ao fundo de quem tem o Apoiador passando por fora (0 desliga); cheio, o peso dele que dá o bônus inteiro
+      ultrapassagem: { bonus: 0.8, cheio: 0.3 }, // 1000 jogos por papel: Apoiador − Fixo, média de 9 formações −4,3 → −1,2 pontos de vitória; régua 600: gols 2,70, 1/7 fora
       baseDuelo: { D: 2.6, M: 1.7, A: 1.2 }, risco: 1.5, posse: [0.2, 0.2, 0.15, 0.06, 0.02], goleiro: { dificuldade: 1.2, vontade: 1, pressao: 0.1, superioridade: 0.12 }, ousadia: { peso: 0.6, folga: 0.5, perda: 0.5, hora: 2, faixas: [0.2, 0.4, 0.7, 1, 1] }, calma: { capitao: 0.7, equipe: 0.3, moral: 0.1, pressao: 0.5 }, pressaoNaVolta: 0.35, pressaoJogador: 0.15, pressionador: 1.5, papelAtaque: { pivoCruza: 1.3, flutuanteLivre: 0.4, flutuanteBuraco: 1.25 }, papelGoleiro: { armador: 0.08, recuo: 1.15, libero: 0.85, liberoAtr: 0.15, longe: 1.15, liberoFica: 0.5 }, papelDefesa: { libero: 0.15, liberoMin: 0.6, liberoMax: 0.9, combativo: 0.3, combativoCorrida: 0.4, falta: 1.3 }, saiDaLinha: { costas: 0.1, guarda: 1.5, livre: 0.15, bloqueio: 1, cruza: 1 }, dividir: 0.3, pularPressao: 0.25, pularLinha: 0.3, armadilhaLado: 0.15, atravessa: 0.15,
       // conduzir.faixas: logit por faixa do destino: perto da última linha, levar a bola é driblar, sem o toque de lado de graça
       conduzir: { base: -0.3, peso: 0.6, fora: 0.6, faixas: [0, 0, 0, -0.5, -1] }, area: { chute: 1, piso: 0.6, mov: 1 }, atrair: { ganho: 0.5, fator: 0.2, drible: 1, marcador: 20 }, pivo: { peso: 1, segura: 0.8, vontade: 1, mov: 1 }, presenca: 0.2, contato: 0.5, narrar: { passos: 2, passosChance: 4, alto: 30 },
@@ -2833,6 +2835,12 @@ const __motor = (() => {
         zagNoMeio = null;
         // logit do passo além do duelo: contra-ataque, impulso, dificuldade, pressão na volta (pela metade dividindo o marcador), armadilha do lado (A1:
         // só no duelo; quem passa não a vê, senão não seria armadilha), marcação das faixas atravessadas e a condução de quem leva a bola
+        // ultrapassagem (dono, 21/11): com a bola no corredor (E/D) das faixas 3–4, o peso do Apoiador no mesmo corredor, na faixa de quem leva e na da frente
+        // e no meio-espaço vizinho (quem passa por fora, ou por dentro quando o ponta fica aberto), até cheio; o lateral rival tem de escolher entre os dois.
+        // Só o Apoiador: o Fixo que fica atrás não tira ninguém da marcação
+        const ultrapassa = () => { const c = ka % 5, f = (ka / 5) | 0; if ((c !== 0 && c !== 4) || f < 2 || f > 3) return 0; let a = 0;
+          for (const ff of [f, f + 1]) for (const x of [c, c === 0 ? 1 : 3]) for (const o of atk.zonas[ZONAS_GRADE[5 * ff + x]]) if (o.jog !== portador && (papelValido(o.jog.pos, o.jog.papel) ? o.jog.papel : PAPEL_PADRAO[o.jog.pos]) === "apoiador") a += o.w; // o ala padrão também
+          return Math.min(1, a / G.ultrapassagem.cheio); };
         const logitDe = (o, armadilha = false) => {
           const k = o.i, c = k % 5;
           let l = bonus + imp.logit + (o.goleiro ? G.goleiro.dificuldade : dif[o.k]);
@@ -2842,6 +2850,7 @@ const __motor = (() => {
           // o passe que muda de corredor pega a defesa se reorganizando: a linha rápida (basculação, Comunicação de quem está ali) chega a tempo, a lenta cede o passe
           const dc = Math.abs(c - ka % 5); if (dc >= 2 && !trans) l += G.comunica.troca * dc / 4 * (G.comunica.neutro - RAP[(k / 5) | 0]);
           if (o.conduzir) l += conduz + G.conduzir.faixas[(k / 5) | 0]; // perto da última linha, levar a bola é driblar: sem o toque de lado de graça
+          if ((o.conduzir || o.fundo) && G.ultrapassagem.bonus) l += G.ultrapassagem.bonus * ultrapassa(); // o Apoiador passando por fora: o 2 contra 1 no lateral rival
           if (livre && (c === 1 || c === 3)) l += G.impulso.deFrente; // contra a linha alta, o 1º passo do contra para o meio-espaço sai livre
           if (th) l += terceiro(o, k, c);
           if (o.tipo === "pular" || o.tipo === "virada" || o.tipo === "inversao") l += lanc - (armadilha && !contra ? G.longaIncerta || 0 : 0); // no contra-ataque a defesa está desarrumada: o espaço que ele vê é real
