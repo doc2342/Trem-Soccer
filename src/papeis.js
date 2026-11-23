@@ -25,7 +25,7 @@ export const PAPEIS = {
     gasto: { DR: 0.95, WBR: 0.95 },
   },
   apoiador: {
-    nome: "Apoiador", faz: "Chega ao fundo e cruza: soma ataque pelo lado.", custa: "As costas ficam abertas para o contra-ataque, e cansa mais.",
+    nome: "Apoiador", faz: "Chega ao fundo e cruza: soma ataque pelo lado.", custa: "As costas ficam abertas para o contra-ataque, e cansa mais. Contra dois ou três atacantes parados na frente, isso pesa ainda mais.",
     pesos: { vel: 17, cru: 14, dri: 11, res: 11, pas: 10, des: 10, pos: 7, cri: 5, dom: 5, equ: 5, mar: 5 }, pesosT1: { vel: 15, cru: 13, dri: 10, res: 10, pas: 9, des: 9, pos: 6, mov: 6, cri: 5, dom: 5, equ: 5, mar: 4, dec: 3 },
     // WBR é o padrão, só com as regras da T1 (mapasDoPapel comPadrao); sem elas o ala usa a COBERTURA de sempre. Mais alto que o lateral Apoiador nas
     // duas fases (DR com AD 0,30 desde 31/10, era 0,35: o mesmo pt/jogo): o terceiro zagueiro cobre, e sem a bola ele fica na linha dos volantes
