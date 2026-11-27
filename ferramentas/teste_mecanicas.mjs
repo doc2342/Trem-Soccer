@@ -289,7 +289,9 @@ const A = onze("4-2-3-1", 1), B = onze("4-4-2", 2);
   assert.ok(org.f3 > amc.f3 && org.chutes < amc.chutes, "o Organizador recua para armar");
   assert.ok(cri2.f4 > mc.f4, "o Criador do MC sobe para receber entre as linhas");
   assert.ok(lad.faltas > mc.faltas, "o Ladrão faz mais falta");
-  assert.ok(mez.me4 > box.me4 && box.me4 > mc.me4 && mez.me4 / mez.f4 > box.me4 / box.f4, "o Mezzala sobe pelo meio-espaço; o Box-to-box, pelo corredor dele");
+  // pela parte no meio-espaço, não pelo total (26/11): com o relógio da posse o Box recebe muito mais na faixa 4 e empata no meio-espaço (1200 jogos:
+  // 4368 × 4351), mas é 38% do que ele recebe ali contra 48% do Mezzala
+  assert.ok(mez.me4 > mc.me4 && box.me4 > mc.me4 && mez.me4 / mez.f4 > box.me4 / box.f4, "o Mezzala sobe pelo meio-espaço; o Box-to-box, pelo corredor dele");
   assert.ok(mez.chutes > mc.chutes, "o Mezzala chega à área");
 }
 

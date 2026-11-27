@@ -629,7 +629,9 @@ const __grade = (() => {
     organizador: { lado: 1.2, voltar: 1.15, pular: 0.7, virada: 0.85, diagonal: 0.95 },
     criador: { diagonal: 1.2, subir: 1.1, pular: 1.1, lado: 0.9, chutar: 1.15 },
     infiltrador: { subir: 1.2, conduzir: 1.1, finalizar: 1.2, lado: 0.85, voltar: 0.85 },
-    mezzala: { subir: 1.15, conduzir: 1.1, diagonal: 1.1, finalizar: 1.05, lado: 0.9, voltar: 0.85 },
+    // Mezzala (25/11, com o relógio da posse): um quarto do desvio de antes (subir 1,15, conduzir/diagonal 1,1, finalizar 1,05, lado 0,9, voltar 0,85),
+    // que lhe davam +0,13 pt/jogo sobre o Organizador no 4-3-3 com nota igualada (2000 jogos); assim +0,01. A vantagem dele vinha só das preferências
+    mezzala: { subir: 1.04, conduzir: 1.025, diagonal: 1.025, finalizar: 1.01, lado: 0.975, voltar: 0.96 },
     // goleiro: o Armador lança direto quando dá
     goleiroarmador: { pular: 1.2, lado: 1.1 },
   };
@@ -1411,6 +1413,11 @@ const __motor = (() => {
       // os contras caíam de 4,8% para 3,5% dos gols). Régua 600: gols 2,64, contra 5,2%. invertidoAbre: o Invertido não corre para o corredor de fora (E/D)
       // no espaço (0 tira; 1 como era): no 3-5-2 o ala Invertido do 3d corria ~6 vezes por jogo para o 4D vazio (+16,6 de vitória → +8,5; losango +10,9 → +3,4)
       reservaLado: 1, reservaMais: 1.9, invertidoAbre: 0,
+      // relogio (dono, 25/11): cada ataque gasta 1 + peso × (passos certos − passos) / passos ataques médios de tempo (no mínimo minimo); o que passa do
+      // ritmo vira dívida e tira ajuste × dívida do ritmo do minuto (posse longa: menos ataques para os dois). A posse % sai desse tempo. peso 0 desliga.
+      // Antes, o rival tinha os mesmos ataques e a posse ficava em ~50% com 545 ou 150 passos por jogo (4-3-3, 400 jogos): segurar a bola só somava risco.
+      // Com 1, quem fica com a bola sofre menos (o time paciente: 1,71 → 1,13 gol sofrido) e o Pivô deixa de ficar abaixo do padrão (−0,14 → +0,06)
+      relogio: { peso: 1, passos: 4.9, minimo: 0.3, ajuste: 0.5 },
       // ultrapassagem (dono, 21/11): bonus, logit a favor da condução e da corrida ao fundo de quem tem o Apoiador passando por fora (0 desliga); cheio, o peso dele que dá o bônus inteiro
       // acompanha (dono, 21/11): o ala rival acompanha — no passe no espaço para o corredor de fora (E/D) das faixas 3–4, fora do contra-ataque, quem
       // defende ali sem atacante para marcar está esperando a corrida: logit a menos, acompanha × (1 − ataque/defesa na zona). 0 desliga.
@@ -2193,7 +2200,7 @@ const __motor = (() => {
     const jogadores = {}, lances = [], eventos = [], lesoes = [];
     const ficha = (jog, i) => jogadores[jog.j.id] || (jogadores[jog.j.id] = { nome: jog.j.nome, pos: jog.pos, time: i, entrou: 0, saiu: null, gols: 0, finalizacoes: 0, xg: 0, duelosGanhos: 0, duelosPerdidos: 0, duelosEsperados: 0, faltas: 0, amarelos: 0, vermelho: false, lesionado: false, energia: 100 });
     times.forEach((t, i) => t.emCampo.forEach(jog => ficha(jog, i)));
-    let min = 0, ac = 0, jogados = 0, sujo = true, posseCasa = 0.5, defesas = null, somaPosse = 0; // ac: minuto de acréscimo (45+ac, 90+ac); jogados conta os minutos com os acréscimos
+    let min = 0, ac = 0, jogados = 0, sujo = true, posseCasa = 0.5, defesas = null, somaPosse = 0, relogio = 0, tempoPosse = [0, 0]; // ac: minuto de acréscimo (45+ac, 90+ac); jogados conta os minutos com os acréscimos
     const gols = () => [estat[0].gols, estat[1].gols];
     let seq = 0; // ordem de acontecimento, para a narração misturar finalizações e os outros lances na sequência certa
     // parcial para a transmissão ao vivo: [posse do mandante em %, faltas do mandante, do visitante, escanteios do mandante, do visitante]
@@ -3168,6 +3175,8 @@ const __motor = (() => {
         } finally {
           if (ladoOc) aplicarOcupacao(atk, null);
           eg.passosPorAtaque.push(certos);
+          // relógio da posse (dono, 25/11): o ataque gasta tempo pelos passos certos (1 = o ataque médio)
+          if (G.relogio.peso) { const r = Math.max(G.relogio.minimo, 1 + G.relogio.peso * (certos - G.relogio.passos) / G.relogio.passos); relogio += r; tempoPosse[i] += r; }
           if (certos >= 10) eg.posses10++;
           if (e.gols > gols0) eg.passosNoGol.push(certos);
           if (reg) reg.push([i, "fim", e.xg - xg0, e.finalizacoes - fin0, min]);
@@ -3242,7 +3251,10 @@ const __motor = (() => {
         jog.energia = Math.max(0, jog.energia - gasto);
       }
       const ritmo = (CONFIG.grade ? CONFIG.gradeValores.ataquesPorMinuto : CONFIG.ataquesPorMinuto) * (1 + times.reduce((s, t) => s + t.instr.mentalidade * (t.instr.mentalidade < 0 ? CONFIG.ritmoPorRetranca : CONFIG.ritmoPorMentalidade), 0)) * (naCera[0] || naCera[1] ? CONFIG.cera.ritmo : 1);
-      const n = (rng.chance(Math.min(1, ritmo)) ? 1 : 0) + (rng.chance(Math.max(0, ritmo - 1)) ? 1 : 0);
+      // relógio da posse: relogio é o tempo gasto a mais que o dos ataques médios (em ataques); a posse longa adia os próximos, a curta os adianta
+      const RG = CONFIG.grade && CONFIG.gradeValores.relogio.peso ? CONFIG.gradeValores.relogio : null, rt = RG ? limitar(ritmo - RG.ajuste * relogio, 0, 2) : ritmo;
+      if (RG) relogio -= ritmo;
+      const n = (rng.chance(Math.min(1, rt)) ? 1 : 0) + (rng.chance(Math.max(0, rt - 1)) ? 1 : 0);
       for (let k = 0; k <= n; k++) {
         if (sujo || (k === 0 && min % CONFIG.recalcularACada === 1)) {
           const g = gols();
@@ -3346,7 +3358,7 @@ const __motor = (() => {
       penaltis = { placar, cobrancas };
     }
     times.forEach(t => t.emCampo.forEach(jog => { jogadores[jog.j.id].energia = Math.round(jog.energia); if (jog.mancha) jogadores[jog.j.id].mancha = jog.mancha; }));
-    estat[0].posse = Math.round(somaPosse / jogados * 100); estat[1].posse = 100 - estat[0].posse;
+    estat[0].posse = Math.round((tempoPosse[0] + tempoPosse[1] ? tempoPosse[0] / (tempoPosse[0] + tempoPosse[1]) : somaPosse / jogados) * 100); estat[1].posse = 100 - estat[0].posse;
     soltarCartoes();
     const narracao = [...lances, ...eventos].sort((a, b) => a.n - b.n);
     // segundo de cada lance dentro do seu minuto, para a transmissão soltar um por vez em vez de todos no minuto cheio

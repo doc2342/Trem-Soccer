@@ -338,7 +338,9 @@ export const PREFERENCIA = {
   organizador: { lado: 1.2, voltar: 1.15, pular: 0.7, virada: 0.85, diagonal: 0.95 },
   criador: { diagonal: 1.2, subir: 1.1, pular: 1.1, lado: 0.9, chutar: 1.15 },
   infiltrador: { subir: 1.2, conduzir: 1.1, finalizar: 1.2, lado: 0.85, voltar: 0.85 },
-  mezzala: { subir: 1.15, conduzir: 1.1, diagonal: 1.1, finalizar: 1.05, lado: 0.9, voltar: 0.85 },
+  // Mezzala (25/11, com o relógio da posse): um quarto do desvio de antes (subir 1,15, conduzir/diagonal 1,1, finalizar 1,05, lado 0,9, voltar 0,85),
+  // que lhe davam +0,13 pt/jogo sobre o Organizador no 4-3-3 com nota igualada (2000 jogos); assim +0,01. A vantagem dele vinha só das preferências
+  mezzala: { subir: 1.04, conduzir: 1.025, diagonal: 1.025, finalizar: 1.01, lado: 0.975, voltar: 0.96 },
   // goleiro: o Armador lança direto quando dá
   goleiroarmador: { pular: 1.2, lado: 1.1 },
 };

@@ -43,7 +43,8 @@ function jogar(N, mexe = l => l) {
   return t;
 }
 
-const N = 500, base = jogar(N), tem = (t, re) => t.textos.some(x => re.test(x));
+// 1200 jogos desde 26/11: com o relógio da posse, os 500 primeiros davam 4,7% de gols contra e os 2000, 3,6% (ruído)
+const N = 1200, base = jogar(N), tem = (t, re) => t.textos.some(x => re.test(x));
 // rebote: The Athletic, Premier League desde 2013/14: 1,4% dos chutes, 1 a cada 2–3 jogos, 1 em 4 vira gol, 1 em 4 gols é do próprio chutador
 assert.ok(base.reb / N > 0.2 && base.reb / N < 0.7, `rebotes por jogo ${base.reb / N}`);
 const conv = base.rebGols / base.reb;
@@ -59,7 +60,7 @@ assert.ok(tem(base, /contra o próprio gol/), "narração do gol contra");
 const seguro = jogar(200, l => comEncaixe(l, 45)), solta = jogar(200, l => comEncaixe(l, 15));
 assert.ok(seguro.reb < solta.reb, `Encaixe alto ${seguro.reb} × baixo ${solta.reb}`);
 // gol olímpico: raro; forçado no teste
-assert.ok(base.ol <= 5, `olímpicos ${base.ol}`);
+assert.ok(base.ol <= N / 100, `olímpicos ${base.ol}`); // no máximo 1 a cada 100 jogos
 const v = CONFIG.gradeValores.olimpico;
 CONFIG.gradeValores.olimpico = 0.3;
 try {

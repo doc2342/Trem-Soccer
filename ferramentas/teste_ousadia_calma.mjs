@@ -13,7 +13,8 @@ const muda = (l, f) => l.map((x, k) => ({ ...x, j: { ...x.j, at: f(x.j.at.slice(
 const com = (l, i, v) => muda(l, at => { at[i] = v; return at; });
 const DIFICIL = new Set(["pular", "virada", "inversao", "fundo"]); // fundo: a corrida ao fundo (15/11), difícil no motor (ousaDe)
 // parte das opções difíceis nos passos de A, e o acerto delas
-const medir = (exc, jogos = 60) => {
+// 240 jogos desde 26/11: com o relógio da posse, 60 davam +0,012 e 240, +0,024 (ruído)
+const medir = (exc, jogos = 240) => {
   let dif = 0, tot = 0, ganhos = 0;
   for (let s = 0; s < jogos; s++) {
     const registro = [], a = com(onze(100 + s), IDX.exc, exc), b = onze(300 + s);
