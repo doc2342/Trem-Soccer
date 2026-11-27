@@ -255,7 +255,7 @@ const __modelo = (() => {
       const dif = nota - notaBruta([...at, ...novos], j.pos);
       if (Math.abs(dif) <= 0.1) break;
       const x = giram[i % giram.length], v = novos[x] + Math.sign(dif);
-      if (Math.abs(v - sorteados[x]) > 6 || v < ATR_MIN || v > ATR_MAX) parados++;
+      if (Math.abs(v - sorteados[x]) > 10 || v < ATR_MIN || v > ATR_MAX) parados++; // ±10 do sorteio (era 6; 27/11: depois da T0 de treino, 6 deixava 7,6% da liga real pulando mais de 0,3)
       else { novos[x] = v; parados = 0; }
     }
     return novos;
@@ -3688,6 +3688,9 @@ const __rodada = (() => {
   const AMARELOS_PARA_SUSPENSAO = 4; // o quarto amarelo acumulado suspende por um jogo (era o terceiro até a temporada 1; em teste na temporada 2)
   // A lesão sai do motor em dias; na liga ela vira jogos fora.
   const jogosFora = dias => dias <= 3 ? 1 : dias <= 10 ? 2 : dias <= 20 ? 3 : 4;
+  // Lesão em dias de calendário (dono, 27/11): o jogador perde os jogos do clube que começam antes de passarem os dias (no mínimo 1).
+  // agenda: horários (ms) dos próximos jogos do clube, que o servidor carrega; sem ela (reprise no navegador), a tabela de jogosFora.
+  const jogosNaLesao = (dias, agenda, desde) => agenda ? Math.max(1, agenda.filter(t => t < desde + dias * 86400000).length) : jogosFora(dias);
   const DIAS_PARA_BOT = 21; // dirigente sem acessar por tantos dias: o clube joga com a tática de bot
   // Time sem técnico na temporada 0: bot, ou dono que não entrou desde a virada. Contra o time de um dono ativo, os jogadores dele rendem `fator`
   // (perder para quem nem joga é chato, 30/10/2026); bot contra bot fica igual, e a liga de base não muda.
@@ -3788,8 +3791,8 @@ const __rodada = (() => {
   // O que muda em cada jogador do elenco depois da partida: quem estava fora cumpre um jogo; vermelho suspende por um jogo;
   // o quarto amarelo acumulado suspende por um jogo; lesão deixa fora por alguns jogos. Devolve só quem mudou.
   // medico: { reducao, vagas } do clube, ou null. A lesão nova de quem pega uma vaga livre do departamento médico dura menos:
-  // a skill do médico é o corte (skill 50, metade do tempo), com mínimo de 1 jogo. As vagas são dos que ainda estão lesionados.
-  function situacaoDepois(elenco, p, medico = null) {
+  // a skill do médico é o corte nos dias (skill 50, metade do tempo), com mínimo de 1 jogo. As vagas são dos que ainda estão lesionados.
+  function situacaoDepois(elenco, p, medico = null, agenda = null, desde = 0) {
     let vagas = medico ? medico.vagas - elenco.filter(j => j.fora > 1 && j.motivo === "lesão").length : 0; // quem volta no próximo jogo já liberou a vaga
     const lesao = Object.fromEntries(p.lesoes.map(l => [l.id, l.dias])), mudancas = [];
     for (const j of elenco) {
@@ -3800,8 +3803,9 @@ const __rodada = (() => {
         if (s.vermelho) { fora = 1; motivo = "suspensão"; }
         else if (s.amarelos) { amarelos++; if (amarelos >= AMARELOS_PARA_SUSPENSAO) { amarelos = 0; fora = 1; motivo = "suspensão"; } }
         if (lesao[j.id]) {
-          let n = jogosFora(lesao[j.id]);
-          if (medico && vagas > 0) { vagas--; n = Math.max(1, Math.round(n * (1 - medico.reducao))); }
+          let dias = lesao[j.id];
+          if (medico && vagas > 0) { vagas--; dias *= 1 - medico.reducao; } // o médico encurta a lesão (antes, os jogos)
+          const n = jogosNaLesao(dias, agenda, desde);
           if (n >= fora) { fora = n; motivo = "lesão"; }
         }
       }
@@ -3840,7 +3844,7 @@ const __rodada = (() => {
   // Situação dos jogadores depois de um jogo de copa: lesões valem para tudo; cartões e suspensões são só da copa
   // (segundo amarelo suspende; depois das quartas os amarelos zeram, para ninguém perder a final por acúmulo).
   // continental: Libertadores ou Sul-Americana, com os campos amarelosLib e foraLib e sem trava de clube
-  function situacaoDaCopa(elenco, p, clubeId, fase, medico = null, continental = false) {
+  function situacaoDaCopa(elenco, p, clubeId, fase, medico = null, continental = false, agenda = null, desde = 0) {
     const R = continental ? CONTINENTAL : COPA;
     const lesao = Object.fromEntries(p.lesoes.map(l => [l.id, l.dias])), situacao = [], copa = [];
     let vagas = medico ? medico.vagas - elenco.filter(j => j.fora > 1 && j.motivo === "lesão").length : 0;
@@ -3854,8 +3858,9 @@ const __rodada = (() => {
         if (s.vermelho) foraCopa = 1;
         else if (s.amarelos) { amarelos++; if (amarelos >= R.amarelosParaSuspensao) { amarelos = 0; foraCopa = 1; } }
         if (lesao[j.id]) {
-          let n = jogosFora(lesao[j.id]);
-          if (medico && vagas > 0) { vagas--; n = Math.max(1, Math.round(n * (1 - medico.reducao))); }
+          let dias = lesao[j.id];
+          if (medico && vagas > 0) { vagas--; dias *= 1 - medico.reducao; } // o médico encurta a lesão (antes, os jogos)
+          const n = jogosNaLesao(dias, agenda, desde);
           if (n >= fora) { fora = n; motivo = "lesão"; }
         }
       }
@@ -3980,10 +3985,11 @@ const __rodada = (() => {
       // "Suas ordens" de cada clube com dirigente: tabela privada (90_ordens_privadas.sql), o relatório é público
       ordens: [casa, fora].map((l, i) => lados[i].humana && l.clube.dono ? { partida_id: partida.id, clube_id: l.clube.id, libera_em: fimReal, itens: p.ordens[i] } : null).filter(Boolean),
       ...(() => { // na copa, cartões e suspensões vão para os campos da copa, e sai também quem passou de fase
-        if (!copa) return { situacao: [...situacaoDepois(casa.elenco, p, casa.saude && casa.saude.medico), ...situacaoDepois(fora.elenco, p, fora.saude && fora.saude.medico)] };
+        const desde = new Date(fimReal).getTime(); // a lesão conta da hora do apito final
+        if (!copa) return { situacao: [...situacaoDepois(casa.elenco, p, casa.saude && casa.saude.medico, casa.agenda, desde), ...situacaoDepois(fora.elenco, p, fora.saude && fora.saude.medico, fora.agenda, desde)] };
         // Libertadores e Sul-Americana: cartões continentais (lib); Recopa: como a Supercopa (fase 0), não mexe em cartão nenhum
         const fase = lib && partida.grupo === "REC" ? 0 : partida.copa_fase;
-        const a = situacaoDaCopa(casa.elenco, p, casa.clube.id, fase, casa.saude && casa.saude.medico, lib), b = situacaoDaCopa(fora.elenco, p, fora.clube.id, fase, fora.saude && fora.saude.medico, lib);
+        const a = situacaoDaCopa(casa.elenco, p, casa.clube.id, fase, casa.saude && casa.saude.medico, lib, casa.agenda, desde), b = situacaoDaCopa(fora.elenco, p, fora.clube.id, fase, fora.saude && fora.saude.medico, lib, fora.agenda, desde);
         return { situacao: [...a.situacao, ...b.situacao], ...(lib ? { copa: [], lib: [...a.copa, ...b.copa] } : { copa: [...a.copa, ...b.copa] }), vencedor };
       })(),
       momento,
@@ -4158,7 +4164,7 @@ const __rodada = (() => {
     if (!jogos.length) return { erro: esperando.length ? `Ainda em jogo: ${esperando.join(", ")}.` : "Os playoffs já foram todos criados." };
     return { jogos };
   }
-  return { AMARELOS_PARA_SUSPENSAO, jogosFora, DIAS_PARA_BOT, SEM_TECNICO, semTecnico, gerarTabela, taticaDoDirigente, taticaDoAmistoso, horaDoMinuto, aplicarSituacao, climaDaPartida, efeitoDoClima, jogoGrande, COPA, foraDaCopa, CONTINENTAL, foraDoContinental, FASES, tempoDaFrase, desdobrarFases, fasesNoAr, lancesDaTransmissao, calcularPartida, classificacao, DESCENSO_DA_PRIMEIRA, CLASSIFICADOS_DO_PLAYOFF, vencedorDoPlayoff, vencedorDoConfronto, rodadasDeLiga, vencedorDoGrupo, PREMIOS, PREMIOS_DE_FORA, premioDaLiga, GUARDADO, classificacaoFinal, BONUS_DA_C, BONUS_DO_ACESSO_NA_C, meritoDaSerieC, mediaDosOnze, superacaoNaSerie, tecnicosDoAno, PESOS_DO_TECNICO_GERAL, pontosDoTecnicoGeral, tecnicoGeral, proximaFaseDosPlayoffs };
+  return { AMARELOS_PARA_SUSPENSAO, jogosFora, jogosNaLesao, DIAS_PARA_BOT, SEM_TECNICO, semTecnico, gerarTabela, taticaDoDirigente, taticaDoAmistoso, horaDoMinuto, aplicarSituacao, climaDaPartida, efeitoDoClima, jogoGrande, COPA, foraDaCopa, CONTINENTAL, foraDoContinental, FASES, tempoDaFrase, desdobrarFases, fasesNoAr, lancesDaTransmissao, calcularPartida, classificacao, DESCENSO_DA_PRIMEIRA, CLASSIFICADOS_DO_PLAYOFF, vencedorDoPlayoff, vencedorDoConfronto, rodadasDeLiga, vencedorDoGrupo, PREMIOS, PREMIOS_DE_FORA, premioDaLiga, GUARDADO, classificacaoFinal, BONUS_DA_C, BONUS_DO_ACESSO_NA_C, meritoDaSerieC, mediaDosOnze, superacaoNaSerie, tecnicosDoAno, PESOS_DO_TECNICO_GERAL, pontosDoTecnicoGeral, tecnicoGeral, proximaFaseDosPlayoffs };
 })();
 
 const __treino = (() => {
@@ -4616,6 +4622,10 @@ const __economia = (() => {
   // Regras do fim de temporada e do clube no vermelho (as mesmas do 18_fim_de_temporada.sql).
   const PREMIO_MINIMO = { 1: 2000, 2: 1200 };         // prêmio do lanterna: é o que dá para antecipar (o mesmo de PREMIOS em virada.js)
   // Imposto em faixas (122_imposto_em_faixas_e_operacao.sql): isento até 1/4 do teto; 20% até 1/2; 35% até o teto; 50% acima
+  // Ingresso do jogo em casa (184_torcida_e_ingresso.sql): o da divisão × raiz de procura ÷ lugares, entre 70% e 160%, × o ajuste do dono (−20% a +20%).
+  // Acima do automático o público cai na mesma proporção (÷ (1 + ajuste)), abaixo sobe; o mesmo cálculo de procura_do_jogo e fator_do_ingresso.
+  const AJUSTES_DO_INGRESSO = [-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2];
+  const fatorDoIngresso = (procura, lugares, ajuste = 0) => Math.min(1.6, Math.max(0.7, Math.sqrt(Math.max(0, procura) / Math.max(1, lugares)))) * (1 + (ajuste || 0));
   const FAIXAS_DO_IMPOSTO = [[0.25, 0.2], [0.5, 0.35], [1, 0.5]];
   const impostoDoLucro = (lucro, teto) => Math.round(FAIXAS_DO_IMPOSTO.reduce((t, [de, taxa], i) => {
     const ate = FAIXAS_DO_IMPOSTO[i + 1] ? FAIXAS_DO_IMPOSTO[i + 1][0] * teto : Infinity;
@@ -4634,7 +4644,7 @@ const __economia = (() => {
   const faixaDaNegociacao = salario => ({ minimo: 3 * (salario || 0), maximo: Math.round(7.5 * (salario || 0)) });
   // 440 → "440 mil"; 1370 → "1,37 mi"
   const dinheiro = mil => mil == null ? "—" : Math.abs(mil) >= 1000 ? (mil / 1000).toFixed(2).replace(".", ",") + " mi" : mil + " mil"; // espaço que não quebra: "7,97 mi" nunca se parte em duas linhas
-  return { MULTIPLO_DA_CLAUSULA, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, MAXIMO_DE_TEMPORADAS, SALARIO_DA_NOTA_41, salarioDeMercado, clausula, valorDeHoje, multaDe, ADICIONAL_POR_TEMPORADA, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, NIVEL_MAXIMO_DO_ESTADIO, lugaresDoEstadio, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, COMIDA, comidaPorTorcedor, OPERACAO, custoDeOperacao, manutencaoExtraDoEstadio, PRESTIGIO_MAXIMO, TETO_DE_FOLHA, contratoInicial, PREMIO_MINIMO, FAIXAS_DO_IMPOSTO, impostoDoLucro, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, VENDAS_PELO_AGENTE, AGENTE_POR_VENDA, extraDoAgente, valorNoAgente, faixaDaNegociacao, dinheiro };
+  return { MULTIPLO_DA_CLAUSULA, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, MAXIMO_DE_TEMPORADAS, SALARIO_DA_NOTA_41, salarioDeMercado, clausula, valorDeHoje, multaDe, ADICIONAL_POR_TEMPORADA, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, NIVEL_MAXIMO_DO_ESTADIO, lugaresDoEstadio, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, COMIDA, comidaPorTorcedor, OPERACAO, custoDeOperacao, manutencaoExtraDoEstadio, PRESTIGIO_MAXIMO, TETO_DE_FOLHA, contratoInicial, PREMIO_MINIMO, AJUSTES_DO_INGRESSO, fatorDoIngresso, FAIXAS_DO_IMPOSTO, impostoDoLucro, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, VENDAS_PELO_AGENTE, AGENTE_POR_VENDA, extraDoAgente, valorNoAgente, faixaDaNegociacao, dinheiro };
 })();
 
 const __mercadobots = (() => {
@@ -5107,6 +5117,13 @@ Deno.serve(async (req) => {
     const ligas = Object.fromEntries(ok(await sb.from("ligas").select("*").in("id", [...new Set(pendentes.map(p => p.liga_id))])).map(l => [l.id, l]));
     const clubes = Object.fromEntries(ok(await sb.from("clubes").select("*").in("id", ids)).map(c => [c.id, c]));
     const taticas = Object.fromEntries(ok(await sb.from("taticas").select("clube_id, dados").in("clube_id", ids)).map(t => [t.clube_id, t.dados]));
+    // agenda dos próximos jogos oficiais de cada clube: a lesão conta dias de calendário (jogosNaLesao); se a consulta falhar, null = tabela antiga
+    let agendas = null;
+    try {
+      const fut = await sb.from("partidas").select("casa, fora, inicio").eq("processada", false).gt("inicio", new Date().toISOString())
+        .in("fase", ["liga", "pre", "semi", "final", "copa", "lib"]).or(`casa.in.(${ids.join(",")}),fora.in.(${ids.join(",")})`).limit(5000);
+      if (!fut.error) { agendas = Object.fromEntries(ids.map(id => [id, []])); for (const x of fut.data) for (const id of [x.casa, x.fora]) if (agendas[id]) agendas[id].push(new Date(x.inicio).getTime()); }
+    } catch (e) { /* segue com a tabela antiga */ }
     const elencos = {}, rodadasDoGrupo = {};
     for (let i = 0; i < ids.length; i += 20) { // em blocos, para não passar do limite de linhas por consulta
       const linhas = ok(await sb.from("jogadores").select("*").in("clube_id", ids.slice(i, i + 20)).order("id"));
@@ -5129,7 +5146,7 @@ Deno.serve(async (req) => {
       if (!reserva.length) continue;
       try {
         // juvenil (60_juvenis_e_formador.sql) não joga partida oficial: fica fora da escalação, da forma e da moral, mas treina mais abaixo
-        const lado = id => ({ clube: clubes[id], elenco: (elencos[id] || []).filter(j => !j.juvenil), tatica: taticas[id] || null, saude: saudeDoClube(saude[id], clubes[id]) });
+        const lado = id => ({ clube: clubes[id], elenco: (elencos[id] || []).filter(j => !j.juvenil), tatica: taticas[id] || null, saude: saudeDoClube(saude[id], clubes[id]), agenda: agendas ? agendas[id] || [] : null });
         const { lances, resultado, situacao, minutos, posicoes, momento, copa, lib, vencedor, ordens, papeis } = calcularPartida({
           partida: p, casa: lado(p.casa), fora: lado(p.fora),
           minutosTransmissao: ligas[p.liga_id].minutos_transmissao, semente: Math.floor(Math.random() * 2147483647), temporada: ligas[p.liga_id].temporada,

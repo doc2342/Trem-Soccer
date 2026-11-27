@@ -254,7 +254,7 @@ const __modelo = (() => {
       const dif = nota - notaBruta([...at, ...novos], j.pos);
       if (Math.abs(dif) <= 0.1) break;
       const x = giram[i % giram.length], v = novos[x] + Math.sign(dif);
-      if (Math.abs(v - sorteados[x]) > 6 || v < ATR_MIN || v > ATR_MAX) parados++;
+      if (Math.abs(v - sorteados[x]) > 10 || v < ATR_MIN || v > ATR_MAX) parados++; // ±10 do sorteio (era 6; 27/11: depois da T0 de treino, 6 deixava 7,6% da liga real pulando mais de 0,3)
       else { novos[x] = v; parados = 0; }
     }
     return novos;
@@ -518,6 +518,10 @@ const __economia = (() => {
   // Regras do fim de temporada e do clube no vermelho (as mesmas do 18_fim_de_temporada.sql).
   const PREMIO_MINIMO = { 1: 2000, 2: 1200 };         // prêmio do lanterna: é o que dá para antecipar (o mesmo de PREMIOS em virada.js)
   // Imposto em faixas (122_imposto_em_faixas_e_operacao.sql): isento até 1/4 do teto; 20% até 1/2; 35% até o teto; 50% acima
+  // Ingresso do jogo em casa (184_torcida_e_ingresso.sql): o da divisão × raiz de procura ÷ lugares, entre 70% e 160%, × o ajuste do dono (−20% a +20%).
+  // Acima do automático o público cai na mesma proporção (÷ (1 + ajuste)), abaixo sobe; o mesmo cálculo de procura_do_jogo e fator_do_ingresso.
+  const AJUSTES_DO_INGRESSO = [-0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2];
+  const fatorDoIngresso = (procura, lugares, ajuste = 0) => Math.min(1.6, Math.max(0.7, Math.sqrt(Math.max(0, procura) / Math.max(1, lugares)))) * (1 + (ajuste || 0));
   const FAIXAS_DO_IMPOSTO = [[0.25, 0.2], [0.5, 0.35], [1, 0.5]];
   const impostoDoLucro = (lucro, teto) => Math.round(FAIXAS_DO_IMPOSTO.reduce((t, [de, taxa], i) => {
     const ate = FAIXAS_DO_IMPOSTO[i + 1] ? FAIXAS_DO_IMPOSTO[i + 1][0] * teto : Infinity;
@@ -536,7 +540,7 @@ const __economia = (() => {
   const faixaDaNegociacao = salario => ({ minimo: 3 * (salario || 0), maximo: Math.round(7.5 * (salario || 0)) });
   // 440 → "440 mil"; 1370 → "1,37 mi"
   const dinheiro = mil => mil == null ? "—" : Math.abs(mil) >= 1000 ? (mil / 1000).toFixed(2).replace(".", ",") + " mi" : mil + " mil"; // espaço que não quebra: "7,97 mi" nunca se parte em duas linhas
-  return { MULTIPLO_DA_CLAUSULA, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, MAXIMO_DE_TEMPORADAS, SALARIO_DA_NOTA_41, salarioDeMercado, clausula, valorDeHoje, multaDe, ADICIONAL_POR_TEMPORADA, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, NIVEL_MAXIMO_DO_ESTADIO, lugaresDoEstadio, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, COMIDA, comidaPorTorcedor, OPERACAO, custoDeOperacao, manutencaoExtraDoEstadio, PRESTIGIO_MAXIMO, TETO_DE_FOLHA, contratoInicial, PREMIO_MINIMO, FAIXAS_DO_IMPOSTO, impostoDoLucro, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, VENDAS_PELO_AGENTE, AGENTE_POR_VENDA, extraDoAgente, valorNoAgente, faixaDaNegociacao, dinheiro };
+  return { MULTIPLO_DA_CLAUSULA, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, MAXIMO_DE_TEMPORADAS, SALARIO_DA_NOTA_41, salarioDeMercado, clausula, valorDeHoje, multaDe, ADICIONAL_POR_TEMPORADA, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, NIVEL_MAXIMO_DO_ESTADIO, lugaresDoEstadio, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, COMIDA, comidaPorTorcedor, OPERACAO, custoDeOperacao, manutencaoExtraDoEstadio, PRESTIGIO_MAXIMO, TETO_DE_FOLHA, contratoInicial, PREMIO_MINIMO, AJUSTES_DO_INGRESSO, fatorDoIngresso, FAIXAS_DO_IMPOSTO, impostoDoLucro, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, VENDAS_PELO_AGENTE, AGENTE_POR_VENDA, extraDoAgente, valorNoAgente, faixaDaNegociacao, dinheiro };
 })();
 
 const __base = (() => {

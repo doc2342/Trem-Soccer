@@ -85,12 +85,14 @@ export function gruposDoReinicio({ rng, clubes }) {
 }
 // Virada da temporada 0: sobem os donos ativos que chegaram às semifinais da B (no máximo 12). A vaga de bot ou de dono inativo passa ao dono ativo
 // de melhor posição do mesmo grupo e, faltando, ao melhor dono ativo dos outros. Os bots da A que não ficam descem em serpentina pela classificação.
-export function movimentosDoReinicio({ clubes, grupos, partidas, resultados, ativo }) {
+export const FICAM_NA_B_NA_T1 = [50]; // dono, 27/11: o Trem Fantasma abre mão da vaga na A (a do grupo D passa ao Moços)
+export const GRUPOS_DA_B_NA_T1 = 2; // dono, 27/11: com 14 ativos, 12 na A e a B em 2 grupos (o admin passa em planejarVirada; o simulador não)
+export function movimentosDoReinicio({ clubes, grupos, partidas, resultados, ativo, gruposDaB = 0, ficamNaB = [] }) {
   const porId = Object.fromEntries(clubes.map(c => [c.id, c])), gruposB = Object.keys(grupos).filter(g => g !== "A").sort();
   const linhas = gruposB.flatMap(g => grupos[g]);
   const semis = new Set(partidas.filter(p => p.fase === "semi").flatMap(p => [p.casa, p.fora]));
   const melhor = (a, b) => a.posicao - b.posicao || b.pontos - a.pontos, sobem = [], vagasDe = {};
-  const livre = l => !sobem.includes(l) && ativo(porId[l.clube_id]);
+  const livre = l => !sobem.includes(l) && ativo(porId[l.clube_id]) && !ficamNaB.includes(l.clube_id); // quem abre mão da vaga conta como sem vaga
   for (const g of gruposB) {
     const quem = grupos[g].filter(l => semis.has(l.clube_id) && livre(l));
     sobem.push(...quem);
@@ -106,18 +108,35 @@ export function movimentosDoReinicio({ clubes, grupos, partidas, resultados, ati
   const destino = {}, lista = sobiram.map(l => ({ clube_id: l.clube_id, grupo: "A", divisao: 1, caiu: false }));
   const daA = [...(grupos.A || [])].sort(melhor), ficam = daA.slice(0, 12 - sobiram.length), saem = daA.slice(12 - sobiram.length);
   // vagas que cada grupo da B abriu; a serpentina (B C D D C B …) pula o grupo que já está completo
-  const vagas = Object.fromEntries(gruposB.map(g => [g, grupos[g].filter(l => subiu.has(l.clube_id)).length]));
-  const n = gruposB.length, serp = k => { const r = k % (2 * n); return gruposB[r < n ? r : 2 * n - 1 - r]; };
-  let k = 0;
-  for (const l of saem) {
-    while (!vagas[serp(k)]) k++;
-    const g = serp(k++); vagas[g]--;
-    lista.push({ clube_id: l.clube_id, grupo: g, divisao: 2, caiu: true });
+  const serpDe = gs => k => { const n = gs.length, r = k % (2 * n); return gs[r < n ? r : 2 * n - 1 - r]; };
+  if (gruposDaB && gruposDaB < gruposB.length) {
+    // a B encolhe para gruposDaB grupos de 8 (dono, 27/11): todos os donos que ficaram (ativos primeiro, pela classificação) e os bots que
+    // cabem, primeiro os que caem da A (pela classificação dela), depois os da B; todos em serpentina. Os bots que sobram ficam guardados.
+    const novos = gruposB.slice(0, gruposDaB), serp = serpDe(novos), vagas = Object.fromEntries(novos.map(g => [g, 8])), restam = linhas.filter(l => !subiu.has(l.clube_id));
+    const donos = restam.filter(l => porId[l.clube_id].dono).sort((a, b) => ativo(porId[b.clube_id]) - ativo(porId[a.clube_id]) || melhor(a, b));
+    const bots = [...saem.map(l => ({ l, caiu: true })), ...restam.filter(l => !porId[l.clube_id].dono).sort(melhor).map(l => ({ l, caiu: false }))];
+    let k = 0;
+    for (const { l, caiu } of [...donos.map(l => ({ l, caiu: false })), ...bots]) {
+      if (!Object.values(vagas).some(Boolean)) { lista.push({ clube_id: l.clube_id, grupo: GUARDADO, divisao: 2, caiu: false, guardado: true }); continue; }
+      while (!vagas[serp(k)]) k++;
+      const g = serp(k++); vagas[g]--;
+      if (caiu || g !== porId[l.clube_id].grupo) lista.push({ clube_id: l.clube_id, grupo: g, divisao: 2, caiu });
+    }
+  } else {
+    // vagas que cada grupo da B abriu; a serpentina (B C D D C B …) pula o grupo que já está completo
+    const vagas = Object.fromEntries(gruposB.map(g => [g, grupos[g].filter(l => subiu.has(l.clube_id)).length])), serp = serpDe(gruposB);
+    let k = 0;
+    for (const l of saem) {
+      while (!vagas[serp(k)]) k++;
+      const g = serp(k++); vagas[g]--;
+      lista.push({ clube_id: l.clube_id, grupo: g, divisao: 2, caiu: true });
+    }
   }
   Object.values(grupos).flat().forEach(l => { destino[l.clube_id] = "ficou"; });
   if (grupos.A && grupos.A.length) destino[daA[0].clube_id] = "campeão";
-  lista.forEach(x => { if (!(x.caiu && destino[x.clube_id] === "campeão")) destino[x.clube_id] = x.caiu ? "caiu" : "subiu"; });
+  lista.forEach(x => { if (x.grupo !== "A" && !x.caiu) return; if (!(x.caiu && destino[x.clube_id] === "campeão")) destino[x.clube_id] = x.caiu ? "caiu" : "subiu"; });
   for (const g of gruposB) { const v = vencedorDoGrupo(partidas, resultados, g); if (v) destino[v] = "campeão"; } // campeão da B: o vencedor da final, suba ou não
+  lista.forEach(x => { if (x.guardado) destino[x.clube_id] = "guardado"; });
   return { destino, lista };
 }
 const nomeCurto = g => ({ B: "Série B1", C: "Série B2", D: "Série B3", E: "Série B4" })[g] || "chave " + g;
@@ -138,7 +157,7 @@ export const ELENCO_MINIMO = 16, DIAS_DE_INATIVIDADE = 21;
 export const entregaDosAtributos = jogadores => jogadores.filter(j => !temNovos(j.at)).map(j => { const id = +String(j.id).replace(/\D/g, ""); return { id, novos: atributosNovos(j, "j" + id) }; });
 export const ELENCO_MINIMO_DO_BOT = 18;
 // safras: { clubeId: última temporada em que o clube recebeu um talento raro }
-export function planejarVirada({ rng, liga, clubes, elencos, talentos, partidas, resultados, nomes, comLivres = false, agora = Date.now(), tetos = TETO_DE_FOLHA, safras = {}, juvenis = false, taticas = {}, semMovimentos = false }) {
+export function planejarVirada({ rng, liga, clubes, elencos, talentos, partidas, resultados, nomes, comLivres = false, agora = Date.now(), tetos = TETO_DE_FOLHA, safras = {}, juvenis = false, taticas = {}, semMovimentos = false, gruposDaB = 0, ficamNaB = [] }) {
   const nova = liga.temporada + 1;
   const plano = { temporada: liga.temporada, classificacao: [], jogadores: [], aposentados: [], novos: [], movimentos: [], livres: [] };
   const resumo = { grupos: {}, aposentados: [], novos: [], livres: [], renovadosDono: [], cresceram: 0, cairam: 0, renovados: 0, reajustados: 0 };
@@ -156,7 +175,7 @@ export function planejarVirada({ rng, liga, clubes, elencos, talentos, partidas,
   if (semMovimentos) Object.values(resumo.grupos).flat().concat(plano.classificacao).forEach(l => { if (!PAISES[l.grupo]) l.destino = l.posicao === 1 && l.divisao === 1 ? "campeão" : "ficou"; });
   else if (new Set(doBrasil.map(c => c.divisao)).size > 1) {
     const grupos = Object.fromEntries(Object.entries(resumo.grupos).filter(([g]) => !PAISES[g]));
-    const m = liga.temporada === 0 ? movimentosDoReinicio({ clubes: doBrasil, grupos, partidas, resultados, ativo }) : movimentos({ rng, clubes: doBrasil, grupos, partidas, resultados });
+    const m = liga.temporada === 0 ? movimentosDoReinicio({ clubes: doBrasil, grupos, partidas, resultados, ativo, gruposDaB, ficamNaB }) : movimentos({ rng, clubes: doBrasil, grupos, partidas, resultados });
     plano.movimentos = m.lista;
     m.lista.forEach(x => { grupoNovo[x.clube_id] = x.grupo; });
     const para = Object.fromEntries(m.lista.map(x => [x.clube_id, x.grupo]));

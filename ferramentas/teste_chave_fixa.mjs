@@ -23,6 +23,7 @@ insert into clubes (id, liga_id) select g, 1 from generate_series(1, 50) g;
 insert into financas (clube_id) select g from generate_series(1, 50) g;
 `);
 await db.exec(fs.readFileSync(new URL('../supabase/103_chave_fixa.sql', import.meta.url), 'utf8'));
+for (let k = 0; k < 2; k++) await db.exec(fs.readFileSync(new URL('../supabase/182_copa_com_menos_de_32.sql', import.meta.url), 'utf8')); // duas vezes: idempotente
 let falhas = 0;
 const ok = (cond, nome) => { if (!cond) falhas++; console.log(cond ? 'ok  ' : 'FALHA', nome); };
 const q = async (sql, p) => (await db.query(sql, p)).rows;
@@ -55,6 +56,18 @@ for (let k = 1; k <= 18; k++) await db.query(`insert into partidas (liga_id, gru
 await jogar(1);
 ok((await q(`select copa_sortear(1) n`))[0].n === 16, 'sem chave: fase de 32 sorteada como antes');
 ok((await q(`select count(*)::int c from partidas where copa_fase = 2 and chave is null`))[0].c === 16, 'sem chave: jogos novos continuam sem chave');
+
+// ---------- Copa com 28 clubes (182): fase de 32 com 24 (12 jogos, chave 1..12), 4 diretos nas oitavas pela chave de 16 vagas
+await db.exec(`delete from resultados; delete from partidas;`);
+const v16 = [...Array.from({ length: 12 }, (_, k) => -(k + 1)), 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+await db.query(`update ligas set copa = $1::jsonb where id = 1`, [JSON.stringify({ datas: JSON.parse(datas), entra: 3, diretos: [1, 2, 3, 4], chave32: v16 })]);
+for (let k = 1; k <= 12; k++) await db.query(`insert into partidas (liga_id, grupo, rodada, fase, copa_fase, casa, fora, chave) values (1, 'COPA', 102, 'copa', 2, $1, $2, $3)`, [3 + 2 * k, 4 + 2 * k, k]);
+await jogar(2);
+ok((await q(`select copa_sortear(1) n`))[0].n === 8, '28 clubes: oitavas com 8 jogos');
+const q16 = v => v < 0 ? 3 + 2 * -v : v, o8 = await q(`select casa, fora, chave from partidas where copa_fase = 3 order by chave`);
+ok(o8.every((p, i) => p.chave === i + 1 && [q16(v16[2 * i]), q16(v16[2 * i + 1])].sort().join() === [p.casa, p.fora].map(Number).sort().join()), '28 clubes: oitavas juntam as vagas 2k-1 e 2k (diretos e vencedores)');
+await jogar(3);
+ok((await q(`select copa_sortear(1) n`))[0].n === 4, '28 clubes: quartas seguem pela chave');
 
 // ---------- Copinha: montar_copinha guarda a chave inteira; o avanço segue por ela
 await db.exec(`update ligas set temporada = 1;`);

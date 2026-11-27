@@ -206,7 +206,7 @@ export function atributosNovos(j, chave = j.id) {
     const dif = nota - notaBruta([...at, ...novos], j.pos);
     if (Math.abs(dif) <= 0.1) break;
     const x = giram[i % giram.length], v = novos[x] + Math.sign(dif);
-    if (Math.abs(v - sorteados[x]) > 6 || v < ATR_MIN || v > ATR_MAX) parados++;
+    if (Math.abs(v - sorteados[x]) > 10 || v < ATR_MIN || v > ATR_MAX) parados++; // ±10 do sorteio (era 6; 27/11: depois da T0 de treino, 6 deixava 7,6% da liga real pulando mais de 0,3)
     else { novos[x] = v; parados = 0; }
   }
   return novos;

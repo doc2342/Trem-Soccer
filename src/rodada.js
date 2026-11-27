@@ -12,6 +12,9 @@ import { momentoDepois, experienciaDe, experienciaDepois } from "./saude.js";
 export const AMARELOS_PARA_SUSPENSAO = 4; // o quarto amarelo acumulado suspende por um jogo (era o terceiro até a temporada 1; em teste na temporada 2)
 // A lesão sai do motor em dias; na liga ela vira jogos fora.
 export const jogosFora = dias => dias <= 3 ? 1 : dias <= 10 ? 2 : dias <= 20 ? 3 : 4;
+// Lesão em dias de calendário (dono, 27/11): o jogador perde os jogos do clube que começam antes de passarem os dias (no mínimo 1).
+// agenda: horários (ms) dos próximos jogos do clube, que o servidor carrega; sem ela (reprise no navegador), a tabela de jogosFora.
+export const jogosNaLesao = (dias, agenda, desde) => agenda ? Math.max(1, agenda.filter(t => t < desde + dias * 86400000).length) : jogosFora(dias);
 export const DIAS_PARA_BOT = 21; // dirigente sem acessar por tantos dias: o clube joga com a tática de bot
 // Time sem técnico na temporada 0: bot, ou dono que não entrou desde a virada. Contra o time de um dono ativo, os jogadores dele rendem `fator`
 // (perder para quem nem joga é chato, 30/10/2026); bot contra bot fica igual, e a liga de base não muda.
@@ -112,8 +115,8 @@ export function horaDoMinuto(inicio, min, minutosTransmissao, acr = [0, 0], meio
 // O que muda em cada jogador do elenco depois da partida: quem estava fora cumpre um jogo; vermelho suspende por um jogo;
 // o quarto amarelo acumulado suspende por um jogo; lesão deixa fora por alguns jogos. Devolve só quem mudou.
 // medico: { reducao, vagas } do clube, ou null. A lesão nova de quem pega uma vaga livre do departamento médico dura menos:
-// a skill do médico é o corte (skill 50, metade do tempo), com mínimo de 1 jogo. As vagas são dos que ainda estão lesionados.
-function situacaoDepois(elenco, p, medico = null) {
+// a skill do médico é o corte nos dias (skill 50, metade do tempo), com mínimo de 1 jogo. As vagas são dos que ainda estão lesionados.
+function situacaoDepois(elenco, p, medico = null, agenda = null, desde = 0) {
   let vagas = medico ? medico.vagas - elenco.filter(j => j.fora > 1 && j.motivo === "lesão").length : 0; // quem volta no próximo jogo já liberou a vaga
   const lesao = Object.fromEntries(p.lesoes.map(l => [l.id, l.dias])), mudancas = [];
   for (const j of elenco) {
@@ -124,8 +127,9 @@ function situacaoDepois(elenco, p, medico = null) {
       if (s.vermelho) { fora = 1; motivo = "suspensão"; }
       else if (s.amarelos) { amarelos++; if (amarelos >= AMARELOS_PARA_SUSPENSAO) { amarelos = 0; fora = 1; motivo = "suspensão"; } }
       if (lesao[j.id]) {
-        let n = jogosFora(lesao[j.id]);
-        if (medico && vagas > 0) { vagas--; n = Math.max(1, Math.round(n * (1 - medico.reducao))); }
+        let dias = lesao[j.id];
+        if (medico && vagas > 0) { vagas--; dias *= 1 - medico.reducao; } // o médico encurta a lesão (antes, os jogos)
+        const n = jogosNaLesao(dias, agenda, desde);
         if (n >= fora) { fora = n; motivo = "lesão"; }
       }
     }
@@ -164,7 +168,7 @@ export const foraDoContinental = j => (j.fora > 0 && j.motivo === "lesão") || j
 // Situação dos jogadores depois de um jogo de copa: lesões valem para tudo; cartões e suspensões são só da copa
 // (segundo amarelo suspende; depois das quartas os amarelos zeram, para ninguém perder a final por acúmulo).
 // continental: Libertadores ou Sul-Americana, com os campos amarelosLib e foraLib e sem trava de clube
-function situacaoDaCopa(elenco, p, clubeId, fase, medico = null, continental = false) {
+function situacaoDaCopa(elenco, p, clubeId, fase, medico = null, continental = false, agenda = null, desde = 0) {
   const R = continental ? CONTINENTAL : COPA;
   const lesao = Object.fromEntries(p.lesoes.map(l => [l.id, l.dias])), situacao = [], copa = [];
   let vagas = medico ? medico.vagas - elenco.filter(j => j.fora > 1 && j.motivo === "lesão").length : 0;
@@ -178,8 +182,9 @@ function situacaoDaCopa(elenco, p, clubeId, fase, medico = null, continental = f
       if (s.vermelho) foraCopa = 1;
       else if (s.amarelos) { amarelos++; if (amarelos >= R.amarelosParaSuspensao) { amarelos = 0; foraCopa = 1; } }
       if (lesao[j.id]) {
-        let n = jogosFora(lesao[j.id]);
-        if (medico && vagas > 0) { vagas--; n = Math.max(1, Math.round(n * (1 - medico.reducao))); }
+        let dias = lesao[j.id];
+        if (medico && vagas > 0) { vagas--; dias *= 1 - medico.reducao; } // o médico encurta a lesão (antes, os jogos)
+        const n = jogosNaLesao(dias, agenda, desde);
         if (n >= fora) { fora = n; motivo = "lesão"; }
       }
     }
@@ -304,10 +309,11 @@ export function calcularPartida({ partida, casa, fora, minutosTransmissao = 105,
     // "Suas ordens" de cada clube com dirigente: tabela privada (90_ordens_privadas.sql), o relatório é público
     ordens: [casa, fora].map((l, i) => lados[i].humana && l.clube.dono ? { partida_id: partida.id, clube_id: l.clube.id, libera_em: fimReal, itens: p.ordens[i] } : null).filter(Boolean),
     ...(() => { // na copa, cartões e suspensões vão para os campos da copa, e sai também quem passou de fase
-      if (!copa) return { situacao: [...situacaoDepois(casa.elenco, p, casa.saude && casa.saude.medico), ...situacaoDepois(fora.elenco, p, fora.saude && fora.saude.medico)] };
+      const desde = new Date(fimReal).getTime(); // a lesão conta da hora do apito final
+      if (!copa) return { situacao: [...situacaoDepois(casa.elenco, p, casa.saude && casa.saude.medico, casa.agenda, desde), ...situacaoDepois(fora.elenco, p, fora.saude && fora.saude.medico, fora.agenda, desde)] };
       // Libertadores e Sul-Americana: cartões continentais (lib); Recopa: como a Supercopa (fase 0), não mexe em cartão nenhum
       const fase = lib && partida.grupo === "REC" ? 0 : partida.copa_fase;
-      const a = situacaoDaCopa(casa.elenco, p, casa.clube.id, fase, casa.saude && casa.saude.medico, lib), b = situacaoDaCopa(fora.elenco, p, fora.clube.id, fase, fora.saude && fora.saude.medico, lib);
+      const a = situacaoDaCopa(casa.elenco, p, casa.clube.id, fase, casa.saude && casa.saude.medico, lib, casa.agenda, desde), b = situacaoDaCopa(fora.elenco, p, fora.clube.id, fase, fora.saude && fora.saude.medico, lib, fora.agenda, desde);
       return { situacao: [...a.situacao, ...b.situacao], ...(lib ? { copa: [], lib: [...a.copa, ...b.copa] } : { copa: [...a.copa, ...b.copa] }), vencedor };
     })(),
     momento,

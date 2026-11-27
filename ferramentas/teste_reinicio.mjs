@@ -75,4 +75,21 @@ m = movimentosDoReinicio({ clubes: cl, grupos: gr, partidas: pa, resultados: re,
 assert.equal(grupoFinal(m, "A").length, 10); assert.equal(m.lista.filter(x => x.caiu).length, 10);
 assert.equal(m.destino[2], "ficou"); assert.equal(m.destino[3], "caiu");
 for (const g of ["B", "C", "D"]) assert.equal(completo(g), 8);
+
+// a B encolhe para 2 grupos (dono, 27/11): 12 sobem; os 6 donos que ficam e 10 bots (os da A primeiro) enchem B e C; D some; 8 bots guardados
+({ clubes: cl, grupos: gr, partidas: pa, resultados: re } = t0());
+const ativos12 = new Set([101, 102, 103, 104, 201, 202, 203, 204, 301, 302, 303, 305]);
+m = movimentosDoReinicio({ clubes: cl, grupos: gr, partidas: pa, resultados: re, ativo: c => ativos12.has(c.id), gruposDaB: 2 });
+const final = Object.fromEntries(cl.map(c => [c.id, c.grupo])); m.lista.forEach(x => { final[x.clube_id] = x.grupo; });
+const em = g => cl.filter(c => final[c.id] === g);
+assert.equal(em("A").length, 12); assert.equal(em("B").length, 8); assert.equal(em("C").length, 8); assert.equal(em("D").length, 0); assert.equal(em("X").length, 8);
+for (const g of ["B", "C"]) assert.equal(em(g).filter(c => c.dono).length, 3); // 6 donos divididos
+assert.equal(em("X").filter(c => c.dono).length, 0); assert.ok(em("X").every(c => m.destino[c.id] === "guardado"));
+assert.equal(em("X").filter(c => c.grupo === "A").length, 2); // os 2 piores bots da A e os 6 da B ficam guardados
+assert.equal(m.destino[2], "caiu"); assert.equal(m.destino[105], "ficou"); assert.equal(m.destino[101], "subiu");
+
+// quem abre mão da vaga (dono, 27/11): 305 herdaria a vaga do 304 no D; fica na B e ela passa ao 306
+({ clubes: cl, grupos: gr, partidas: pa, resultados: re } = t0());
+m = movimentosDoReinicio({ clubes: cl, grupos: gr, partidas: pa, resultados: re, ativo: c => !!c.dono && c.id !== 304, ficamNaB: [305] });
+assert.ok(grupoFinal(m, "A").some(x => x.clube_id === 306)); assert.ok(!grupoFinal(m, "A").some(x => x.clube_id === 305)); assert.equal(grupoFinal(m, "A").length, 12);
 console.log("virada do reinício ok");

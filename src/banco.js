@@ -559,6 +559,8 @@ export const liberarJogadores = (ligaId, lista) => sb.rpc("liberar_jogadores", {
 export const anularTransferencia = id => sb.rpc("anular_transferencia", { p_id: id }).then(ok);
 // Central: nome do dirigente (supabase/23_nome_do_dirigente.sql) e a página de outro clube
 export const definirDirigente = nome => sb.rpc("definir_dirigente", { p_nome: nome }).then(ok);
+// preço do ingresso (184_torcida_e_ingresso.sql): ajuste do dono sobre o automático, de −0,2 a +0,2; devolve o valor gravado
+export const definirAjusteIngresso = (clubeId, ajuste) => sb.rpc("definir_ajuste_ingresso", { p_clube: clubeId, p_ajuste: ajuste }).then(ok);
 export const clubePorId = id => sb.from("clubes").select("*").eq("id", id).maybeSingle().then(ok);
 export const jogadoresDoClube = async clubeId => { // mesmo formato da lista do mercado
   const r = await sb.from("jogadores").select(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido, aposenta_em, chegou_temporada, chegou_janela").eq("clube_id", clubeId).order("id");

@@ -128,7 +128,7 @@ function paginaNova({ j, jog, nota, clube, nomeDe, temporada, teto, situacao, tr
     const c = agora ? j.clube_id : h && h.clube_id, n = agora ? nota : h && h.at ? notaBruta(h.at, h.pos || j.pos) : null;
     return `<div class="t-jp-ano${agora ? " t-jp-agora" : ""}"><div class="t-jp-t"><b>T${t}</b>${agora ? "hoje" : h ? h.idade + " anos" : ""}</div><div class="t-jp-clubeano">${c ? nomeDe(c) : agora ? "Sem clube" : "—"}</div>
       <div class="t-jp-n">${n == null ? "—" : um(n)}</div><div class="t-jp-jga"${agora ? ' id="tempLinha"' : ""}>${agora ? "" : h ? `${h.jogos} J · ${h.gols} G · ${h.ass} A · média ${virg(h.nota)}` : ""}</div><div>${eventos(t)}</div></div>`; };
-  const carreira = `<section class="t-jp-bloco">${rotulo("Carreira")}${pts.length >= 2 ? `<div class="t-jp-grafico">${grafico(pts, Math.max(360, Math.min(1100, innerWidth - 40)), 150)}</div>` : ""}
+  const carreira = `<section class="t-jp-bloco">${rotulo("Carreira")}${pts.length >= 2 ? `<div class="t-jp-grafico">${grafico(pts, Math.max(260, Math.min(1100, innerWidth - 40)), 150)}</div>` : ""}
     <div class="t-jp-ano t-jp-ano-cab"><div>Temp.</div><div>Clube</div><div>Nota</div><div>Jogos</div><div>Na temporada</div></div>${anos.map(linha).join("")}</section>`;
   document.getElementById("corpo").innerHTML = `<div class="t-jp">${topo}${numeros}<div id="cardNums"></div>${atributos}${carreira}</div>`;
   const liga = clube ? clube.liga_id : j.livre_liga;

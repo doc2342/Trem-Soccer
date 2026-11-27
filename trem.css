@@ -682,6 +682,7 @@ a.t-topo-clube { text-decoration:none; } a.t-topo-clube:hover .t-topo-nome { tex
 .t-jog-id, .t-jog-contr { text-align:right; font-size:13.5px; color:var(--t-tinta2); }
 .t-jog-contr.t-atencao { color:var(--t-atencao); font-weight:700; }
 .t-prot { display:inline-block; margin-left:4px; font:800 9px/1 var(--t-letra); color:var(--t-fundo); background:var(--t-tinta2); padding:2px 3px; vertical-align:1px; }
+.t-prot-trava { color:var(--t-tinta2); background:transparent; box-shadow:inset 0 0 0 1px var(--t-tinta2); } /* P vazado: protegido pela regra da 1ª temporada, não pela lista */
 .t-jog-nota { font:900 28px/1 var(--t-letra); font-stretch:64%; text-align:right; }
 .t-jog-sal { text-align:right; font-size:13px; color:var(--t-tinta2); }
 .t-jog .info { justify-self:end; }
@@ -1475,6 +1476,8 @@ button.t-tr-taca { background:none; border:0; padding:0; margin:0; color:inherit
 .t-jp-premio .t-giro-tipo { background:var(--t-atencao); } .t-jp-mut { color:var(--t-tinta2); }
 @media (max-width:720px) and (pointer:coarse) {
   .t-jp-faixa { grid-template-columns:minmax(0, 1fr); } .t-jp-lado { justify-content:space-around; justify-items:center; border-top:1px solid var(--t-noite-fio); padding-top:16px; }
+  /* rosto + camisa numa linha e o radar embaixo: lado a lado davam ~420 px e estouravam a tela à direita (27/11) */
+  .t-jp-lado { grid-template-columns:minmax(0, 1fr); } .t-jp-lado svg, .t-jp-grafico svg { max-width:100%; }
   .t-jp-lado .t-qa-camisa svg { width:96px; } .t-jp-lado .t-qa-radar svg { width:200px; } .t-jp-notas b { font-size:60px; } .t-jp-chave { justify-content:center; }
   .t-jp-quem { text-align:center; align-items:center; } .t-jp-faixa .t-qa-pos, .t-jp-sub { justify-content:center; padding-right:0; } .t-jp-faixa .t-qa-pos .t-rotulo { margin:0; }
   .t-jp-temp-rot { text-align:center; } .t-jp-temp-num { justify-content:space-around; } .t-jp-temp-num > div { text-align:center; }

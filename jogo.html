@@ -288,7 +288,7 @@ const divisoesDaLiga = daLiga("divisoesDaLiga", B.divisoesDaLiga);
 import { classificacao, taticaDoDirigente, taticaDoAmistoso, climaDaPartida, efeitoDoClima, jogoGrande, vencedorDoConfronto } from "./src/rodada.js";
 import { fraseDoPresidente, variacaoDaConfianca, posicaoPelosEsperados, CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { metasDaTemporada, confiancaDaTemporada, meusDireitos, meuPedidoExtra, pedirClubeExtra, ativarClube, minhasPendencias, entregarClubeExtra, marcarNaoRenovar, ultimaNovidade } from "./src/banco.js";
-import { salarioDeMercado, clausula, multaDe, valorDeHoje, dinheiro, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, PREMIO_MINIMO, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, valorNoAgente, extraDoAgente, VENDAS_PELO_AGENTE, faixaDaNegociacao, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, lugaresDoEstadio, NIVEL_MAXIMO_DO_ESTADIO, PRESTIGIO_MAXIMO, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, manutencaoExtraDoEstadio, COMIDA, comidaPorTorcedor, custoDeOperacao, FAIXAS_DO_IMPOSTO } from "./src/economia.js";
+import { salarioDeMercado, clausula, multaDe, valorDeHoje, dinheiro, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, PREMIO_MINIMO, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, valorNoAgente, extraDoAgente, VENDAS_PELO_AGENTE, faixaDaNegociacao, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, lugaresDoEstadio, NIVEL_MAXIMO_DO_ESTADIO, PRESTIGIO_MAXIMO, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, manutencaoExtraDoEstadio, COMIDA, comidaPorTorcedor, custoDeOperacao, FAIXAS_DO_IMPOSTO, AJUSTES_DO_INGRESSO, fatorDoIngresso } from "./src/economia.js";
 // Contrato mais longo pede mais: ao trocar a duração, o salário mínimo do campo ao lado sobe (salário de mercado + 10% por temporada extra).
 // Os formulários são desenhados em vários momentos; um observador acerta o campo sempre que um deles aparece.
 function acertarSalarioPelaDuracao() {
@@ -913,7 +913,7 @@ async function telaClube(liga, clube) {
   // a copa do meu clube: o jogo mais recente e se ele ainda está vivo nela (jogo marcado, esperando o sorteio ou entrando direto na fase de 32)
   const minhaCopa = copaJogos.filter(p => p.casa === clube.id || p.fora === clube.id).sort((a, b) => a.copa_fase - b.copa_fase), ultCopa = minhaCopa[minhaCopa.length - 1];
   const vivoNaCopa = !!(liga.copa && (ultCopa ? !copaRes[ultCopa.id] || (ultCopa.copa_fase < 6 && (ultCopa.vencedor || (copaRes[ultCopa.id].vencedor ? +copaRes[ultCopa.id].vencedor : null)) === clube.id)
-    : ((liga.copa.diretos || []).map(Number).includes(clube.id) && !copaJogos.some(p => p.copa_fase >= 2))));
+    : ((liga.copa.diretos || []).map(Number).includes(clube.id) && !copaJogos.some(p => p.copa_fase >= ((liga.copa && liga.copa.entra) || 2)))));
   // Libertadores ou Sul-Americana: vivo enquanto o último jogo não terminou ou foi vencido antes da final (para os avisos de cartões continentais)
   const meuCont = [...libJogos, ...sulJogos].filter(p => p.casa === clube.id || p.fora === clube.id).sort((a, b) => a.copa_fase - b.copa_fase), ultCont = meuCont[meuCont.length - 1];
   const vivoNoContinente = !!ultCont && (!copaRes[ultCont.id] || (ultCont.copa_fase < 6 && (ultCont.vencedor || (copaRes[ultCont.id].vencedor ? +copaRes[ultCont.id].vencedor : null)) === clube.id));
@@ -964,7 +964,7 @@ async function telaClube(liga, clube) {
     const v = ult ? quemPassou(ult) : null, adv = ult && cPor[ult.casa === clube.id ? ult.fora : ult.casa];
     const daFase = f => jogos.filter(p => p.copa_fase === f), atual = todas.find(f => daFase(f).some(p => !copaRes[p.id]));
     const ultima = Math.max(0, ...jogos.map(p => p.copa_fase)), encerrada = ultima === 6 && !atual;
-    const situacao = !jogos.length ? ["—", "ainda não começou"] : !ult ? (diretos.includes(clube.id) ? ["Direto", `entra na ${FASES_DA_COPA[2].toLowerCase()}`] : ["Fora", "não disputa nesta temporada"])
+    const situacao = !jogos.length ? ["—", "ainda não começou"] : !ult ? (diretos.includes(clube.id) ? ["Direto", `entra ${naFase(((liga.copa && liga.copa.entra) || 2))}`] : ["Fora", "não disputa nesta temporada"])
       : v == null ? ["Vivo", FASES_DA_COPA[ult.copa_fase]] : v !== clube.id ? ["Eliminado", naFase(ult.copa_fase)] : ult.copa_fase === 6 ? ["Campeão 🏆", "nesta temporada"] : ["Vivo", `está ${naFase(ult.copa_fase + 1)}`];
     const fase = atual ? [FASES_DA_COPA[atual], (l => (f => f ? `${f} de ${l.length} jogos encerrados` : l.some(p => new Date(p.inicio).getTime() <= Date.now()) ? "ao vivo" : quando(l[0].inicio))(l.filter(p => copaRes[p.id]).length))(daFase(atual))]
       : encerrada ? ["Encerrada", "final disputada"] : jogos.length ? [FASES_DA_COPA[ultima + 1], jogos.some(p => p.chave != null) ? "a definir" : "a sortear"] : ["—", ""];
@@ -979,7 +979,7 @@ async function telaClube(liga, clube) {
     const adv = p => lk(p.casa === clube.id ? p.fora : p.casa), dia = d => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     let campanha;
     if (!copaJogos.length) campanha = "A copa desta temporada ainda não começou.";
-    else if (!ult) campanha = diretos.includes(clube.id) ? "Seu clube entra direto na fase de 32, sem jogar a preliminar." : "Seu clube não está na copa desta temporada.";
+    else if (!ult) campanha = diretos.includes(clube.id) ? `Seu clube entra direto ${naFase(((liga.copa && liga.copa.entra) || 2))}.` : "Seu clube não está na copa desta temporada.";
     else { const v = quemPassou(ult);
       campanha = v == null ? `Seu clube joga ${naFase(ult.copa_fase)} contra ${adv(ult)}, ${new Date(ult.inicio).getTime() <= agora ? `<b class="aviso">ao vivo</b>` : quando(ult.inicio)}.`
         : v !== clube.id ? `Seu clube caiu ${naFase(ult.copa_fase)}, diante de ${adv(ult)}.`
@@ -1027,9 +1027,9 @@ async function telaClube(liga, clube) {
     const atual = [1, 2, 3, 4, 5, 6].find(f => daFase(f).some(p => !copaRes[p.id])), ultima = Math.max(0, ...copaJogos.map(p => p.copa_fase));
     // faixa: a fase em que o clube está (ou caiu, ou ganhou) e contra quem
     let titulo, apagado, frase = "", carimbo = null;
-    if (!copaJogos.length) { titulo = "Copa do Brasil"; apagado = "ainda não começou"; frase = diretos.includes(clube.id) ? "Seu clube entra direto na fase de 32." : "A chave sai junto com o calendário da temporada."; }
+    if (!copaJogos.length) { titulo = "Copa do Brasil"; apagado = "ainda não começou"; frase = diretos.includes(clube.id) ? `Seu clube entra direto ${naFase(((liga.copa && liga.copa.entra) || 2))}.` : "A chave sai junto com o calendário da temporada."; }
     else if (!foco) { titulo = FASES_DA_COPA[atual || ultima]; apagado = atual ? "em andamento" : "a sortear";
-      frase = diretos.includes(clube.id) ? "Seu clube entra direto na fase de 32, sem jogar a preliminar." : "Seu clube não está na copa desta temporada."; }
+      frase = diretos.includes(clube.id) ? `Seu clube entra direto ${naFase(((liga.copa && liga.copa.entra) || 2))}.` : "Seu clube não está na copa desta temporada."; }
     else if (v == null) { titulo = FASES_DA_COPA[ult.copa_fase]; apagado = `x ${nomeAdv(ult)}`;
       frase = `${vivo(ult) ? "Ao vivo agora." : hora(ult.inicio) + "."} ${ult.copa_fase === 6 ? `O campeão leva ${dinheiro(P_COPA.campeao)}.` : `Quem passa entra ${naFase(ult.copa_fase + 1)} e leva ${dinheiro(P_COPA.fases[ult.copa_fase + 1])}.`}`; }
     else if (v !== foco) { titulo = FASES_DA_COPA[ult.copa_fase]; apagado = `x ${nomeAdv(ult)}`; carimbo = ["Eliminado", naFase(ult.copa_fase)]; }
@@ -1435,7 +1435,7 @@ async function telaClube(liga, clube) {
         <tr><td class="esq">Vice</td><td>${dinheiro(P.vice)}</td><td>${dinheiro(P.vice)}</td></tr><tr><td class="esq">Campeão</td><td>${dinheiro(P.campeao)}</td><td>${dinheiro(P.campeao)}</td></tr>
         <tr><td class="esq"><b>Copa inteira</b></td><td></td><td><b>${dinheiro([2, 3, 4, 5].reduce((t, f) => t + P.fases[f] * clubesNaFase[f], 0) + P.vice + P.campeao)}</b></td></tr></table>
       <h2 style="margin-top:14px">Prêmios individuais</h2>
-      <div class="mut">Pagos na virada ao clube do jogador. Em cada série: artilheiro, garçom, melhor jogador, melhor goleiro e revelação (até 21 anos), a 100 mil na Série A, 60 mil nas B e 40 mil nas C; o melhor jogador da Série A é o Bola de Ouro e vale 200 mil. Na copa: artilheiro e craque, 100 mil cada. Os premiados de cada temporada ficam em Estatísticas.</div>
+      <div class="mut">Pagos na virada ao clube do jogador. Em cada série: artilheiro, garçom, melhor jogador, melhor goleiro e revelação (até 21 anos), a 100 mil cada em todas as séries; o melhor jogador da Série A é o Bola de Ouro. Na copa: artilheiro e craque, 100 mil cada. Os premiados de cada temporada ficam em Estatísticas.</div>
       <h2 style="margin-top:14px">O que a liga cobra</h2>
       <div class="mut">Imposto sobre o lucro da temporada, em faixas do teto de folha: nada até 1/4 do teto, 20% de 1/4 a 1/2, 35% de 1/2 até o teto e 50% acima do teto. Bilheteria: 10% de todo jogo (copa e playoff têm ingresso mais caro: até 50% a mais na final do playoff e o dobro na final da copa). Venda entre dirigentes: 30% na primeira janela depois da chegada do jogador, 20% na segunda, 10% depois. Compra pela multa rescisória não paga taxa.</div>`;
   }
@@ -1652,7 +1652,7 @@ async function telaClube(liga, clube) {
       + (j.aVenda ? marcaDe("à venda", `Na lista de transferência por ${dinheiro(j.precoPedido)}`) : "") + (j.emprestadoDe ? marcaDe("emprestado", `Emprestado por ${esc((cPor[j.emprestadoDe] || {}).nome || "outro clube")} até a virada`) : "");
     return `<div class="t-jog clk${t ? (t.titular ? " t-jog-tit" : " t-jog-res") : ""}" data-jog="${j.id}" title="${t ? (t.titular ? "Titular" : "No banco") + " na tática salva" : ""}">${pp(j.pos)}
       <div class="t-jog-nome">${j.numero ? `<span class="t-jog-camisa">${svgCamisa(clube.uniforme || {}, 28, false, { numero: j.numero })}</span>` : ""}${lj(j.id, j.nome)}${bandeira(j.pais)}${situacao(j).replace(/ <span class="tag"[^>]*>emp\.<\/span>/, "")}${marcas}</div>
-      <div class="t-jog-id">${j.idade}</div><div class="t-jog-contr${fim ? " t-atencao" : ""}" title="${j.contratoAte == null ? "" : "Contrato até o fim da temporada " + j.contratoAte}">${j.contratoAte == null ? "—" : "T" + j.contratoAte}${j.protegido ? `<span class="t-prot" title="Na lista de protegidos: sem multa rescisória">P</span>` : ""}</div>
+      <div class="t-jog-id">${j.idade}</div><div class="t-jog-contr${fim ? " t-atencao" : ""}" title="${j.contratoAte == null ? "" : "Contrato até o fim da temporada " + j.contratoAte}">${j.contratoAte == null ? "—" : "T" + j.contratoAte}${j.protegido ? `<span class="t-prot" title="Na lista de protegidos: sem multa rescisória">P</span>` : j.protegidoAte != null && j.protegidoAte >= liga.temporada ? `<span class="t-prot t-prot-trava" title="Primeira temporada no clube: a multa só vale a partir da próxima">P</span>` : ""}</div>
       <div class="t-jog-nota" title="Nota na posição dele">${f1(notaNaPosicao(j, j.pos))}</div><div class="t-jog-sal">${j.salario == null ? "—" : dinheiro(j.salario)}</div>
       <button class="info" data-info="${j.id}" title="Atributos">i</button></div>`; };
   const cabDoElenco = `<div class="t-jog t-jog-cab"><span></span><span>Jogador</span><span>Id.</span><span>Contr.</span><span>Nota</span><span>Salário</span><span></span></div>`;
@@ -2292,7 +2292,7 @@ async function telaClube(liga, clube) {
   // estruturas e estádio: nível atual, custo e prazo do próximo, e as obras em andamento (uma de estrutura e uma do estádio)
   const ESTRUTURAS = [["ct", "Centro de treinamento", "ct_nivel", "acelera o treino"], ["medico", "Departamento médico", "medico_nivel", "o médico cuida de mais lesionados ao mesmo tempo"],
     ["fisio", "Fisioterapia", "fisio_nivel", "o preparador de forma atende mais jogadores"], ["base", "Base", "base_nivel", "revela mais jovens, e mais prontos"], ["estadio", "Estádio", "estadio_nivel", "mais lugares e mais bilheteria"]];
-  const CUSTO = { estadio: [null, null, 1500, 3000, 5000, 8000, 12000, 20000, 30000], outras: [null, 250, 500, 1000, 2000, 4000] }, PRAZO = [null, 1, 3, 6, 10, 15, 21, 30, 42], ACUMULADO = [0, 250, 750, 1750, 3750, 7750];
+  const CUSTO = { estadio: [null, null, 1500, 3000, 5000, 8000, 12000, 20000, 30000], outras: [null, 250, 500, 1000, 2000, 4000] }, PRAZO = [null, 2, 5, 10, 17, 26, 36, 51, 72], ACUMULADO = [0, 250, 750, 1750, 3750, 7750];
   const GASTO_NO_ESTADIO = [0, 0, 1500, 4500, 9500, 17500, 29500, 49500, 79500]; // para a manutenção do estádio
   // manutenção por temporada, a mesma conta do manutencao_por_temporada (68_economia.sql)
   const manutencaoDoClube = () => Math.round(MANUTENCAO.estruturas * ["ct_nivel", "medico_nivel", "fisio_nivel", "base_nivel"].reduce((t, x) => t + ACUMULADO[clube[x] || 0], 0)) + Math.round(MANUTENCAO.estadio * GASTO_NO_ESTADIO[clube.estadio_nivel || 1]) + manutencaoExtraDoEstadio(clube.estadio_nivel);
@@ -2490,6 +2490,10 @@ async function telaClube(liga, clube) {
       : `trocar o modelo ou a cidade é uma obra: ${dinheiro(TROCA_NO_MAXIMO.custo)} · ${TROCA_NO_MAXIMO.prazo} dias${obra ? " · espere a obra atual terminar" : ""}`)
       + ((clube.estadio_visual || {}).troca_livre ? ` · <span class="ok">você tem uma troca grátis e na hora (a que faltou na primeira ampliação): escolha o modelo e a cidade e clique em Trocar agora</span>` : "")
       + (gratisPara.length ? ` · <span class="ok">troca grátis e na hora para ${gratisPara.map(k => MODELOS[k] || k).join(" e ")}, ${gratisPara.length > 1 ? "os estádios novos" : "o estádio novo"}</span>` : "");
+    // ingresso de um jogo de liga em casa contra um visitante médio (a conta de procura_do_jogo, sem o sorteio)
+    const ajIng = +clube.ajuste_ingresso || 0, procura = ((clube.torcida || 0) * (0.85 + 0.3 * (clube.humor ?? 8) / 16) + 0.1 * (liga.torcida_base || clube.torcida || 0)) * bonusDoEstadio(n);
+    const precoIng = (liga.preco_ingresso || 0) * fatorDoIngresso(procura, lugaresDoEstadio(n), ajIng);
+    const ingresso = `<div class="t-fajuda" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Preço do ingresso <select id="evIngresso">${AJUSTES_DO_INGRESSO.map(a => `<option value="${a}" ${Math.abs(a - ajIng) < 0.001 ? "selected" : ""}>${a ? (a > 0 ? "+" : "−") + Math.round(Math.abs(a) * 100) + "% sobre o automático" : "automático (pela procura)"}</option>`).join("")}</select><span id="evIngressoAviso"></span></div>`;
     if (visualNovo) { // faixa com o nome e a obra; o 3D ao lado do editor (botões no lugar dos selects, que ficam escondidos e são o que ligarEstadio lê); o dia de jogo embaixo
       const mil = x => x.toLocaleString("pt-BR"), sel =(id, lista, atual, extra = "") => `<select id="${id}" hidden ${extra}>${op(lista, atual)}</select>`;
       const botoes = (id, lista, atual, cls = "t-segmentos", trava = false) => `<div class="${cls}" data-ev="${id}">${Object.entries(lista).map(([k, nome]) => `<button type="button" data-v="${k}" aria-pressed="${k === atual}" ${trava ? "disabled" : ""}>${nome}</button>`).join("")}</div>`;
@@ -2504,7 +2508,8 @@ async function telaClube(liga, clube) {
       const topo = faixaFoco({ rotulo: `Estádio · ${MODELOS[v.modelo] || ""} · ${CIDADES[cidadeDoEstadio(v)]}`, titulo: v.nomeEstadio || "Estádio sem nome",
         destaque: minhaObra ? `Obra para o nível ${obra.nivel_alvo}: faltam ${obra.rodadas_restantes} de ${obra.rodadas_total} dias${fimDaObra(obra)}.` : nv ? `Próximo nível: ${mil(lugaresDoEstadio(nv))} lugares.` : "Nível máximo.",
         frase: minhaObra ? `Quando terminar: ${mil(lugaresDoEstadio(obra.nivel_alvo))} lugares.` : "", lado, numeros: acao });
-      const dia = [["Comida e bebida", "R$ " + comidaPorTorcedor(n, clube.humor).toFixed(2).replace(".", ","), `por torcedor · ${dinheiro(COMIDA.manutPorNivel * n)} de manutenção dos bares`, "ok"],
+      const dia = [["Ingresso", "R$ " + precoIng.toFixed(2).replace(".", ","), `liga em casa · base R$ ${liga.preco_ingresso || 0} da divisão, pela procura${ajIng ? `, ${ajIng > 0 ? "+" : "−"}${Math.round(Math.abs(ajIng) * 100)}% seu` : ""}`],
+        ["Comida e bebida", "R$ " + comidaPorTorcedor(n, clube.humor).toFixed(2).replace(".", ","), `por torcedor · ${dinheiro(COMIDA.manutPorNivel * n)} de manutenção dos bares`, "ok"],
         ["Operação do jogo", "R$ " + custoDeOperacao(n).toFixed(2).replace(".", ","), "por torcedor · segurança, staff e limpeza; na copa, meio a meio", "bad"],
         ["Refletores", temRefletores(n) ? pct(EXTRAS_DO_ESTADIO.publicoRefletores) : "não", temRefletores(n) ? `de público · ${dinheiro(EXTRAS_DO_ESTADIO.manutRefletores)} de manutenção` : `chegam no nível ${EXTRAS_DO_ESTADIO.nivelDosRefletores}`],
         ["Estacionamento", est ? pct(EXTRAS_DO_ESTADIO.publicoPorEstacionamento * est) : "não", est ? `de público · nível ${est} · ${dinheiro(EXTRAS_DO_ESTADIO.manutPorEstacionamento * est)} de manutenção` : "chega no nível 3 do estádio"]];
@@ -2513,7 +2518,7 @@ async function telaClube(liga, clube) {
           <div class="t-ev-vista-cab">${sel("evVista", { "3d": "Estádio 3D", wire: "Wireframe da obra", planta: "Planta" }, "3d")}${botoes("evVista", { "3d": "Estádio 3D", wire: "Wireframe da obra", planta: "Planta" }, "3d")}<small>${p.tag}</small></div>
           <div id="estadio3d" style="min-height:200px"></div><div id="evPlanta" hidden>${plantaEstadio(p.cfg)}</div>
           <div class="t-ev-diacab">${rotulo("Dia de jogo")}</div><div class="t-ev-dia">${dia.map(([r, val, leg, tom]) => numero({ rotulo: r, valor: val, legenda: leg, tom })).join("")}</div>
-          <p class="t-fajuda">O público depende da torcida, do humor, do adversário e da competição (final de copa lota, preliminar não), vezes o bônus do estádio, até o limite de lugares. O prestígio sobe com temporadas na Série A e títulos. Copa e playoff têm ingresso mais caro.</p></div>
+          ${ingresso}<p class="t-fajuda">O público depende da torcida, do humor, do adversário e da competição (final de copa lota, preliminar não), vezes o bônus do estádio, até o limite de lugares. O ingresso segue a procura: estádio que lotaria duas vezes cobra mais (até 160% do preço da divisão), estádio vazio cobra menos (até 70%). Acima do automático, vem menos gente na mesma proporção; abaixo, vem mais. O prestígio vem da campanha das últimas temporadas e dos títulos. Copa e playoff têm ingresso mais caro.</p></div>
           <div class="t-ev-editor">${rotulo("Visual do estádio")}
             ${campo("Modelo", sel("evModelo", MODELOS, v.modelo) + botoes("evModelo", MODELOS, v.modelo, "t-ev-chips"), "")}
             <div class="t-ev-reforma"><button type="button" class="t-botao t-botao-principal" id="evReforma" disabled>Trocar</button><small>${textoDaReforma}</small></div>
@@ -2541,7 +2546,7 @@ async function telaClube(liga, clube) {
         ${minhaObra ? `<div class="aviso" style="margin-top:8px">Obra em andamento para o nível ${obra.nivel_alvo}: faltam ${obra.rodadas_restantes} de ${obra.rodadas_total} dias${fimDaObra(obra)}.</div>`
           : custo == null ? "" : `<div class="row" style="margin-top:10px;align-items:center"><button data-obra="estadio" ${obra || caixa < custo ? "disabled" : ""}>Ampliar para o nível ${nv}</button>
             <span class="mut" id="evAmpliar" data-obra-aviso style="font-size:12px">${dinheiro(custo)} · ${PRAZO[nv]} ${PRAZO[nv] === 1 ? "dia" : "dias"}${obra ? " · o estádio já está em obra" : caixa < custo ? " · caixa insuficiente" : ""}</span></div>`}
-        <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12px">Como o público é calculado</summary><div class="mut" style="font-size:12px;margin-top:4px">O público depende da torcida, do humor, do adversário e da competição (final de copa lota, preliminar não), vezes o bônus do estádio, até o limite de lugares. O prestígio sobe com temporadas na Série A e títulos. Copa e playoff têm ingresso mais caro. O Sócio-Torcedor e a bilheteria estão em Clube, Finanças. Manutenção de todas as estruturas: ${dinheiro(manutencaoDoClube())} por temporada.</div></details></div>
+        ${ingresso}<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12px">Como o público é calculado</summary><div class="mut" style="font-size:12px;margin-top:4px">O público depende da torcida, do humor, do adversário e da competição (final de copa lota, preliminar não), vezes o bônus do estádio, até o limite de lugares. O ingresso segue a procura (de 70% a 160% do preço da divisão) e o ajuste que você escolhe. O prestígio vem da campanha das últimas temporadas e dos títulos. Copa e playoff têm ingresso mais caro. O Sócio-Torcedor e a bilheteria estão em Clube, Finanças. Manutenção de todas as estruturas: ${dinheiro(manutencaoDoClube())} por temporada.</div></details></div>
       <div class="card"><h2>🎨 Visual do estádio <span class="tag">só aparência: não muda lugares nem renda</span></h2>
         <div class="row" style="margin-top:8px;align-items:center"><label>Modelo <select id="evModelo">${op(MODELOS, v.modelo)}</select></label>
           <button id="evReforma" disabled>Trocar</button><span class="mut" style="font-size:12px">${textoDaReforma}</span></div>
@@ -2600,6 +2605,10 @@ async function telaClube(liga, clube) {
         $("evSalvar").disabled = false; }
       catch (err) { $("evAviso").innerHTML = `<span class="bad">${esc(err.message)}</span>`; $("evSalvar").disabled = false; }
     };
+    if ($("evIngresso")) $("evIngresso").onchange = async e => {
+      try { clube.ajuste_ingresso = await B.definirAjusteIngresso(clube.id, +e.target.value); $("evIngressoAviso").innerHTML = `<span class="ok">Salvo: vale a partir do próximo jogo em casa.</span>`; }
+      catch (err) { $("evIngressoAviso").innerHTML = `<span class="bad">${esc(err.message)} (o 184_torcida_e_ingresso.sql já foi executado?)</span>`; }
+    };
     $("evReforma").onclick = async () => {
       const t = trocaEscolhida(), gratis = eGratis(), para = [t.modelo && `o modelo ${MODELOS[t.modelo]}`, t.cidade && `a cidade ${CIDADES[t.cidade]}`].filter(Boolean).join(" e ");
       if (gratis ? !confirm(livre ? `Trocar o estádio para ${para} agora, de graça? É a troca que ficou faltando na primeira ampliação: vale uma vez só.` : `Trocar o estádio para o modelo ${MODELOS[t.modelo]} agora, de graça? É a troca grátis do estádio novo (a cidade fica a mesma).`) : !confirm(`Trocar o estádio para ${para}? Custa ${dinheiro(TROCA_NO_MAXIMO.custo)} agora, leva ${TROCA_NO_MAXIMO.prazo} dias e ocupa o canteiro do estádio (as estruturas seguem livres). Não dá para cancelar.`)) return;
@@ -2645,7 +2654,7 @@ async function telaClube(liga, clube) {
       medico: [`O médico cuida de <b>${atendidosPeloMedico(n)}</b> ${atendidosPeloMedico(n) === 1 ? "lesionado" : "lesionados"} ao mesmo tempo`, prox <= 5 ? `${atendidosPeloMedico(prox)} ao mesmo tempo` : null, ""],
       fisio: [`O preparador de forma atende <b>${atendidosNaForma(n)}</b> jogadores por rodada`, prox <= 5 ? `${atendidosNaForma(prox)} jogadores` : null, ""],
       base: [`Jovens que sobem da base na virada: <b>${fx(faixaDeJovens(n, "promocao"))}</b>; na peneira: <b>${fx(faixaDeJovens(n, "peneira"))}</b>`, prox <= 5 ? `${fx(faixaDeJovens(prox, "promocao"))} na virada e ${fx(faixaDeJovens(prox, "peneira"))} na peneira` : null, ""],
-      estadio: [`<b>${lugaresDoEstadio(n).toLocaleString("pt-BR")}</b> lugares`, prox <= maximo ? `${lugaresDoEstadio(prox).toLocaleString("pt-BR")} lugares` : null, `Torcida de ${(clube.torcida || 0).toLocaleString("pt-BR")}; com o prestígio de hoje (${String(clube.torcida_fator == null ? 1 : +clube.torcida_fator).replace(".", ",")}) ela pode chegar a ${Math.round((liga.torcida_base || 0) * 1.4 * (clube.torcida_fator == null ? 1 : +clube.torcida_fator)).toLocaleString("pt-BR")}. O prestígio sobe com temporadas na Série A e títulos e cai devagar nas séries de baixo; no máximo (${String(PRESTIGIO_MAXIMO).replace(".", ",")}) um clube da Série A enche 60 mil. O público de cada jogo depende também do adversário e da competição: final de copa lota, preliminar não. Copa e playoff têm ingresso mais caro. O Sócio-Torcedor e a bilheteria estão em Clube, Finanças.`],
+      estadio: [`<b>${lugaresDoEstadio(n).toLocaleString("pt-BR")}</b> lugares`, prox <= maximo ? `${lugaresDoEstadio(prox).toLocaleString("pt-BR")} lugares` : null, `Torcida de ${(clube.torcida || 0).toLocaleString("pt-BR")}; com o prestígio de hoje (${String(clube.torcida_fator == null ? 1 : +clube.torcida_fator).replace(".", ",")}) ela pode chegar a ${Math.round((liga.torcida_base || 0) * 1.4 * (clube.torcida_fator == null ? 1 : +clube.torcida_fator)).toLocaleString("pt-BR")}. O prestígio vem da campanha das últimas temporadas (cada virada guarda 80% do que havia e soma a posição e os títulos da que acabou: na Série A, do campeão, +0,10, ao último, −0,03); no máximo (${String(PRESTIGIO_MAXIMO).replace(".", ",")}) um clube da Série A enche 60 mil. O público de cada jogo depende também do adversário e da competição: final de copa lota, preliminar não. Copa e playoff têm ingresso mais caro. O Sócio-Torcedor e a bilheteria estão em Clube, Finanças.`],
     }[k];
     const minhaObra = obra && obra.estrutura === k;
     return `<div class="card"><h2>${nome} <span class="tag">nível ${n} de ${maximo}</span></h2>
@@ -2666,10 +2675,11 @@ async function telaClube(liga, clube) {
     const n = rodadasDoGrupo, tv = Math.round((liga.receita_tv || 0) / n), pat = Math.round((liga.receita_patrocinio || 0) / n), sal = Math.round(folhaPaga / n);
     // bilheteria: só nos jogos em casa (metade das rodadas); público limitado pelos lugares do estádio
     const temTorcida = clube.torcida != null, lugares = lugaresDoEstadio(clube.estadio_nivel);
-    const demanda = temTorcida ? Math.round((clube.torcida * (0.85 + 0.3 * clube.humor / 16) + 0.1 * (liga.torcida_base || clube.torcida)) * bonusDoEstadio(clube.estadio_nivel)) : 0, publico = Math.min(lugares, demanda);
+    const ajIng = +clube.ajuste_ingresso || 0, demanda = temTorcida ? Math.round((clube.torcida * (0.85 + 0.3 * clube.humor / 16) + 0.1 * (liga.torcida_base || clube.torcida)) * bonusDoEstadio(clube.estadio_nivel)) : 0;
+    const publico = Math.min(lugares, Math.round(demanda / (1 + ajIng))), fatorIng = fatorDoIngresso(demanda, lugares, ajIng); // ingresso pela procura (184)
     // 10% da bilheteria vão para o fundo da liga (53_fundo_da_liga.sql)
     // comida e bebida: todo o público, sem a taxa do fundo (118_comida_no_estadio.sql); operação do jogo por torcedor (122)
-    const porJogo = Math.round(publico * (liga.preco_ingresso || 0) / 1000 * 0.9) + Math.round(publico * comidaPorTorcedor(clube.estadio_nivel, clube.humor) / 1000)
+    const porJogo = Math.round(publico * (liga.preco_ingresso || 0) * fatorIng / 1000 * 0.9) + Math.round(publico * comidaPorTorcedor(clube.estadio_nivel, clube.humor) / 1000)
       - Math.round(publico * custoDeOperacao(clube.estadio_nivel) / 1000), bil = Math.round(porJogo / 2);
     const com = Math.round((comissaoToda || []).reduce((t, x) => t + x.salario, 0) / n), man = Math.round(manutencaoDoClube() / n);
     const humor = clube.humor < 3 ? "revoltada" : clube.humor < 6 ? "nervosa" : clube.humor < 10 ? "calma" : clube.humor < 13 ? "animada" : "eufórica";
@@ -3335,7 +3345,7 @@ async function telaClube(liga, clube) {
   const modulo = (id, rot, num, linha, corpo, ir, rotIr, detalhe = "") => `<div class="t-modulo-caixa"><button type="button" class="t-modulo" data-aba-ir="${ir}" id="mod-${id}" title="${rotIr}"><span class="t-modulo-rot">${rot}</span><b class="t-modulo-num">${num}</b><span class="t-modulo-linha">${linha}</span><span class="t-modulo-detalhe">${detalhe}</span></button>
     <div class="t-previa" aria-hidden="true"><div class="t-previa-corpo" id="previa-${id}">${corpo}</div><div class="t-previa-pe">${rotIr} ›</div></div></div>`;
   const situacaoNaCopa = (jogos, diretos = []) => { const meus = jogos.filter(p => p.casa === clube.id || p.fora === clube.id).sort((a, b) => a.copa_fase - b.copa_fase), ult = meus[meus.length - 1];
-    if (!ult) return diretos.includes(clube.id) ? { vivo: true, txt: `entra ${naFase(2)}` } : null;
+    if (!ult) return diretos.includes(clube.id) ? { vivo: true, txt: `entra ${naFase(((liga.copa && liga.copa.entra) || 2))}` } : null;
     const v = quemPassou(ult), adv = cPor[ult.casa === clube.id ? ult.fora : ult.casa];
     return v == null ? { vivo: true, txt: `${FASES_DA_COPA[ult.copa_fase]} contra ${adv ? esc(adv.nome) : "—"}` } : v !== clube.id ? { vivo: false, txt: `eliminado ${naFase(ult.copa_fase)}${adv ? ` pelo ${esc(adv.nome)}` : ""}` }
       : ult.copa_fase === 6 ? { vivo: false, campeao: true, txt: "campeão" } : { vivo: true, txt: `classificado, ${naFase(ult.copa_fase + 1)}` }; };
@@ -5041,7 +5051,7 @@ ${historicoDaBase()}`}
           <div class="mut" style="margin-top:6px"><span id="ctClausula"></span> · na renovação ele pede pelo menos ${dinheiro(j.mercado)} · máximo por jogador ${dinheiro(maximo)} · sobram ${dinheiro(sobra)} até o teto. O salário só sobe; a multa é 5 vezes o maior entre o salário e o valor de hoje do jogador.
             <b>Luvas:</b> na renovação dá para pôr um salário abaixo do pedido (até ${Math.round(LUVAS.piso * 100)}% dele) pagando a diferença de uma vez, fora da folha: cada mil a menos por temporada custa ${String(LUVAS.fator).replace(".", ",")} mil por temporada de contrato. A multa continua pelo valor de hoje.</div>`)}
         ${janela === undefined ? "" : bloco(`Lista de protegidos <span class="tag">${nProtegidos} de ${maxProtegidos}</span>`, `<button class="sec" id="ctProteger">${j.protegido ? "Tirar da lista de protegidos" : "Pôr na lista de protegidos"}</button>
-          <div class="mut" style="margin-top:6px">Protegido não tem multa rescisória: só sai se você vender. Para tirar alguém da lista, só com a janela fechada.</div>`)}
+          <div class="mut" style="margin-top:6px">Protegido não tem multa rescisória: só sai se você vender. Pôr e tirar da lista vale a qualquer hora.</div>`)}
         ${!temEmprestimo || j.idade > 23 ? "" : bloco(`Empréstimo <span class="tag">${emprestados.length} de 2 emprestados</span>`, `<div class="row"><label>Para um clube sem dirigente<select id="ctEmpClube">${Object.values(cPor).filter(c => !c.dono && c.id !== clube.id && c.grupo !== "X").sort((a, b) => !!PAISES[a.grupo] - !!PAISES[b.grupo] || String(a.grupo).localeCompare(String(b.grupo)) || a.nome.localeCompare(b.nome)).map(c => `<option value="${c.id}">${esc(nomeDoGrupo(c.grupo))} · ${esc(c.nome)}</option>`).join("")}</select></label>
             <button class="sec" id="ctEmprestar" ${janela ? "" : "disabled"} title="${janela ? "" : "A janela está fechada"}">Oferecer por empréstimo</button></div>
           <div class="mut" style="margin-top:6px">Ele fica lá até a virada da temporada e volta. O salário fica meio a meio: ${dinheiro(Math.round((j.salario || 0) / 2))} para cada clube, e metade em cada folha. Clube sem dirigente responde na hora e só aceita quem chega para ser titular na posição. Com outro dirigente, é ele quem pede: no Mercado, na página do jogador. Vale para quem tem até 23 anos e contrato que passe desta temporada; cada clube empresta 2 e recebe 2 por temporada.</div>`)}

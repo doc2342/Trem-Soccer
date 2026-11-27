@@ -365,6 +365,13 @@ Deno.serve(async (req) => {
     const ligas = Object.fromEntries(ok(await sb.from("ligas").select("*").in("id", [...new Set(pendentes.map(p => p.liga_id))])).map(l => [l.id, l]));
     const clubes = Object.fromEntries(ok(await sb.from("clubes").select("*").in("id", ids)).map(c => [c.id, c]));
     const taticas = Object.fromEntries(ok(await sb.from("taticas").select("clube_id, dados").in("clube_id", ids)).map(t => [t.clube_id, t.dados]));
+    // agenda dos próximos jogos oficiais de cada clube: a lesão conta dias de calendário (jogosNaLesao); se a consulta falhar, null = tabela antiga
+    let agendas = null;
+    try {
+      const fut = await sb.from("partidas").select("casa, fora, inicio").eq("processada", false).gt("inicio", new Date().toISOString())
+        .in("fase", ["liga", "pre", "semi", "final", "copa", "lib"]).or(`casa.in.(${ids.join(",")}),fora.in.(${ids.join(",")})`).limit(5000);
+      if (!fut.error) { agendas = Object.fromEntries(ids.map(id => [id, []])); for (const x of fut.data) for (const id of [x.casa, x.fora]) if (agendas[id]) agendas[id].push(new Date(x.inicio).getTime()); }
+    } catch (e) { /* segue com a tabela antiga */ }
     const elencos = {}, rodadasDoGrupo = {};
     for (let i = 0; i < ids.length; i += 20) { // em blocos, para não passar do limite de linhas por consulta
       const linhas = ok(await sb.from("jogadores").select("*").in("clube_id", ids.slice(i, i + 20)).order("id"));
@@ -387,7 +394,7 @@ Deno.serve(async (req) => {
       if (!reserva.length) continue;
       try {
         // juvenil (60_juvenis_e_formador.sql) não joga partida oficial: fica fora da escalação, da forma e da moral, mas treina mais abaixo
-        const lado = id => ({ clube: clubes[id], elenco: (elencos[id] || []).filter(j => !j.juvenil), tatica: taticas[id] || null, saude: saudeDoClube(saude[id], clubes[id]) });
+        const lado = id => ({ clube: clubes[id], elenco: (elencos[id] || []).filter(j => !j.juvenil), tatica: taticas[id] || null, saude: saudeDoClube(saude[id], clubes[id]), agenda: agendas ? agendas[id] || [] : null });
         const { lances, resultado, situacao, minutos, posicoes, momento, copa, lib, vencedor, ordens, papeis } = calcularPartida({
           partida: p, casa: lado(p.casa), fora: lado(p.fora),
           minutosTransmissao: ligas[p.liga_id].minutos_transmissao, semente: Math.floor(Math.random() * 2147483647), temporada: ligas[p.liga_id].temporada,

@@ -27,7 +27,7 @@ import { gerarTabela, calcularPartida, aplicarSituacao, classificacao, meritoDaS
 import { simularMetas, campanhaNaCopa, variacaoDaConfianca, posicaoPelosEsperados, metaPelaForca, forcaDoElenco, CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { pagarPatrocinio, campeoesContinentais, metasDaTemporada, definirMetas, aplicarConfianca, zerarConfianca, caixasDaLiga, pedidosExtraPendentes, aprovarPedidoExtra, recusarPedidoExtra, batismosPendentes, decidirBatismo } from "./src/banco.js";
 import { contratoInicial, dinheiro, impostoDoLucro } from "./src/economia.js";
-import { planejarVirada, entregaDosAtributos, proximaFaseDosPlayoffs, REGUA_DE_FORA, vagasContinentais, GUARDADO, divisaoDoGrupo, gruposDoReinicio } from "./src/virada.js";
+import { planejarVirada, GRUPOS_DA_B_NA_T1, FICAM_NA_B_NA_T1, DIAS_DE_INATIVIDADE, entregaDosAtributos, proximaFaseDosPlayoffs, REGUA_DE_FORA, vagasContinentais, GUARDADO, divisaoDoGrupo, gruposDoReinicio } from "./src/virada.js";
 import { sg, pp } from "./src/siglas.js";
 import { FASES_DA_COPA, ehCopa, finalistasDaCopa, sair, ehAdmin, ligaAtual, clubesDaLiga, criarLiga, criarClubeComElenco, apagarLiga, atualizarLiga, partidasDaLiga, criarPartidas, apagarPartidas,
   partidasPendentes, taticasDe, clubesPorIds, elencoDoClube, gravarPartida, anteciparRodada, ajustarPrazos, emailsDosDirigentes, calcularNoServidor, limparTreinadores, efeitosPendentes, ajustarJanelaFinal, marcarInicioDaTemporada, idsComFotoDoInicio, darAtributosNovos, executarPreAcordos, campanhasDaTemporada, guardarEstatisticas, atualizarTorcidas, premiarTemporada, fatorDaCopa, safrasRecentes, registrarSafra, gerarLigaDeBase, premiarLigaDeBase, selecaoDaTemporada, premiarTecnicos, pedidosPendentes, decidirPedido, definirContratos, gravarSituacao, lancarRodada, pausarLiga, mudarHorario, liberarClube, refazerPartida, definirPlacar, fazerBackupNoServidor, copiaCompleta, resultadosDe, nomeDoGrupo, nomeBaseDoGrupo, reiniciarLiga, divisoesDosClubes, talentosDaLiga, virarTemporada, lucrosDaTemporada, distribuirTaxas, livresDaLiga, liberarJogadores, transferenciasDaLiga, anularTransferencia, economiaDaTemporada, economiasGuardadas, PAISES, ordenarGrupos, tetoDoClube } from "./src/banco.js";
@@ -305,6 +305,7 @@ async function tela(aviso = "") {
            <label class="t-adm-campo" title="Fora desse horário o relógio do calendário para. 0 e 24 = sem restrição.">Jogos só entre (h)<span class="t-adm-par"><input type="number" id="abre" value="0" min="0" max="23"> e <input type="number" id="fecha" value="24" min="1" max="24"></span></label>
            <label class="t-adm-campo">Transmissão (min; 0 = instantâneo)<input type="number" id="duracao" value="105" min="0"></label><label class="t-adm-campo">Tática fecha antes do apito (s)<input type="number" id="prazo" value="1" min="0"></label>
            <label class="t-adm-check" title="Uma data de copa depois das rodadas 2, 5, 8, 11, 14 e 17 da liga; precisa do SQL 47"><input type="checkbox" id="comCopa" checked> Com a Copa do Brasil</label>
+           <label class="t-adm-check" title="Domingo e segunda: liga; quarta: Libertadores, Sul-Americana e Recopa; sexta: Copa do Brasil. Dia de copa sem fase marcada vira rodada de liga. Os jogos são na hora da primeira rodada."><input type="checkbox" id="semana4" checked> 4 dias por semana (dom, seg, qua, sex)</label>
            <div class="t-adm-form-fim"><button type="button" class="t-botao t-botao-principal" id="gerar">Gerar o calendário</button></div></div>
          ${ajuda("Cada grupo joga turno e returno. Duração 105 = transmissão ao vivo em tempo real (lances minuto a minuto, relatório só no apito final). Um número menor acelera o jogo (15 = partida inteira em 15 minutos); 0 mostra o resultado e o relatório na hora, sem transmissão. A tática fechando 1 segundo antes é valor de teste; na liga de verdade serão 900 segundos. Com o botão de jogar a rodada agora, não é preciso esperar o intervalo.")}`;
     const temporada = `<div class="t-adm-item"><b>Diretoria</b><span>Metas da temporada ${liga.temporada}: <span id="metasInfo">…</span>. Recalcule logo antes da 1ª rodada: é com ela que o patrocínio de cada clube trava.</span>
@@ -354,7 +355,7 @@ async function tela(aviso = "") {
          <div class="rolagem" style="margin-top:10px"><table><tr><th>Data</th><th>Início</th><th>Calculadas</th></tr>${rodadas.map(x => `<tr><td>${nomeDaData(x.r)}</td><td>${dataHora(x.inicio)}</td><td class="${x.feitas === x.total ? "ok" : x.atrasadas ? "bad" : "mut"}">${x.feitas} de ${x.total}</td></tr>`).join("")}</table></div>`
       : `<div class="mut" style="margin-bottom:10px">Sem calendário. Cada grupo joga turno e returno: 18 rodadas, 5 partidas por grupo em cada uma.</div>
          <div class="row"><label>Primeira rodada<input type="datetime-local" id="inicio" value="${daqui}"></label><label>Intervalo entre as datas (minutos)<input type="number" id="intervalo" value="1440" min="1" style="width:110px"></label><label title="Fora desse horário o relógio do calendário para: o intervalo conta só minutos do dia, e cada transmissão acaba até a hora final. 0 e 24 = sem restrição. Com intervalo de 1440 ou mais, não vale: uma data por dia, na hora da primeira.">Jogos só entre (h)<span><input type="number" id="abre" value="0" min="0" max="23" style="width:55px"> e <input type="number" id="fecha" value="24" min="1" max="24" style="width:55px"></span></label>
-         <label>Duração da transmissão (minutos; 0 = relatório instantâneo)<input type="number" id="duracao" value="105" min="0" style="width:110px"></label><label>Tática fecha antes do apito (segundos)<input type="number" id="prazo" value="1" min="0" style="width:110px"></label><label style="flex-direction:row;align-items:center;gap:6px" title="Uma data de copa depois das rodadas 2, 5, 8, 11, 14 e 17 da liga; precisa do SQL 47"><input type="checkbox" id="comCopa" checked> Com a Copa do Brasil</label><button id="gerar">Gerar o calendário</button></div>
+         <label>Duração da transmissão (minutos; 0 = relatório instantâneo)<input type="number" id="duracao" value="105" min="0" style="width:110px"></label><label>Tática fecha antes do apito (segundos)<input type="number" id="prazo" value="1" min="0" style="width:110px"></label><label style="flex-direction:row;align-items:center;gap:6px" title="Uma data de copa depois das rodadas 2, 5, 8, 11, 14 e 17 da liga; precisa do SQL 47"><input type="checkbox" id="comCopa" checked> Com a Copa do Brasil</label><label style="flex-direction:row;align-items:center;gap:6px" title="Domingo e segunda: liga; quarta: Libertadores, Sul-Americana e Recopa; sexta: Copa do Brasil. Dia de copa sem fase marcada vira rodada de liga."><input type="checkbox" id="semana4" checked> 4 dias por semana</label><button id="gerar">Gerar o calendário</button></div>
          <div class="mut" style="margin-top:6px">Duração 105 = transmissão ao vivo em tempo real (lances minuto a minuto, relatório só no apito final). Um número menor acelera o jogo (15 = partida inteira em 15 minutos); 0 mostra o resultado e o relatório na hora, sem transmissão. A tática fechando 1 segundo antes é valor de teste; na liga de verdade serão 900 segundos. Com o botão de jogar a rodada agora, não é preciso esperar o intervalo.</div>`}</div>` : ""}
     ${liga ? `<div class="card"><h2>Sedes das finais <span class="tag">132_estadio_real.sql · sorteadas por temporada; trocar vale também para a final já marcada</span></h2>
       ${liga.sedes && liga.sedes.temporada === liga.temporada ? `<div class="row">${Object.entries(FINAIS).map(([k, n]) => `<label>${n}<select data-sede="${k}" data-liga="${liga.id}">${Object.entries(SEDES).map(([sk, sv]) => `<option value="${sk}" ${(liga.sedes[k] || (k === "LIB" ? "maracana" : "")) === sk ? "selected" : ""}>${sv.nome} (${sv.lugares.toLocaleString("pt-BR")})</option>`).join("")}</select></label>`).join("")}</div><div class="mut" id="sedeAviso" style="margin-top:6px"></div>`
@@ -529,7 +530,23 @@ async function tela(aviso = "") {
       const ordem = [];
       const tabelas = Object.fromEntries(gruposDe(clubes).map(g => [g, gerarTabela(clubes.filter(c => c.grupo === g).map(c => c.id))]));
       const rodadasDe = g => Math.max(0, ...tabelas[g].map(j => j.rodada)), nDatas = Math.max(0, ...Object.keys(tabelas).map(rodadasDe)); // 22: a Série A
-      for (let r = 1; r <= nDatas; r++) { ordem.push("r" + r); if (comCopa && COPA_DEPOIS.includes(r)) ordem.push("c" + (COPA_DEPOIS.indexOf(r) + 1)); if (comRec && r === RECOPA_DEPOIS) ordem.push("rec"); if ((comLib || comSul) && CONTINENTAL_DEPOIS.includes(r)) ordem.push("l" + (CONTINENTAL_DEPOIS.indexOf(r) + 1)); }
+      const semana4 = $("semana4") ? $("semana4").checked : false, diaDoEspaco = []; // 4 dias por semana: o dia (ms, na hora da 1ª rodada) de cada espaço
+      if (semana4) {
+        // dono, 27/11: domingo e segunda são da liga; quarta, das continentais e da Recopa; sexta, da Copa do Brasil. A fase só vai para o dia
+        // dela depois da rodada de sempre (COPA_DEPOIS, CONTINENTAL_DEPOIS, RECOPA_DEPOIS); dia de copa sem fase pendente vira rodada de liga.
+        const TIPO = { 0: "liga", 1: "liga", 3: "cont", 5: "copa" }, nCopa = comCopa ? COPA_DEPOIS.length : 0, nCont = comLib || comSul ? CONTINENTAL_DEPOIS.length : 0;
+        let r = 1, c = 1, l = 1, rec = comRec;
+        for (const d = new Date(inicio); r <= nDatas || c <= nCopa || l <= nCont || rec; d.setDate(d.getDate() + 1)) {
+          const tipo = TIPO[d.getDay()], feitas = r - 1; if (!tipo) continue;
+          let ev;
+          if (tipo === "copa" && c <= nCopa && feitas >= COPA_DEPOIS[c - 1]) ev = "c" + c++;
+          else if (tipo === "cont" && rec && feitas >= RECOPA_DEPOIS) { ev = "rec"; rec = false; }
+          else if (tipo === "cont" && l <= nCont && feitas >= CONTINENTAL_DEPOIS[l - 1]) ev = "l" + l++;
+          else if (r <= nDatas) ev = "r" + r++;
+          else if (c <= nCopa) ev = "c" + c++; else if (l <= nCont) ev = "l" + l++; else { ev = "rec"; rec = false; } // a liga acabou: o que faltar
+          ordem.push(ev); diaDoEspaco.push(d.getTime());
+        }
+      } else for (let r = 1; r <= nDatas; r++) { ordem.push("r" + r); if (comCopa && COPA_DEPOIS.includes(r)) ordem.push("c" + (COPA_DEPOIS.indexOf(r) + 1)); if (comRec && r === RECOPA_DEPOIS) ordem.push("rec"); if ((comLib || comSul) && CONTINENTAL_DEPOIS.includes(r)) ordem.push("l" + (CONTINENTAL_DEPOIS.indexOf(r) + 1)); }
       const comPlayoff = g => !PAISES[g] && divisaoDoGrupo(g) > 1, ateA = g => nDatas - (comPlayoff(g) ? ETAPAS_DO_PLAYOFF : 0);
       // rodada r do grupo → data da liga: espalhada por igual entre a 1 e a última data do grupo
       const dataDaRodada = (g, r) => rodadasDe(g) <= 1 ? r : Math.round((r - 1) * (ateA(g) - 1) / (rodadasDe(g) - 1)) + 1;
@@ -541,6 +558,7 @@ async function tela(aviso = "") {
       // Com intervalo de um dia ou mais, também corrido: 1440 com "8 e 22" contava só os 735 minutos úteis e espalhava as datas (27/10/2026)
       const abre = +$("abre").value, fecha = +$("fecha").value, util = (fecha - abre) * 60 - duracao; // minutos por dia
       const hora = (espaco, extra = 0) => {
+        if (semana4) return (espaco < 0 ? diaDoEspaco[0] + espaco * 86400000 : diaDoEspaco[Math.min(espaco, diaDoEspaco.length - 1)]) + extra; // antes da 1ª data (Supercopa): dias antes
         if (!(abre > 0 || fecha < 24) || intervalo >= 86400000) return inicio + espaco * intervalo + extra;
         if (!(util > 0)) throw new Error("A faixa de horário é menor que a transmissão.");
         const d0 = new Date(inicio); d0.setHours(0, 0, 0, 0);
@@ -565,15 +583,21 @@ async function tela(aviso = "") {
         const chave = c => { const h = camp[c.id]; return h ? [h.divisao, h.posicao, -h.pontos] : [divisao[c.id] || 9, 99, rng.n()]; };
         const doBrasil = clubes.filter(c => !PAISES[c.grupo] && c.grupo !== GUARDADO); // a Copa do Brasil é só dos clubes do Brasil em atividade
         const ordem = doBrasil.slice().sort((a, b) => { const x = chave(a), y = chave(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
-        const naPreliminar = Math.min(doBrasil.length, 2 * Math.max(0, doBrasil.length - 32));
+        // menos de 32 (182_copa_com_menos_de_32.sql): sem preliminar; os 2 × (n − 16) de pior campanha abrem na fase de 32 e os outros entram nas oitavas
+        const entra = doBrasil.length < 32 ? 3 : 2, n0 = entra === 3 ? 16 : 32;
+        // direto nas oitavas: os de melhor campanha entre os clubes de dono ativo (dono, 27/11); os demais pela ordem de sempre
+        const ativoNaCopa = c => !!c.dono && (!!c.extra || (!!c.ultimo_acesso && Date.now() - new Date(c.ultimo_acesso).getTime() <= DIAS_DE_INATIVIDADE * 86400000));
+        if (entra === 3) ordem.sort((a, b) => ativoNaCopa(b) - ativoNaCopa(a)); // sort estável: dentro de cada grupo, a ordem de força continua
+        const naPreliminar = Math.min(doBrasil.length, 2 * Math.max(0, doBrasil.length - n0));
         const diretos = ordem.slice(0, doBrasil.length - naPreliminar).map(c => c.id), sorteados = rng.embaralhar(ordem.slice(doBrasil.length - naPreliminar));
         const datas = [1, 2, 3, 4, 5, 6].map(k => ({ inicio: iso(hora(espacoDaCopa(k))), fim: iso(hora(espacoDaCopa(k)) + duracao * 60000) }));
         for (let k = 0; k + 1 < sorteados.length; k += 2) {
           let [a, b] = [sorteados[k].id, sorteados[k + 1].id];
           if (nivel[b] > nivel[a]) [a, b] = [b, a]; // joga no estádio maior; iguais, vale a ordem do sorteio
-          linhas.push({ liga_id: liga.id, grupo: "COPA", rodada: 101, fase: "copa", copa_fase: 1, chave: k / 2 + 1, casa: a, fora: b, inicio: datas[0].inicio, fim: datas[0].fim });
+          const d = datas[entra - 2];
+          linhas.push({ liga_id: liga.id, grupo: "COPA", rodada: 99 + entra, fase: "copa", copa_fase: entra - 1, chave: k / 2 + 1, casa: a, fora: b, inicio: d.inicio, fim: d.fim });
         }
-        // chave fixa (103_chave_fixa.sql): as 32 vagas da fase de 32 já saem sorteadas. -k = vencedor do jogo k da preliminar; positivo = clube direto
+        // chave fixa (103_chave_fixa.sql): as vagas da fase em que os diretos entram (32, ou 16 nas oitavas) já saem sorteadas. -k = vencedor do jogo k; positivo = clube direto
         const chave32 = rng.embaralhar([...Array.from({ length: Math.floor(sorteados.length / 2) }, (_, k) => -(k + 1)), ...diretos]);
         // Supercopa, um intervalo antes da rodada 1: campeão da Série A x campeão da copa da temporada anterior (o mesmo clube: entra o vice da A)
         let [sa, sb2] = [daA(1), daCopa === daA(1) ? daA(2) : daCopa];
@@ -610,8 +634,8 @@ async function tela(aviso = "") {
           copa += ` Recopa: ${clubes.find(c => c.id === a).nome} x ${clubes.find(c => c.id === b).nome}.`;
         }
         const fator = await fatorDaCopa(liga.id); // fundo acima da reserva: a copa desta temporada paga mais (até o dobro)
-        await atualizarLiga(liga.id, { copa: { datas, diretos, chave32, fator, ...(lib ? { lib } : {}), ...(sul ? { sul } : {}), ...(rec ? { rec } : {}), ...(playoffs ? { playoffs } : {}) } });
-        copa = `${copa} Copa do Brasil: ${Math.floor(sorteados.length / 2)} jogos na preliminar e ${diretos.length} clubes direto na fase de 32.${fator > 1 ? ` Com o fundo da liga acima da reserva, a copa paga ${String(fator).replace(".", ",")} vezes os prêmios normais.` : ""}`;
+        await atualizarLiga(liga.id, { copa: { datas, diretos, chave32, fator, ...(entra === 3 ? { entra } : {}), ...(lib ? { lib } : {}), ...(sul ? { sul } : {}), ...(rec ? { rec } : {}), ...(playoffs ? { playoffs } : {}) } });
+        copa = `${copa} Copa do Brasil: ${Math.floor(sorteados.length / 2)} jogos ${entra === 3 ? "na fase de 32" : "na preliminar"} e ${diretos.length} clubes direto ${entra === 3 ? "nas oitavas" : "na fase de 32"}.${fator > 1 ? ` Com o fundo da liga acima da reserva, a copa paga ${String(fator).replace(".", ",")} vezes os prêmios normais.` : ""}`;
       }
       else if (playoffs) await atualizarLiga(liga.id, { copa: { playoffs } }); // sem copa, só as datas do playoff da B
       // sem o 103_chave_fixa.sql a coluna chave não existe: grava sem ela e a copa segue com o sorteio de cada fase
@@ -701,7 +725,7 @@ async function tela(aviso = "") {
       const comLivres = (await livresDaLiga(liga.id)) != null; // o SQL 21 já foi executado?
       const safras = {}; (await safrasRecentes(liga.id)).forEach(x => { safras[x.clube_id] = Math.max(safras[x.clube_id] || 0, x.temporada); }); // quem ganhou talento raro há pouco concorre com metade do peso
       const taticas = Object.fromEntries((await taticasDe(lista.filter(c => c.dono).map(c => c.id))).map(t => [t.clube_id, (t.dados || {}).vagas || []])); // a base puxa para as posições que o clube usa
-      const { plano, resumo } = planejarVirada({ rng: criarRng(Date.now() % 2147483647), liga, clubes: lista, elencos, talentos, partidas, resultados, nomes, comLivres, safras, taticas, semMovimentos: $("semMovimentos").checked,
+      const { plano, resumo } = planejarVirada({ rng: criarRng(Date.now() % 2147483647), liga, clubes: lista, elencos, talentos, partidas, resultados, nomes, comLivres, safras, taticas, semMovimentos: $("semMovimentos").checked, gruposDaB: GRUPOS_DA_B_NA_T1, ficamNaB: FICAM_NA_B_NA_T1,
         juvenis: Object.values(elencos).flat().some(j => j.juvenil !== undefined) }); // jovens sem contrato só depois do 60_juvenis_e_formador.sql
       const seta = x => x.destino === "guardado" ? `<span class="mut">⏸ guardado</span>` : x.destino === "subiu" ? `<span class="ok">▲ ${nomeDoGrupo(x.para)}</span>` : x.destino === "caiu" ? `<span class="bad">▼ ${nomeDoGrupo(x.para)}</span>` : x.destino === "campeão" ? "🏆" : x.para ? `<span class="mut">→ ${nomeDoGrupo(x.para)}</span>` : "";
       const lugar = x => `<tr><td>${x.posicao}</td><td class="esq">${esc(x.nome)}${x.dono ? "" : ` <span class="tag">bot</span>`}</td><td><b>${x.pontos}</b></td><td>${dinheiro(x.premio)}</td><td>${impostoDe(x) ? dinheiro(impostoDe(x)) : "—"}</td><td class="esq">${seta(x)}</td></tr>`;

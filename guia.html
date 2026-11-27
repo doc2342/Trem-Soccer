@@ -111,7 +111,7 @@ const secoes = [
   ])}
   <h3>Lesões e cartões</h3>
   <ul>
-    <li>Lesão tira o jogador de 1 a 4 jogos e vale para todas as competições. Médico encurta; preparador de prevenção reduz a chance.</li>
+    <li>Lesão dura de 1 a 30 dias de calendário: o jogador perde os jogos do clube (de todas as competições) que começam nesse período, no mínimo 1. Médico encurta; preparador de prevenção reduz a chance.</li>
     <li>Na liga, o vermelho suspende por 1 jogo, e o ${AMARELOS_PARA_SUSPENSAO}º amarelo acumulado também.</li>
     <li>Na Copa do Brasil a conta é separada: o ${COPA.amarelosParaSuspensao}º amarelo suspende, e os amarelos zeram depois das quartas. Suspensão de uma competição não vale na outra.</li>
     <li>Cartões e suspensões zeram na virada; lesão continua.</li>
@@ -218,7 +218,7 @@ const secoes = [
     <li>Folha: não passa do teto da divisão, e um jogador não ganha mais de ${pct(MAXIMO_INDIVIDUAL)} do teto.</li>
     <li>No máximo 5 estrangeiros por clube, contando os emprestados.</li>
     <li>Quem chegou nesta janela só pode ser revendido por negociação na próxima. Depois de 5 jogos de liga pelo clube, o jogador não vai, na janela do meio, para clube da mesma divisão. Quem jogou a copa por um clube não a joga por outro na mesma temporada.</li>
-    <li>Você protege até 7 jogadores da multa (8 na temporada seguinte a uma confiança de ${C.protegidoExtra}+ na diretoria). Incluir é a qualquer hora; tirar da lista, só com a janela fechada.</li>
+    <li>Você protege até 7 jogadores da multa (8 na temporada seguinte a uma confiança de ${C.protegidoExtra}+ na diretoria). Pôr e tirar da lista vale a qualquer hora. Na lista do elenco, o P cheio marca quem está na lista; o P vazado, quem está na primeira temporada no clube (a multa dele só vale a partir da próxima).</li>
   </ul>`],
 ["financas", "Finanças", `
   <p>O dinheiro entra e sai a cada rodada de liga, no apito final; o teto de folha depende da divisão. Tudo está em Clube › Finanças, em milhares (mil) e milhões (mi) por temporada, com previsão por rodada.</p>
@@ -277,11 +277,13 @@ const secoes = [
     <li>As três valem o mesmo na média: a meta é calibrada pela força do clube. As luvas caem em parcelas; o bônus, se a meta for cumprida, é pago na virada.</li>
   </ul>
   <h3>Torcida</h3>
-  <p>Humor e torcida sobem com vitórias e caem com derrotas. O tamanho que a torcida pode atingir depende do prestígio do clube, que cresce a cada temporada na Série A e a cada título, e cai devagar nas divisões de baixo.</p>`],
+  <p>Humor e torcida sobem com vitórias e caem com derrotas. O tamanho que a torcida pode atingir depende do prestígio do clube, que vem da campanha das últimas temporadas: cada virada guarda 80% do prestígio que havia e soma a temporada que acabou (na Série A, do campeão, +0,10, ao último, −0,03; na B, +0,03 para quem sobe; título de copa, +0,08).</p>
+  <h3>Ingresso</h3>
+  <p>O preço do jogo em casa segue a procura: estádio que lotaria com sobra cobra mais (até 160% do preço da divisão), estádio com lugar vazio cobra menos (até 70%). Em Clube, Estádio, você pode pôr o preço de 20% abaixo a 20% acima do automático: acima, vem menos gente na mesma proporção; abaixo, vem mais, até lotar.</p>`],
 ["temporada", "A temporada e as competições", `
   <h3>Liga</h3>
   <ul>
-    <li>Série A com 12 clubes, turno e returno, 22 rodadas, pontos corridos. Série B em três grupos de 8 (B1, B2 e B3), 14 rodadas e playoff.</li>
+    <li>Série A com 12 clubes, turno e returno, 22 rodadas, pontos corridos. Série B em grupos de 8 (dois na T1: B1 e B2), 14 rodadas e playoff.</li>
     <li>Argentina, Uruguai, Colômbia e Chile têm campeonatos próprios de 10 clubes, nas mesmas datas.</li>
     <li>A tabela mostra também os pontos esperados (PE), calculados pelas chances criadas: servem para saber se o time jogou melhor ou pior do que o placar.</li>
     <li>Clube sem dirigente joga com um bot, que tem estilo próprio conforme o perfil do elenco.</li>
