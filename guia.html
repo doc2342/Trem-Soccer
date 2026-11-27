@@ -102,13 +102,22 @@ const secoes = [
   <p>A nota resume os atributos que pesam na posição; forma, moral, experiência e energia mexem no que ele rende em cada jogo.</p>
   <p>Da temporada 1 em diante, todo jogador tem mais três atributos. Passe longo: virar o jogo, lançar e repor do gol. Movimentação: atacar o espaço e chegar antes na bola, mesmo sem ser o mais rápido. Decisões: escolher o melhor passo, sem perder a cabeça sob pressão, e saber a hora do bote na defesa.</p>
   ${tabela(["O quê", "Escala", "Como muda", "Efeito no jogo"], [
-    ["Atributos", "22, de 1 a 50", "Treino (sobe) e idade a partir dos 31 (físico cai)", "Decidem cada duelo e cada finalização"],
+    ["Atributos", "22, de 1 a 50", "Treino (sobe até o teto; no teto, troca: o foco sobe e outro da posição desce) e idade a partir dos 31 (físico cai)", "Decidem cada duelo e cada finalização"],
     ["Talento", "Oculto", "Não muda", "Define o teto de evolução; o olheiro mostra uma faixa"],
     ["Forma", "0 a 100, começa em 50", "Sobe jogando bem em relação à posição; cai parado ou lesionado; puxa de volta para 50", "Até 6% a mais ou a menos"],
     ["Moral", "0 a 100, começa em 50", "Sobe com vitória e minutos; cai com derrota e banco", "Até 3% a mais ou a menos"],
     ["Experiência", "0 a 100", "+1 por jogo com 45 minutos ou mais, +0,5 se só entrou", "Atuações mais regulares; pesa mais em jogo grande"],
     ["Pé", "Direito, esquerdo ou ambidestro", "Não muda", "Conta nas posições de lado"],
   ])}
+  <h3>Forma e moral, jogo a jogo</h3>
+  <p>Depois de cada jogo oficial do clube, todo o elenco muda de forma e de moral, quem jogou e quem não jogou. A conta, na ordem:</p>
+  <ul>
+    <li><b>Forma, pelo que ele fez:</b> jogou 45 minutos ou mais: +1, mais 4 por ponto de nota acima da nota típica da posição (ou menos 4 por ponto abaixo). A nota típica é 6,0 para zagueiro e goleiro, 6,5 para meia e 7,1 para centroavante. Zagueiro com nota 7,0: +5; com 5,5: −1. Entrou com menos de 45 minutos: +1. Não entrou: −1. Lesionado: −4.</li>
+    <li><b>Forma, pelo preparador de forma:</b> ele atende, a cada jogo, os de pior forma entre os que não estão lesionados nem suspensos. Quantos atende vem da fisioterapia (2, mais 2 por nível); quanto dá a cada um vem da skill dele (de 2 a 8 pontos; skill 43 dá 7).</li>
+    <li><b>Forma, de volta ao meio:</b> por fim ela anda 20% do caminho até 50. Com forma 80, perde 6 pontos só por isso; com 30, ganha 4. Por isso quem joga bem toda semana para entre 65 e 75, e não em 100.</li>
+    <li><b>Moral:</b> vitória +3 e derrota −3 para todo o elenco (empate, nada); jogou 45 minutos ou mais, +2; entrou, +1; ficou no banco, −2 (lesionado ou suspenso não perde). Depois, também anda 20% do caminho até 50. O psicólogo corta de 20% a 60% de toda queda de moral.</li>
+    <li><b>No jogo:</b> forma 100 rende 6% a mais e forma 0, 6% a menos; moral, 3% para cada lado. 50 é neutro.</li>
+  </ul>
   <h3>Lesões e cartões</h3>
   <ul>
     <li>Lesão dura de 1 a 30 dias de calendário: o jogador perde os jogos do clube (de todas as competições) que começam nesse período, no mínimo 1. Médico encurta; preparador de prevenção reduz a chance.</li>
@@ -160,7 +169,7 @@ const secoes = [
   ${tabela(["Funcionário", "O que faz", "Estrutura que amplia"], [
     ["Médico", "Corta a duração da lesão (skill 50 = metade), mínimo 1 jogo", "Departamento médico: atende 1 lesionado, mais 1 por nível"],
     ["Preparador de prevenção", "Reduz a chance de lesão do time em 10% a 40%", ""],
-    ["Preparador de forma", "Dá de 2 a 8 pontos de forma por rodada aos de pior forma", "Fisioterapia: 2 jogadores por rodada, mais 2 por nível"],
+    ["Preparador de forma", "Dá de 2 a 8 pontos de forma por jogo (pela skill) a cada um dos de pior forma que ele atende", "Fisioterapia: quantos ele atende, 2 por jogo, mais 2 por nível"],
     ["Psicólogo", "Corta de 20% a 60% das quedas de moral", ""],
     ["Olheiro", "Mostra a faixa do teto de cada jogador do seu elenco; quanto maior a skill, mais estreita", ""],
     ["Analista", "Melhora o comentário depois do jogo e a prévia do próximo adversário", ""],
@@ -179,7 +188,7 @@ const secoes = [
   <h3>Liga de base, Copinha e Libertadores Juvenil</h3>
   <ul>
     <li>Os juvenis (e os profissionais com até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos; contratados, no máximo ${CONFIG_LIGA_DE_BASE.contratados} por jogo) disputam a liga de base contra os clubes do seu grupo. A escalação e a tática da base são suas, em Base › Escalação; sem elas o jogo monta o time. Se faltar gente, garotos da escolinha completam. No reinício, cada clube começa com 11 juvenis da escolinha, de 16 anos e teto baixo: eles jogam só a base, não assinam contrato nem são vendidos, e saem da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos (dá para dispensá-los antes). Se o clube estiver com os ${LIMITE_DE_JUVENIS} juvenis, cada jovem que chega da base toma a vaga do mais fraco da escolinha. Também chegam 2 juvenis comuns, de talento acima da média.</li>
-    <li>Não há lesão nem cartão; quem joga ganha um bônus de treino e o campeão do grupo recebe ${dinheiro(CONFIG_LIGA_DE_BASE.premio)} do fundo da liga.</li>
+    <li>Não há lesão nem cartão; quem joga ganha um bônus de treino e o campeão do grupo recebe ${dinheiro(CONFIG_LIGA_DE_BASE.premio)} do fundo da liga, e o artilheiro, o garçom e o melhor jogador (nota média, com pelo menos metade das rodadas) de cada grupo, ${dinheiro(50)} cada ao clube deles.</li>
     <li>A Copinha corre nas datas da Copa do Brasil, e a Libertadores Juvenil nas datas da Libertadores.</li>
   </ul>
   <h3>Olheiro</h3>

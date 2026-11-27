@@ -64,7 +64,7 @@ const TIPOS = { livre: "assinou livre", multa: "multa rescisória", negociada: "
 const um = v => v.toFixed(1).replace(".", ",");
 const NOVO = document.documentElement.dataset.visual === "novo";
 // o mesmo nome de prêmio do jogo.html (nomeDoPremio)
-const NOMES_DE_PREMIO = { artilheiro: "Artilheiro", garcom: "Garçom", melhor: "Melhor jogador", goleiro: "Melhor goleiro", revelacao: "Revelação", craque: "Craque", tecnico: "Técnico do ano" };
+const NOMES_DE_PREMIO = { artilheiro: "Artilheiro", garcom: "Garçom", melhor: "Melhor jogador", goleiro: "Melhor goleiro", revelacao: "Revelação", craque: "Craque", tecnico: "Técnico do ano", base_artilheiro: "Artilheiro da base", base_garcom: "Garçom da base", base_melhor: "Melhor da base" };
 const nomeDoPremio = p => { const serie = p.comp === "COPA" ? "da copa" : PAISES[p.comp] ? "do " + nomeDoGrupo(p.comp) : "da " + nomeDoGrupo(p.comp).replace("Brasileiro ", "");
   return String(p.premio).startsWith("sel") ? `Seleção ${serie}` : p.premio === "melhor" && p.comp === "A" ? "Bola de Ouro" : `${NOMES_DE_PREMIO[p.premio] || p.premio} ${serie}`; };
 // os dois pés vistos de baixo; o dominante cheio, o outro mais apagado quanto pior o pé fraco (ambidestro: os dois cheios)
