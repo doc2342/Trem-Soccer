@@ -513,7 +513,10 @@ async function tela(aviso = "") {
       // Libertadores e Sul-Americana depois das 6, 11, 16 e 20. Cada data ocupa um "espaço" do calendário; os espaços ficam a um intervalo um do outro.
       // Grupo com menos rodadas se espalha pelas datas: os países (18) pelas 22, a Série B (14) pelas 17 primeiras; as 5 últimas são do
       // playoff da B (preliminar, semifinal ida e volta, final ida e volta), reservadas em ligas.copa.playoffs.
-      const COPA_DEPOIS = [2, 5, 9, 13, 17, 21], CONTINENTAL_DEPOIS = [6, 11, 16, 20], RECOPA_DEPOIS = 3, ETAPAS_DO_PLAYOFF = 5;
+      const COPA_DEPOIS = [2, 5, 9, 13, 17, 21], CONTINENTAL_DEPOIS = [6, 11, 16, 20], RECOPA_DEPOIS = 3;
+      // mata-mata da B: 5 etapas com um playoff por grupo (pré, semi ida e volta, final ida e volta); com 2 grupos (T1, dono 28/11), o 1º de cada
+      // sobe direto e os de 2º a 6º das duas chaves jogam juntos: pré, quartas, semi ida e volta e final ida e volta = 6 etapas
+      const ETAPAS_DO_PLAYOFF = gruposDe(clubes).filter(g => !PAISES[g] && divisaoDoGrupo(g) > 1).length === 2 ? 6 : 5;
       const comCopa = $("comCopa") ? $("comCopa").checked : false;
       const [campanhas, dados] = comCopa ? await Promise.all([campanhasDaTemporada(liga.id, liga.temporada - 1), divisoesDosClubes(liga.id)]) : [[], []];
       const nivel = Object.fromEntries(dados.map(x => [x.id, x.estadio_nivel || 1]));
