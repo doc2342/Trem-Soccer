@@ -3,7 +3,7 @@
 import { criarRng } from "./rng.js";
 import { notaNaPosicao, notaBruta, LISTA_POSICOES, PAISES, PE_FRACO_DESDE } from "./modelo.js";
 import { prepararTime, simularPartida, CONFIG } from "./motor.js";
-import { taticaBot } from "./bot.js";
+import { taticaBot, papelAutomatico } from "./bot.js";
 import { notaDoMomento, TAMANHO_DO_BANCO } from "./escalacao.js";
 import { montarRelatorio } from "./relatorio.js";
 import { papelValido, PAPEIS_DESDE, PAPEL_PADRAO } from "./papeis.js";
@@ -91,7 +91,8 @@ export function taticaDoDirigente(dados, elenco) {
       }).filter(Boolean),
     };
     const papeis = Array.isArray(dados.papeis) ? dados.papeis : []; // papel de cada vaga (src/papeis.js); o que não vale na posição cai
-    return { escalacao: dados.vagas.map((pos, i) => ({ j: porId[jog[i]], pos, papel: papelValido(pos, papeis[i]) ? papeis[i] : null })), banco: banco.map(id => porId[id]), instrucoes };
+    // papel vazio = automático (dono, 27/11): o melhor do jogador na posição; o padrão escolhido vem gravado com o nome
+    return { escalacao: dados.vagas.map((pos, i) => ({ j: porId[jog[i]], pos, papel: papelValido(pos, papeis[i]) ? papeis[i] : papelAutomatico(porId[jog[i]], pos) })), banco: banco.map(id => porId[id]), instrucoes };
   } catch (e) { return null; }
 }
 

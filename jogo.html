@@ -349,7 +349,8 @@ const cabDaBoleta = (doc, j, escudo, linha, fechar) => `<button type="button" cl
   <div class="t-boleta-topo">${escudo || ""}<div class="t-documento-titulo">${esc(j.nome)}</div></div>
   <div class="t-boleta-quem">${linha}</div>`;
 import { prepararTime, simularPartida } from "./src/motor.js";
-import { taticaBot, ESTILO_DO_PERFIL } from "./src/bot.js";
+import { taticaBot, ESTILO_DO_PERFIL, melhorPapel } from "./src/bot.js";
+import { PAPEIS as PAPEIS_DE_JOGO, PAPEIS_DESDE } from "./src/papeis.js";
 import { montarRelatorio } from "./src/relatorio.js";
 import { htmlRelatorio } from "./src/ui-relatorio.js";
 import { ligarGraficos } from "./src/ui-graficos.js";
@@ -2267,7 +2268,7 @@ async function telaClube(liga, clube) {
       <header class="t-qa-topo"><div class="t-qa-quem"><div class="t-qa-pos">${rotulo(`${sg(j.pos)} · ${POSICOES[j.pos].nome}`)}${outras.map(([p, f]) => `<span class="t-qa-outra${f !== "N" && f !== "C" ? " t-qa-impro" : ""}" title="Também joga de ${esc(POSICOES[p].nome)} (${f === "N" ? "natural" : f === "C" ? "competente" : "improvisado"})">${pp(p)}</span>`).join("")}</div>
         <h2 class="t-qa-nome">${esc(j.nome)}</h2>${(c => c && c !== j.nome ? `<div class="mut">${esc(c)}</div>` : "")(j.nomeCompleto || j.nome_completo)}
         <div class="t-qa-sub">${j.idade} anos${j.pe ? ` · ${textoDoPe(j.pe, j.peFraco)}${peNaPosicao(j.pe, j.pos) === "trocado" ? " (trocado para o lado dele)" : ""}` : ""}${j.pais ? " · " + bandeira(j.pais) : ""}</div>
-        <div class="t-qa-nota"><b>${f1(notaNaPosicao(j, j.pos))}</b><span>nota na posição${t ? `<br>teto <b>${faixaDoTeto(t)}</b>, pelo olheiro${t.jogos ? ` (viu ${t.jogos} ${t.jogos === 1 ? "jogo" : "jogos"} dele pelo clube)` : ""}` : ""}${limite ? `<br><b class="t-qa-nolimite">no limite</b>: parou de evoluir` : ""}</span></div></div>
+        <div class="t-qa-nota"><b>${f1(notaNaPosicao(j, j.pos))}</b><span>nota na posição${(m => m && liga.temporada >= PAPEIS_DESDE ? `<br>melhor função <b>${PAPEIS_DE_JOGO[m.papel].nome}</b> ${f1(m.nota)}` : "")(melhorPapel(j, j.pos))}${t ? `<br>teto <b>${faixaDoTeto(t)}</b>, pelo olheiro${t.jogos ? ` (viu ${t.jogos} ${t.jogos === 1 ? "jogo" : "jogos"} dele pelo clube)` : ""}` : ""}${limite ? `<br><b class="t-qa-nolimite">no limite</b>: parou de evoluir` : ""}</span></div></div>
         ${uni ? `<div class="t-qa-camisa">${svgCamisa(uni, 110, false, { nome: j.nome, numero: j.numero || "" })}</div>` : ""}
         <div class="t-qa-radar">${poligonoDeAtributos(j)}</div>
         <button class="t-qa-fecha" data-fecha-quadro aria-label="Fechar">✕</button></header>
@@ -2296,11 +2297,13 @@ async function telaClube(liga, clube) {
   const outros = clubes.filter(c => c.id !== clube.id);
   // estruturas e estádio: nível atual, custo e prazo do próximo, e as obras em andamento (uma de estrutura e uma do estádio)
   const ESTRUTURAS = [["ct", "Centro de treinamento", "ct_nivel", "acelera o treino"], ["medico", "Departamento médico", "medico_nivel", "o médico cuida de mais lesionados ao mesmo tempo"],
-    ["fisio", "Fisioterapia", "fisio_nivel", "o preparador de forma atende mais jogadores"], ["base", "Base", "base_nivel", "revela mais jovens, e mais prontos"], ["estadio", "Estádio", "estadio_nivel", "mais lugares e mais bilheteria"]];
+    ["fisio", "Fisioterapia", "fisio_nivel", "o preparador de forma atende mais jogadores"], ["base", "Base", "base_nivel", "revela mais jovens, e mais prontos"], ["loja", "Loja", "loja_nivel", "vende camisas e produtos a cada rodada de liga"], ["estadio", "Estádio", "estadio_nivel", "mais lugares e mais bilheteria"]];
   const CUSTO = { estadio: [null, null, 1500, 3000, 5000, 8000, 12000, 20000, 30000], outras: [null, 250, 500, 1000, 2000, 4000] }, PRAZO = [null, 2, 5, 10, 17, 26, 36, 51, 72], ACUMULADO = [0, 250, 750, 1750, 3750, 7750];
   const GASTO_NO_ESTADIO = [0, 0, 1500, 4500, 9500, 17500, 29500, 49500, 79500]; // para a manutenção do estádio
+  // loja (188_loja.sql): por rodada de liga, torcida × humor × prestígio × gasto por torcedor do nível; manutenção 5% do que custou
+  const GASTO_NA_LOJA = [0, 1.0, 1.8, 2.6, 3.6, 4.8], receitaDaLoja = n => Math.round((clube.torcida || 0) * (0.85 + 0.3 * (clube.humor ?? 8) / 16) * (+clube.torcida_fator || 1) * GASTO_NA_LOJA[n || 0] / 1000);
   // manutenção por temporada, a mesma conta do manutencao_por_temporada (68_economia.sql)
-  const manutencaoDoClube = () => Math.round(MANUTENCAO.estruturas * ["ct_nivel", "medico_nivel", "fisio_nivel", "base_nivel"].reduce((t, x) => t + ACUMULADO[clube[x] || 0], 0)) + Math.round(MANUTENCAO.estadio * GASTO_NO_ESTADIO[clube.estadio_nivel || 1]) + manutencaoExtraDoEstadio(clube.estadio_nivel);
+  const manutencaoDoClube = () => Math.round(MANUTENCAO.estruturas * ["ct_nivel", "medico_nivel", "fisio_nivel", "base_nivel"].reduce((t, x) => t + ACUMULADO[clube[x] || 0], 0)) + Math.round(MANUTENCAO.estadio * GASTO_NO_ESTADIO[clube.estadio_nivel || 1]) + manutencaoExtraDoEstadio(clube.estadio_nivel) + Math.round(0.05 * ACUMULADO[clube.loja_nivel || 0]);
   // resultado de um lance meu em leilão de livre: frente / coberto (em andamento), venceu, perdeu (para e.clube) ou livre (ninguém levou)
   const estadoDoLance = h => {
     const ofertas = (lancesLivres || []).filter(o => o.jogador_id === h.jogador_id);
@@ -2379,6 +2382,7 @@ async function telaClube(liga, clube) {
       : k === "medico" ? `médico cuida de ${atendidosPeloMedico(n)} ao mesmo tempo`
       : k === "fisio" ? `preparador de forma atende ${atendidosNaForma(n)} por rodada`
       : k === "base" ? `${fx(faixaDeJovens(n, "promocao"))} jovens na virada, ${fx(faixaDeJovens(n, "peneira"))} na peneira`
+      : k === "loja" ? (n ? `vende ${dinheiro(receitaDaLoja(n))} por rodada de liga` : "sem loja")
       : `${mil(lugaresDoEstadio(n))} lugares`;
     const manut = manutencaoDoClube(), nomeObra = obra && ((ESTRUTURAS.find(x => x[0] === obra.estrutura) || [])[1] || obra.estrutura);
     const reforma = obra && obra.estrutura === "estadio_modelo";
@@ -2387,7 +2391,7 @@ async function telaClube(liga, clube) {
     return `<div class="kpis">${kpi("Caixa", `<span class="${caixa < 0 ? "bad" : ""}">${dinheiro(caixa)}</span>`, "o valor da obra sai na hora")}
       ${kpi("Manutenção", dinheiro(manut), "por temporada")}
       ${kpi("Obra", obra ? `${obra.rodadas_restantes}<small> dias</small>` : "nenhuma", obra ? (reforma ? "reforma do estádio" : `${esc(nomeObra)} para o nível ${obra.nivel_alvo}`) : "uma de estrutura e uma do estádio")}
-      ${kpi("Níveis", `${total}<small> de ${maxTotal}</small>`, "somando as cinco")}</div>
+      ${kpi("Níveis", `${total}<small> de ${maxTotal}</small>`, "somando as seis")}</div>
     <div class="card"><h2>Estruturas <span class="tag">uma de estrutura e uma do estádio</span></h2>
       <div class="estrs">${ESTRUTURAS.map(([k, nome, campo]) => { const n = clube[campo] || 0, maximo = k === "estadio" ? NIVEL_MAXIMO_DO_ESTADIO : 5, prox = n + 1, custo = prox > maximo ? null : (k === "estadio" ? CUSTO.estadio : CUSTO.outras)[prox], ob = obraDe(k), emObra = ob && ob.estrutura === k;
         return `<div class="estr ${emObra ? "em-obra" : ""}">
@@ -2409,11 +2413,12 @@ async function telaClube(liga, clube) {
       : k === "medico" ? [String(atendidosPeloMedico(n)), "lesionados tratados juntos"]
       : k === "fisio" ? [String(atendidosNaForma(n)), "atendidos na forma por rodada"]
       : k === "base" ? [fx(faixaDeJovens(n, "promocao")), `jovens na virada · ${fx(faixaDeJovens(n, "peneira"))} na peneira`]
+      : k === "loja" ? [n ? dinheiro(receitaDaLoja(n)) : "—", n ? "por rodada de liga, em casa ou fora" : "sem loja: construa para vender camisas"]
       : [mil(lugaresDoEstadio(n)), "lugares"];
     const feito = obra ? Math.round(100 * (1 - obra.rodadas_restantes / Math.max(1, obra.rodadas_total))) : 0;
     const lado = `<div class="t-elenco-numeros">${numero({ rotulo: "Caixa", valor: dinheiro(caixa), legenda: "a obra sai daqui na hora", tom: caixa < 0 ? "bad" : "" })}
       ${numero({ rotulo: "Manutenção", valor: dinheiro(manut), legenda: "por temporada, todas juntas" })}
-      ${numero({ rotulo: "Níveis", valor: String(total), sufixo: `de ${maxTotal}`, legenda: "somando as cinco" })}</div>`;
+      ${numero({ rotulo: "Níveis", valor: String(total), sufixo: `de ${maxTotal}`, legenda: "somando as seis" })}</div>`;
     const topo = obra
       ? faixaFoco({ rotulo: "Estruturas · obra em andamento", titulo: reforma ? "Reforma do estádio" : nomeObra, apagado: reforma ? "troca de modelo" : `para o nível ${obra.nivel_alvo}`,
           destaque: `Faltam ${obra.rodadas_restantes} de ${obra.rodadas_total} dias.`, frase: reforma || !ESTRUTURAS.some(x => x[0] === obra.estrutura) ? "Uma obra de estrutura por vez: as outras esperam esta terminar." : `Quando terminar: ${efeito(obra.estrutura, obra.nivel_alvo).join(" ")}. Uma obra de estrutura por vez: as outras esperam; o estádio tem canteiro próprio.`, lado,
@@ -2645,7 +2650,7 @@ async function telaClube(liga, clube) {
     medico: `<div style="margin-top:10px"><b>Profissionais</b> <span class="mut">um por função</span><div class="profs">${profissional("medico")}${profissional("prevencao")}</div></div>${candidatos("medico,prevencao", "médico e preparador de prevenção")}`,
     fisio: `<div style="margin-top:10px"><b>Profissionais</b> <span class="mut">um por função</span><div class="profs">${profissional("forma")}${profissional("psicologo")}</div></div>${candidatos("forma,psicologo", "preparador de forma e psicólogo")}`,
     base: relatorios == null ? "" : blocoOlheiro() + candidatos("olheiro", "olheiro"),
-    estadio: "",
+    loja: "", estadio: "",
   }[k];
   // uma estrutura: nível, o que faz agora e no próximo nível, obra e quem da comissão trabalha nela
   const estrutura = k => {
@@ -2658,6 +2663,7 @@ async function telaClube(liga, clube) {
       ct: [`Treino rendendo <b>${pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * n)}</b> do normal`, prox <= 5 ? `${pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * prox)}` : null, `Treinadores: <b>${comissao ? comissao.length : 0}</b> (em Treinamento).`],
       medico: [`O médico cuida de <b>${atendidosPeloMedico(n)}</b> ${atendidosPeloMedico(n) === 1 ? "lesionado" : "lesionados"} ao mesmo tempo`, prox <= 5 ? `${atendidosPeloMedico(prox)} ao mesmo tempo` : null, ""],
       fisio: [`O preparador de forma atende <b>${atendidosNaForma(n)}</b> jogadores por rodada`, prox <= 5 ? `${atendidosNaForma(prox)} jogadores` : null, ""],
+      loja: [n ? `A loja vende cerca de <b>${dinheiro(receitaDaLoja(n))}</b> por rodada de liga, em casa ou fora` : "O clube ainda não tem loja", prox <= 5 ? `${dinheiro(receitaDaLoja(prox))} por rodada` : null, `Vende pela torcida, pelo humor dela e pelo prestígio do clube. Manutenção: 5% do que a loja custou, por temporada.`],
       base: [`Jovens que sobem da base na virada: <b>${fx(faixaDeJovens(n, "promocao"))}</b>; na peneira: <b>${fx(faixaDeJovens(n, "peneira"))}</b>`, prox <= 5 ? `${fx(faixaDeJovens(prox, "promocao"))} na virada e ${fx(faixaDeJovens(prox, "peneira"))} na peneira` : null, ""],
       estadio: [`<b>${lugaresDoEstadio(n).toLocaleString("pt-BR")}</b> lugares`, prox <= maximo ? `${lugaresDoEstadio(prox).toLocaleString("pt-BR")} lugares` : null, `Torcida de ${(clube.torcida || 0).toLocaleString("pt-BR")}; com o prestígio de hoje (${String(clube.torcida_fator == null ? 1 : +clube.torcida_fator).replace(".", ",")}) ela pode chegar a ${Math.round((liga.torcida_base || 0) * 1.4 * (clube.torcida_fator == null ? 1 : +clube.torcida_fator)).toLocaleString("pt-BR")}. O prestígio vem da campanha das últimas temporadas (cada virada guarda 80% do que havia e soma a posição e os títulos da que acabou: na Série A, do campeão, +0,10, ao último, −0,03); no máximo (${String(PRESTIGIO_MAXIMO).replace(".", ",")}) um clube da Série A enche 60 mil. O público de cada jogo depende também do adversário e da competição: final de copa lota, preliminar não. Copa e playoff têm ingresso mais caro. O Sócio-Torcedor e a bilheteria estão em Clube, Finanças.`],
     }[k];
@@ -2674,7 +2680,7 @@ async function telaClube(liga, clube) {
   const nomeDoHumor = h => h < 3 ? "Revoltada" : h < 6 ? "Nervosa" : h < 10 ? "Calma" : h < 13 ? "Animada" : "Eufórica";
   // finanças: visão geral, folha e teto, resumo por categoria, evolução do caixa, previsão por rodada e extrato
   const rotRodada = r => r === 100 ? "Supercopa" : r === 406 ? "Recopa" : r > 300 ? "Sul-Americana, " + (FASES_DA_COPA[r - 300] || "").toLowerCase() : r > 200 ? "Libertadores, " + (FASES_DA_COPA[r - 200] || "").toLowerCase() : r > 100 ? "copa, " + (FASES_DA_COPA[r - 100] || "").toLowerCase() : r + "ª";
-  const CATEGORIAS = [["Ingressos e Sócio-Torcedor", ["bilheteria", "carne"]], ["Comida e bebida", ["comida"]], ["Patrocínio", ["patrocinio"]], ["Direitos de TV", ["tv", "paraquedas"]], ["Prêmios e fundo da liga", ["premio", "fundo", "antecipacao"]], ["Copas", ["copa"]],
+  const CATEGORIAS = [["Ingressos e Sócio-Torcedor", ["bilheteria", "carne"]], ["Comida e bebida", ["comida"]], ["Loja", ["loja"]], ["Patrocínio", ["patrocinio"]], ["Direitos de TV", ["tv", "paraquedas"]], ["Prêmios e fundo da liga", ["premio", "fundo", "antecipacao"]], ["Copas", ["copa"]],
     ["Transferências", ["compra", "venda", "taxa", "banco", "anulacao", "formador"]], ["Salários e luvas", ["salarios", "luvas"]], ["Comissão técnica e olheiros", ["treinadores", "olheiro", "busca"]], ["Manutenção das estruturas", ["manutencao"]], ["Operação dos jogos", ["operacao"]], ["Obras", ["obra"]], ["Imposto", ["imposto"]]];
   const financas = () => {
     const n = rodadasDoGrupo, tv = Math.round((liga.receita_tv || 0) / n), pat = Math.round((liga.receita_patrocinio || 0) / n), sal = Math.round(folhaPaga / n);
@@ -3900,7 +3906,7 @@ ${historicoDaBase()}`}
         return `<div class="t-jog t-mjog clk${s || b ? " t-mjog-trava" : ""}" data-mjog="${j.id}"${b ? ` title="Por enquanto você não pode: ${esc(b[1])}"` : ""}>${pp(j.pos)}
           <div class="t-jog-nome">${estrela(j)}${esc(j.nome)}${j.aposenta_em != null ? marcaDe("se aposenta", "Anunciou a aposentadoria: não pode ser negociado", "t-atencao") : ""}${j.a_venda ? marcaDe("à venda", `Na lista de transferência por ${dinheiro(j.preco_pedido)}`) : ""}</div>
           <div class="t-mjog-clube" title="${esc(nomeDoGrupo(c.grupo))}${c.dono ? "" : " · sem dono"}">${lkE(j.clube_id)}</div>
-          <div class="t-jog-id">${j.idade}</div><div class="t-jog-nota">${f1(j.nota)}</div>
+          <div class="t-jog-id">${j.idade}</div>${(m => `<div class="t-jog-nota"${m ? ` title="Melhor função: ${esc(PAPEIS_DE_JOGO[m.papel].nome)} (${f1(m.nota)})"` : ""}>${f1(j.nota)}${m && m.nota >= j.nota + 1 ? `<small style="display:block;font-size:10.5px;font-weight:600">${esc(PAPEIS_DE_JOGO[m.papel].nome)} ${f1(m.nota)}</small>` : ""}</div>`)(liga.temporada >= PAPEIS_DESDE && j.at ? melhorPapel(j, j.pos) : null)}
           <div class="t-mjog-multa">${s ? `<small>${s}</small>` : `${dinheiro(multaDe(j))}${b ? `<small>${b[0]}</small>` : ""}`}</div>${botaoInfo(j)}</div>`; };
       if (visualNovo) $("mLista").innerHTML = l.length ? `<div class="t-jog t-jog-cab t-mjog"><span></span><span>Jogador</span><span>Clube</span><span>Id.</span><span>Nota</span><span>Multa</span><span></span></div>${l.slice(0, 60).map(linhaM).join("")}${l.length > 60 ? `<div class="t-mjog-mais">Os 60 de maior nota entre ${l.length}.</div>` : ""}` : `<div class="t-mjog-mais">Ninguém com esses filtros.</div>`;
       else $("mLista").innerHTML = l.length ? `<table class="mini" style="width:100%"><tr><th>Pos</th><th></th><th class="esq">Jogador</th><th>Id.</th><th>Nota</th><th class="esq">Clube</th><th class="c-sal">Salário</th><th>Multa</th><th class="c-sal" title="Última temporada coberta pelo contrato">Contr.</th></tr>

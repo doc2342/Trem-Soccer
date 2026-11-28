@@ -3414,6 +3414,23 @@ const __bot = (() => {
     return esc.map(({ ganho, ...x }) => x);
   }
   const POSICOES_LATERAL = ["DR", "DL"];
+  // Função automática (dono, 27/11): o jogador do dirigente sem papel escolhido joga no que ele faz melhor naquela posição. Parte do papel em
+  // que jogou a última partida (papelJogado; sem ele, o padrão) e só troca se outro render GANHO_DO_PAPEL a mais: trocar de papel custa
+  // entrosamento (164), e uma diferença de décimos não deve virar troca. Devolve null quando fica no padrão.
+  // ponytail: não aplica a trava de dois Apoiadores do bot; se aparecer muito, levar papeisDoBot para cá
+  function papelAutomatico(j, pos) {
+    const lista = papeisDaPosicao(pos);
+    if (!j || !lista.length) return null;
+    const base = lista.includes(j.papelJogado) ? j.papelJogado : PAPEL_PADRAO[pos], nBase = notaNoPapel(j, pos, base);
+    const melhor = lista.reduce((m, p) => { const n = notaNoPapel(j, pos, p); return n > m.n ? { p, n } : m; }, { p: base, n: nBase });
+    const papel = melhor.n >= nBase + GANHO_DO_PAPEL ? melhor.p : base;
+    return papel === PAPEL_PADRAO[pos] ? null : papel;
+  }
+  // melhor papel do jogador numa posição (para mostrar ao lado da nota): { papel, nota } ou null se a posição não tem papéis
+  function melhorPapel(j, pos) {
+    const lista = papeisDaPosicao(pos);
+    return lista.length ? lista.reduce((m, p) => { const n = notaNoPapel(j, pos, p); return !m || n > m.nota ? { papel: p, nota: n } : m; }, null) : null;
+  }
 
   const mediaNotas = escalacao => escalacao.reduce((s, x) => s + notaDoMomento(x.j, x.pos), 0) / escalacao.length;
   const melhores = (lista, nota, n) => lista.slice().sort((a, b) => nota(b) - nota(a)).slice(0, n).map(x => x.j.id);
@@ -3489,7 +3506,7 @@ const __bot = (() => {
     };
     return { formacao, escalacao: papeisDoBot(escalacao), banco, instrucoes, forca };
   }
-  return { FORMACOES_BOT, ESTILO_DO_PERFIL, papeisDoBot, taticaBot };
+  return { FORMACOES_BOT, ESTILO_DO_PERFIL, papeisDoBot, papelAutomatico, melhorPapel, taticaBot };
 })();
 
 const __relatorio = (() => {
@@ -3680,7 +3697,7 @@ const __rodada = (() => {
   const { criarRng } = __rng;
   const { notaNaPosicao, notaBruta, LISTA_POSICOES, PAISES, PE_FRACO_DESDE } = __modelo;
   const { prepararTime, simularPartida, CONFIG } = __motor;
-  const { taticaBot } = __bot;
+  const { taticaBot, papelAutomatico } = __bot;
   const { notaDoMomento, TAMANHO_DO_BANCO } = __escalacao;
   const { montarRelatorio } = __relatorio;
   const { papelValido, PAPEIS_DESDE, PAPEL_PADRAO } = __papeis;
@@ -3767,7 +3784,8 @@ const __rodada = (() => {
         }).filter(Boolean),
       };
       const papeis = Array.isArray(dados.papeis) ? dados.papeis : []; // papel de cada vaga (src/papeis.js); o que não vale na posição cai
-      return { escalacao: dados.vagas.map((pos, i) => ({ j: porId[jog[i]], pos, papel: papelValido(pos, papeis[i]) ? papeis[i] : null })), banco: banco.map(id => porId[id]), instrucoes };
+      // papel vazio = automático (dono, 27/11): o melhor do jogador na posição; o padrão escolhido vem gravado com o nome
+      return { escalacao: dados.vagas.map((pos, i) => ({ j: porId[jog[i]], pos, papel: papelValido(pos, papeis[i]) ? papeis[i] : papelAutomatico(porId[jog[i]], pos) })), banco: banco.map(id => porId[id]), instrucoes };
     } catch (e) { return null; }
   }
 

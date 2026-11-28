@@ -8,7 +8,7 @@ import { FORMACOES, escalar, notaDoMomento, TAMANHO_DO_BANCO } from "./escalacao
 import { foraDaCopa, foraDoContinental, climaDaPartida, efeitoDoClima, jogoGrande, taticaDoAmistoso } from "./rodada.js";
 import { prepararTime, simularPartida, entrosamento, setorDaPosicao, avaliarZonas, desenhoDoTime, COBERTURA, ZONAS, CONFIG } from "./motor.js";
 import { PAPEIS as PAPEIS_DE_JOGO, PAPEL_PADRAO, papeisDaPosicao, papelValido, notaNoPapel } from "./papeis.js";
-import { taticaBot } from "./bot.js";
+import { taticaBot, papelAutomatico } from "./bot.js";
 import { papeisVisiveis } from "./amistoso.js";
 import { montarRelatorio } from "./relatorio.js";
 import { htmlRelatorio } from "./ui-relatorio.js";
@@ -499,9 +499,10 @@ const ORDEM_DOS_PAPEIS = ["fixo", "apoiador", "construtor", "invertido"];
 function htmlPapeisDaVaga(i) {
   const pos = E.vagas[i], lista = papeisDaPosicao(pos).sort((a, b) => ORDEM_DOS_PAPEIS.indexOf(a) - ORDEM_DOS_PAPEIS.indexOf(b)), j = jogDe(E.jog[i]);
   if (!verPapeis() || !lista.length) return ""; // na liga, a escolha some até a virada (os papéis salvos continuam nos dados)
-  const atual = (E.papeis || [])[i] || PAPEL_PADRAO[pos], P = PAPEIS_DE_JOGO[atual];
+  // vazio = automático (dono, 27/11): o melhor do jogador na posição (papelAutomatico, o mesmo que a função rodada usa)
+  const escolhido = papelValido(pos, (E.papeis || [])[i]) ? E.papeis[i] : null, auto = papelAutomatico(j, pos) || PAPEL_PADRAO[pos], atual = escolhido || auto, P = PAPEIS_DE_JOGO[atual];
   return `<div class="papeis-da-vaga" style="margin:6px 0 8px"><div class="t-numero-rotulo">Papel</div>
-    <div class="t-segmentos">${lista.map(p => `<button type="button" data-funcao="${p}" aria-pressed="${p === atual}" title="${esc(PAPEIS_DE_JOGO[p].faz)}">${PAPEIS_DE_JOGO[p].nome}${p === PAPEL_PADRAO[pos] ? "*" : ""}${j ? `<small style="display:block">${f1(notaNoPapel(j, pos, p))}</small>` : ""}</button>`).join("")}</div>
+    <div class="t-segmentos"><button type="button" data-funcao="" aria-pressed="${!escolhido}" title="Joga no papel em que ele rende mais nessa posição; muda sozinho se outro passar a render 2 pontos a mais">Automático${j ? `<small style="display:block">${PAPEIS_DE_JOGO[auto].nome}</small>` : ""}</button>${lista.map(p => `<button type="button" data-funcao="${p}" aria-pressed="${!!escolhido && p === atual}" title="${esc(PAPEIS_DE_JOGO[p].faz)}">${PAPEIS_DE_JOGO[p].nome}${p === PAPEL_PADRAO[pos] ? "*" : ""}${j ? `<small style="display:block">${f1(notaNoPapel(j, pos, p))}</small>` : ""}</button>`).join("")}</div>
     <div style="font-size:12px;margin-top:4px"><b>Faz:</b> ${esc(P.faz)} <b>Custa:</b> ${esc(P.custa)}</div>
     <div class="mut" style="font-size:12px">* o jeito de hoje da posição.${AMISTOSO ? "" : ` Trocar o papel de um titular custa um pouco de entrosamento por ${CONFIG.papeis.entrosarTroca} jogos.`}</div></div>`;
 }
@@ -776,7 +777,7 @@ raiz.addEventListener("click", e => {
   if (NOVO && (d("vaga") !== undefined || d("banco") !== undefined || d("papslot") !== undefined)) {
     setorVisto = null;
     if (d("papslot") !== undefined) setTimeout(() => $("escolha").scrollIntoView({ behavior: "smooth", block: "nearest" }), 0); }
-  if (d("funcao") !== undefined && sel && sel.tipo === "vaga") { const pos = E.vagas[sel.i], p = d("funcao"); E.papeis = E.papeis || E.vagas.map(() => null); E.papeis[sel.i] = p === PAPEL_PADRAO[pos] ? null : p; return render(); }
+  if (d("funcao") !== undefined && sel && sel.tipo === "vaga") { const pos = E.vagas[sel.i], p = d("funcao"); E.papeis = E.papeis || E.vagas.map(() => null); E.papeis[sel.i] = p || null; return render(); } // "" = automático; o padrão escolhido fica gravado com o nome
   if (d("skills") !== undefined) { skillsDe = skillsDe === d("skills") ? null : d("skills"); return renderEscolha(); }
   if (d("escolhe") !== undefined) return escolher(d("escolhe"));
   if (d("vaga") !== undefined) { const i = +d("vaga"); sel = sel && sel.tipo === "vaga" && sel.i === i ? null : { tipo: "vaga", i }; return render(); }
