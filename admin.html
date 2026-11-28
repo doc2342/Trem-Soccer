@@ -536,12 +536,14 @@ async function tela(aviso = "") {
       const ordem = [];
       const tabelas = Object.fromEntries(gruposDe(clubes).map(g => [g, gerarTabela(clubes.filter(c => c.grupo === g).map(c => c.id))]));
       const rodadasDe = g => Math.max(0, ...tabelas[g].map(j => j.rodada)), nDatas = Math.max(0, ...Object.keys(tabelas).map(rodadasDe)); // 22: a Série A
-      const semana4 = $("semana4") ? $("semana4").checked : false, diaDoEspaco = []; // 4 dias por semana: o dia (ms, na hora da 1ª rodada) de cada espaço
+      const semana4 = $("semana4") ? $("semana4").checked : false, diaDoEspaco = [];
+      const semPre = comCopa && clubes.filter(c => !PAISES[c.grupo] && c.grupo !== GUARDADO).length < 32; // copa sem preliminar (182) // 4 dias por semana: o dia (ms, na hora da 1ª rodada) de cada espaço
       if (semana4) {
         // dono, 27/11: domingo e segunda são da liga; quarta, das continentais e da Recopa; sexta, da Copa do Brasil. A fase só vai para o dia
         // dela depois da rodada de sempre (COPA_DEPOIS, CONTINENTAL_DEPOIS, RECOPA_DEPOIS); dia de copa sem fase pendente vira rodada de liga.
         const TIPO = { 0: "liga", 1: "liga", 3: "cont", 5: "copa" }, nCopa = comCopa ? COPA_DEPOIS.length : 0, nCont = comLib || comSul ? CONTINENTAL_DEPOIS.length : 0;
-        let r = 1, c = 1, l = 1, rec = comRec;
+        // com menos de 32 clubes do Brasil a copa não tem preliminar (182): a data da fase 1 não é reservada
+        let r = 1, c = semPre ? 2 : 1, l = 1, rec = comRec;
         for (const d = new Date(inicio); r <= nDatas || c <= nCopa || l <= nCont || rec; d.setDate(d.getDate() + 1)) {
           const tipo = TIPO[d.getDay()], feitas = r - 1; if (!tipo) continue;
           let ev;
@@ -552,7 +554,7 @@ async function tela(aviso = "") {
           else if (c <= nCopa) ev = "c" + c++; else if (l <= nCont) ev = "l" + l++; else { ev = "rec"; rec = false; } // a liga acabou: o que faltar
           ordem.push(ev); diaDoEspaco.push(d.getTime());
         }
-      } else for (let r = 1; r <= nDatas; r++) { ordem.push("r" + r); if (comCopa && COPA_DEPOIS.includes(r)) ordem.push("c" + (COPA_DEPOIS.indexOf(r) + 1)); if (comRec && r === RECOPA_DEPOIS) ordem.push("rec"); if ((comLib || comSul) && CONTINENTAL_DEPOIS.includes(r)) ordem.push("l" + (CONTINENTAL_DEPOIS.indexOf(r) + 1)); }
+      } else for (let r = 1; r <= nDatas; r++) { ordem.push("r" + r); if (comCopa && COPA_DEPOIS.includes(r) && !(semPre && COPA_DEPOIS.indexOf(r) === 0)) ordem.push("c" + (COPA_DEPOIS.indexOf(r) + 1)); if (comRec && r === RECOPA_DEPOIS) ordem.push("rec"); if ((comLib || comSul) && CONTINENTAL_DEPOIS.includes(r)) ordem.push("l" + (CONTINENTAL_DEPOIS.indexOf(r) + 1)); }
       const comPlayoff = g => !PAISES[g] && divisaoDoGrupo(g) > 1, ateA = g => nDatas - (comPlayoff(g) ? ETAPAS_DO_PLAYOFF : 0);
       // rodada r do grupo → data da liga: espalhada por igual entre a 1 e a última data do grupo
       const dataDaRodada = (g, r) => rodadasDe(g) <= 1 ? r : Math.round((r - 1) * (ateA(g) - 1) / (rodadasDe(g) - 1)) + 1;
