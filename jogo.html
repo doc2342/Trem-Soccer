@@ -252,7 +252,7 @@ import { minhaTaticaDaBase, salvarTaticaDaBase, meusLances, transferenciasDoClub
 import * as B from "./src/banco.js";
 import { desenharEstadio, plantaEstadio, configDoClube, MODELOS, PADROES_DO_ESTADIO, COBERTURAS, CIDADES, cidadeDoEstadio, SEDES, sedeDoJogo } from "./src/estadio.js";
 import { MARCAS, selo as seloMarca, PROPOSTAS, jogoPatrocinado } from "./src/patrocinio.js";
-import { cargaDoClube, relatorioDaPartida, doElenco, separarBase, filtrarTrofeus, campeaoDaSerie, liberados, escalacoesRecentes, escalacaoObservada } from "./src/banco.js";
+import { cargaDoClube, relatorioDaPartida, doElenco, separarBase, campeaoDaSerie, liberados, escalacoesRecentes, escalacaoObservada } from "./src/banco.js";
 // Leituras da liga que nenhuma ação do dirigente muda (jogos, resultados, histórico, estatísticas, prêmios, copa, base): ficam guardadas
 // entre as recargas causadas por ações (contratar, propor, comprar relatório…). A entrada na página e a recarga automática com novidade
 // limpam a memória e leem tudo de novo. Erro não fica guardado.
@@ -686,7 +686,7 @@ async function telaClube(liga, clube) {
     mercadoP.then(m => da("lancesLivres", () => m[3] ? lancesDosLivres(m[3].map(j => j.id)) : [])),
     liga.copa === undefined ? [] : da("copa", () => partidasDaCopa(liga.id)),
     da("meusJogos", () => partidasDoClube(liga.id, clube.id).catch(() => [])),
-    da("trofeus", () => trofeusDaLiga(liga.id).catch(() => []), filtrarTrofeus),
+    trofeusDaLiga(liga.id).catch(() => []), // não usa a carga: ela vem sem destino (título da Série B), Sul-Americana e Recopa (Candal, 28/11)
     Promise.all([da("meusLances", () => meusLances(clube.id)), da("negocios", () => transferenciasDoClube(clube.id))]),
   ]);
   // dois canteiros (169): obra = a das estruturas (CT, médico, fisioterapia, base); obraDoEstadio = ampliação ou troca de modelo
