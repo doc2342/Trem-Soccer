@@ -85,7 +85,7 @@ export function gruposDoReinicio({ rng, clubes }) {
 }
 // Virada da temporada 0: sobem os donos ativos que chegaram às semifinais da B (no máximo 12). A vaga de bot ou de dono inativo passa ao dono ativo
 // de melhor posição do mesmo grupo e, faltando, ao melhor dono ativo dos outros. Os bots da A que não ficam descem em serpentina pela classificação.
-export const FICAM_NA_B_NA_T1 = [50]; // dono, 27/11: o Trem Fantasma abre mão da vaga na A (a do grupo D passa ao Moços)
+export const FICAM_NA_B_NA_T1 = [50, 2]; // dono, 27-28/11: Trem Fantasma e América-RN abrem mão da vaga na A (vão ao Moços e ao SANTAÇO, ativos dos mesmos grupos)
 export const GRUPOS_DA_B_NA_T1 = 2; // dono, 27/11: com 14 ativos, 12 na A e a B em 2 grupos (o admin passa em planejarVirada; o simulador não)
 export function movimentosDoReinicio({ clubes, grupos, partidas, resultados, ativo, gruposDaB = 0, ficamNaB = [] }) {
   const porId = Object.fromEntries(clubes.map(c => [c.id, c])), gruposB = Object.keys(grupos).filter(g => g !== "A").sort();
