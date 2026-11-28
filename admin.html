@@ -606,7 +606,13 @@ async function tela(aviso = "") {
           linhas.push({ liga_id: liga.id, grupo: "COPA", rodada: 99 + entra, fase: "copa", copa_fase: entra - 1, chave: k / 2 + 1, casa: a, fora: b, inicio: d.inicio, fim: d.fim });
         }
         // chave fixa (103_chave_fixa.sql): as vagas da fase em que os diretos entram (32, ou 16 nas oitavas) já saem sorteadas. -k = vencedor do jogo k; positivo = clube direto
-        const chave32 = rng.embaralhar([...Array.from({ length: Math.floor(sorteados.length / 2) }, (_, k) => -(k + 1)), ...diretos]);
+        let chave32 = rng.embaralhar([...Array.from({ length: Math.floor(sorteados.length / 2) }, (_, k) => -(k + 1)), ...diretos]);
+        // diretos nas oitavas (as melhores campanhas): cabeças de chave, espalhados um por quarto da chave; não se cruzam antes das quartas (dono, 28/11)
+        if (entra === 3 && diretos.length && diretos.length <= chave32.length / 2) {
+          const jogos = chave32.filter(x => x < 0), ds = rng.embaralhar([...diretos]), tam = chave32.length;
+          const lugar = new Set(ds.map((_, i) => 2 * Math.floor(i * tam / ds.length / 2)));
+          chave32 = Array.from({ length: tam }, (_, i) => lugar.has(i) ? ds.shift() : jogos.shift());
+        }
         // Supercopa, um intervalo antes da rodada 1: campeão da Série A x campeão da copa da temporada anterior (o mesmo clube: entra o vice da A)
         let [sa, sb2] = [daA(1), daCopa === daA(1) ? daA(2) : daCopa];
         // T1 sem Supercopa (dono, 27/11): campeão da A da T0 (bot) x campeão da copa (dono inativo) seria jogo de dois clubes sem técnico
