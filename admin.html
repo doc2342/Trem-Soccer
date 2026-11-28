@@ -18,6 +18,8 @@
 
 <script type="module">
 import { criarRng } from "./src/rng.js";
+import { redistribuirPorPapel, sortearPapel, papelValido } from "./src/papeis.js";
+import { melhorPapel } from "./src/bot.js";
 import { sb } from "./src/banco.js";
 import { SEDES, FINAIS } from "./src/estadio.js";
 import { notaBruta, paisDoGrupo, talentoMinimo, ATRIBUTOS_DESDE, ATRIBUTOS, N_DA_T0 } from "./src/modelo.js";
@@ -30,7 +32,7 @@ import { contratoInicial, dinheiro, impostoDoLucro } from "./src/economia.js";
 import { planejarVirada, GRUPOS_DA_B_NA_T1, FICAM_NA_B_NA_T1, DIAS_DE_INATIVIDADE, entregaDosAtributos, proximaFaseDosPlayoffs, REGUA_DE_FORA, vagasContinentais, GUARDADO, divisaoDoGrupo, gruposDoReinicio } from "./src/virada.js";
 import { sg, pp } from "./src/siglas.js";
 import { FASES_DA_COPA, ehCopa, finalistasDaCopa, sair, ehAdmin, ligaAtual, clubesDaLiga, criarLiga, criarClubeComElenco, apagarLiga, atualizarLiga, partidasDaLiga, criarPartidas, apagarPartidas,
-  partidasPendentes, taticasDe, clubesPorIds, elencoDoClube, gravarPartida, anteciparRodada, ajustarPrazos, emailsDosDirigentes, calcularNoServidor, limparTreinadores, efeitosPendentes, ajustarJanelaFinal, marcarInicioDaTemporada, idsComFotoDoInicio, darAtributosNovos, executarPreAcordos, campanhasDaTemporada, guardarEstatisticas, atualizarTorcidas, premiarTemporada, fatorDaCopa, safrasRecentes, registrarSafra, gerarLigaDeBase, premiarLigaDeBase, selecaoDaTemporada, premiarTecnicos, pedidosPendentes, decidirPedido, definirContratos, gravarSituacao, lancarRodada, pausarLiga, mudarHorario, liberarClube, refazerPartida, definirPlacar, fazerBackupNoServidor, copiaCompleta, resultadosDe, nomeDoGrupo, nomeBaseDoGrupo, reiniciarLiga, divisoesDosClubes, talentosDaLiga, virarTemporada, lucrosDaTemporada, distribuirTaxas, livresDaLiga, liberarJogadores, transferenciasDaLiga, anularTransferencia, economiaDaTemporada, economiasGuardadas, PAISES, ordenarGrupos, tetoDoClube } from "./src/banco.js";
+  partidasPendentes, taticasDe, clubesPorIds, elencoDoClube, gravarPartida, anteciparRodada, ajustarPrazos, emailsDosDirigentes, calcularNoServidor, limparTreinadores, efeitosPendentes, ajustarJanelaFinal, marcarInicioDaTemporada, idsComFotoDoInicio, darAtributosNovos, aplicarFuncoesDaT1, executarPreAcordos, campanhasDaTemporada, guardarEstatisticas, atualizarTorcidas, premiarTemporada, fatorDaCopa, safrasRecentes, registrarSafra, gerarLigaDeBase, premiarLigaDeBase, selecaoDaTemporada, premiarTecnicos, pedidosPendentes, decidirPedido, definirContratos, gravarSituacao, lancarRodada, pausarLiga, mudarHorario, liberarClube, refazerPartida, definirPlacar, fazerBackupNoServidor, copiaCompleta, resultadosDe, nomeDoGrupo, nomeBaseDoGrupo, reiniciarLiga, divisoesDosClubes, talentosDaLiga, virarTemporada, lucrosDaTemporada, distribuirTaxas, livresDaLiga, liberarJogadores, transferenciasDaLiga, anularTransferencia, economiaDaTemporada, economiasGuardadas, PAISES, ordenarGrupos, tetoDoClube } from "./src/banco.js";
 import { montarLogin } from "./src/ui-login.js";
 // troca da sede de uma final (132_estadio_real.sql)
 document.addEventListener("change", async e => { const x = e.target.closest("[data-sede]"); if (!x) return;
@@ -326,6 +328,7 @@ async function tela(aviso = "") {
       : `O sorteio desta temporada sai quando a primeira final for marcada.`;
     const manutencao = item("Backup", "Uma cópia no servidor ou neste computador.", `<button type="button" class="t-botao" id="backupServidor">Backup no servidor</button><button type="button" class="t-botao" id="baixarCopia">Baixar uma cópia</button>`)
       + item("Contratos", "Salários e contratos iniciais para quem ainda não tem.", `<button type="button" class="t-botao" id="contratos">Definir</button>`)
+      + (liga.temporada === 1 && !liga.funcoes_aplicadas ? item("Funções da T1", "Antes da 1ª rodada: puxa o perfil de cada jogador para a função (a escolhida pelo dirigente; quem não escolheu, a melhor do perfil; bot e inativo, sorteada). Nota na posição igual, ±8 por atributo. Uma vez só.", `<button type="button" class="t-botao" id="aplicarFuncoes">Aplicar as funções da T1</button>`) : "")
       + (liga.temporada >= ATRIBUTOS_DESDE ? item("Atributos novos", "Passe longo, Movimentação e Decisões para quem ainda não tem; refaz a foto do início da temporada.", `<button type="button" class="t-botao" id="entregarAtributos">Entregar atributos novos</button>`) : "")
       + item("Foto do início", "Atributos, nota e experiência de cada jogador, para a evolução da temporada (aba Treino). A virada tira sozinha; use se a temporada ficou sem (a T0). Refazer apaga a anterior.", `<button type="button" class="t-botao" id="fotoInicio">Tirar a foto</button><label class="t-botao">Foto de um backup<input type="file" id="fotoBackup" accept=".gz,.json" hidden></label>`)
       + item("Outros países", Object.entries(PAISES).map(([g, p]) => `${p}: ${clubes.filter(c => c.grupo === g).length}`).join(" · "), `<button type="button" class="t-botao" id="criarPaises" ${paises ? "disabled" : ""}>Criar os que faltam</button>`)
@@ -817,6 +820,23 @@ async function tela(aviso = "") {
     const n = await marcarInicioDaTemporada(liga.id, j => notaBruta(j.at, j.pos));
     alert(n == null ? "Não deu (o 40_foto_do_inicio_da_temporada.sql já foi executado?)" : `Foto do início tirada: ${n} jogadores.`);
     $("fotoInicio").disabled = false;
+  });
+  em("aplicarFuncoes", async () => { // 189_funcao_da_t1.sql: uma vez, antes da 1ª rodada da T1
+    if (!confirm("Aplicar as funções da T1 a todos os jogadores da liga? O perfil de cada um muda (nota na posição igual) e a escolha dos dirigentes fecha. Não dá para desfazer.")) return;
+    $("aplicarFuncoes").disabled = true;
+    try {
+      const clubes = await clubesDaLiga(liga.id), cPor = Object.fromEntries(clubes.map(c => [c.id, c]));
+      const ativo = c => !!c && !!c.dono && (!!c.extra || (!!c.ultimo_acesso && Date.now() - new Date(c.ultimo_acesso).getTime() <= DIAS_DE_INATIVIDADE * 86400000));
+      const quem = { escolhida: 0, melhor: 0, sorteada: 0 };
+      const n = await aplicarFuncoesDaT1(liga.id, todos => todos.filter(j => j.at && j.at.length === 25).map(j => {
+        const c = cPor[j.clube_id], dono = ativo(c), escolhida = dono && papelValido(j.pos, j.funcao_t1);
+        const papel = escolhida ? j.funcao_t1 : dono ? (melhorPapel(j, j.pos) || {}).papel : sortearPapel(criarRng(liga.id * 1000003 + j.id), j.pos);
+        if (!papel) return null;
+        quem[escolhida ? "escolhida" : dono ? "melhor" : "sorteada"]++;
+        return { id: j.id, at: redistribuirPorPapel(j.at, j.pos, papel), papel };
+      }).filter(Boolean));
+      alert(`Funções aplicadas a ${n} jogadores (${quem.escolhida} escolhidas pelos dirigentes, ${quem.melhor} pela melhor do perfil, ${quem.sorteada} sorteadas).`);
+    } catch (e) { alert("Não deu: " + e.message + " (o 189_funcao_da_t1.sql já foi executado?)"); $("aplicarFuncoes").disabled = false; }
   });
   em("entregarAtributos", async () => { // virada que falhou na entrega (172_atributos_novos.sql): repetir entrega só a quem falta
     $("entregarAtributos").disabled = true;

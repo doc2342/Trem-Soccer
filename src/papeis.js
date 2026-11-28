@@ -2,7 +2,7 @@
 // um mapa de zonas com a bola e outro sem a bola (motor.js) e um ritmo de gasto de energia. Os mapas são do lado direito; o esquerdo é o espelho.
 // O papel padrão de cada posição usa as zonas de hoje (COBERTURA do motor) nas duas fases e o gasto de hoje: sem escolha, nada muda.
 // Primeira fatia: laterais e alas; depois os centroavantes (etapa Atacantes). Os números vêm da página do plano (seções 03 e 04, aprovados em 28 e 29/10).
-import { IDX, FAMILIARIDADE, familiaridade, temNovos } from "./modelo.js";
+import { IDX, FAMILIARIDADE, familiaridade, temNovos, ATRIBUTOS, ATR_MIN, ATR_MAX, POSICOES, pesosDe, notaBruta } from "./modelo.js";
 import { MANCHAS, espelharGrade } from "./grade.js";
 
 // temporada em que os papéis passam a valer nas partidas (rodada.js tira o papel das escalações antes dela)
@@ -308,4 +308,52 @@ export function gastoDoPapel(pos, papel) {
   if (!papelValido(pos, papel)) return 1;
   const b = base(pos);
   return PAPEIS[papel].gasto[b] / PAPEIS[PAPEL_PADRAO[pos]].gasto[b];
+}
+
+// Redistribuição pela função (dono, 27/11; uma vez, até a 1ª rodada da T1): o perfil do jogador puxa para a função escolhida. Pontos saem
+// dos atributos que pesam pouco nela e vão para os que pesam muito; a soma dos atributos e a nota na posição ficam iguais, e cada atributo
+// anda no máximo `teto`. Só se mexe em atributo que pesa na posição ou na função (os reflexos de um zagueiro não viram ponto de graça).
+// Conta: com λ fixo, cada atributo vale (peso na função − λ × peso na posição) e os pontos vão dos de menor valor para os de maior;
+// λ é procurado até a nota na posição voltar à de antes, e o resto (passos inteiros) é acertado ponto a ponto.
+export const TETO_DA_FUNCAO = 8;
+export function redistribuirPorPapel(at, pos, papel, teto = TETO_DA_FUNCAO) {
+  if (!papelValido(pos, papel)) return at.slice();
+  const wp = pesosDe(at, POSICOES[pos].papel), wr = temNovos(at) ? PAPEIS[papel].pesosT1 : PAPEIS[papel].pesos;
+  const P = i => wp[ATRIBUTOS[i].k] || 0, R = i => wr[ATRIBUTOS[i].k] || 0, alvo = notaBruta(at, pos);
+  const idx = at.map((_, i) => i).filter(i => P(i) || R(i)), lo = i => Math.max(ATR_MIN, at[i] - teto), hi = i => Math.min(ATR_MAX, at[i] + teto);
+  const resolver = lam => {
+    const v = i => R(i) - lam * P(i), ord = [...idx].sort((a, b) => v(b) - v(a) || a - b), x = at.slice();
+    for (let i = 0, j = ord.length - 1; i < j;) {
+      const a = ord[i], b = ord[j];
+      if (v(a) <= v(b)) break;
+      const sobe = hi(a) - x[a], desce = x[b] - lo(b);
+      if (!sobe) { i++; continue; } if (!desce) { j--; continue; }
+      const d = Math.min(sobe, desce); x[a] += d; x[b] -= d;
+    }
+    return x;
+  };
+  let a = -100, b = 100, x = resolver(0);
+  for (let k = 0; k < 40; k++) { const m = (a + b) / 2; x = resolver(m); if (notaBruta(x, pos) > alvo) a = m; else b = m; }
+  // acerto fino: trocas de 1 ponto que aproximam a nota na posição da de antes, perdendo o mínimo na função
+  for (let k = 0; k < 60 && Math.abs(notaBruta(x, pos) - alvo) > 0.05; k++) {
+    const dev = notaBruta(x, pos) - alvo; let melhor = null;
+    for (const i of idx) for (const j of idx) {
+      if (i === j || x[i] >= hi(i) || x[j] <= lo(j)) continue;
+      const dp = (P(i) - P(j)) / 100, novo = Math.abs(dev + dp);
+      if (novo >= Math.abs(dev)) continue;
+      const custo = (R(j) - R(i)) + 100 * novo; // perda na função + o que ainda falta
+      if (!melhor || custo < melhor.custo) melhor = { i, j, custo };
+    }
+    if (!melhor) break;
+    x[melhor.i]++; x[melhor.j]--;
+  }
+  return x;
+}
+// função sorteada para bot e dono inativo: a padrão com peso 0,4, as outras da posição divididas por igual
+export function sortearPapel(rng, pos) {
+  const lista = papeisDaPosicao(pos);
+  if (!lista.length) return null;
+  if (rng.n() < 0.4 || lista.length === 1) return PAPEL_PADRAO[pos];
+  const outras = lista.filter(p => p !== PAPEL_PADRAO[pos]);
+  return outras[Math.floor(rng.n() * outras.length)];
 }

@@ -81,7 +81,7 @@ export const doElenco = l => ({ id: "j" + l.id, nome: l.nome, nomeCompleto: l.no
     contratoAte: l.contrato_ate == null ? null : l.contrato_ate, naoRenovar: !!l.nao_renovar, protegidoAte: l.protegido_ate == null ? null : l.protegido_ate, protegido: !!l.protegido, aVenda: !!l.a_venda, botsViram: l.bots_viram || null, precoPedido: l.preco_pedido || null, ofertaLigaAte: l.oferta_liga_ate || null,
     treino: l.treino === undefined ? undefined : l.treino, pts: l.treino_pts || null, aprende: l.aprende === undefined ? undefined : l.aprende, juvenil: l.juvenil === undefined ? undefined : !!l.juvenil, escolinha: !!l.escolinha, formador: l.formador == null ? null : l.formador, chegou: l.chegou_temporada == null ? null : l.chegou_temporada, // aprende indefinido: antes do 59_posicao_nova_e_safra.sql
     forma: l.forma === undefined ? undefined : l.forma, moral: l.moral === undefined ? undefined : l.moral,
-    exp: l.exp == null ? null : +l.exp, temExp: l.exp !== undefined, inicio: l.inicio_temporada || null, pe: l.pe || null, peFraco: l.pe_fraco == null ? null : l.pe_fraco, // pé fraco, para mostrar: só depois do 162_pe_fraco.sql
+    funcaoT1: l.funcao_t1 || null, exp: l.exp == null ? null : +l.exp, temExp: l.exp !== undefined, inicio: l.inicio_temporada || null, pe: l.pe || null, peFraco: l.pe_fraco == null ? null : l.pe_fraco, // pé fraco, para mostrar: só depois do 162_pe_fraco.sql
     pf: l.pe_fraco != null && temporadaDaLiga >= PE_FRACO_DESDE ? l.pe_fraco : null, // e para o motor do site (escalar, força, amistoso), como no servidor: só a partir da T1
     aposentaEm: l.aposenta_em === undefined ? undefined : l.aposenta_em, emprestadoDe: l.emprestado_de === undefined ? undefined : l.emprestado_de, // indefinido: antes do 76_emprestimo_e_supercopa.sql
      preContrato: l.pre_contrato || null,
@@ -123,6 +123,16 @@ export async function darAtributosNovos(entrega) {
   for (let de = 0; ; de += 1000) { const l = ok(await sb.from("jogadores").select("id, pos, at, idade").order("id").range(de, de + 999)); todos.push(...l); if (l.length < 1000) break; }
   const lista = entrega(todos);
   for (let i = 0; i < lista.length; i += 500) n += ok(await sb.rpc("aplicar_atributos_novos", { p_lista: lista.slice(i, i + 500) })) || 0;
+  return n;
+}
+// função da T1 (189_funcao_da_t1.sql): o dirigente escolhe (papel nulo = automática); o admin calcula os perfis e grava, em lotes
+export const escolherFuncao = (jogadorId, papel) => sb.rpc("escolher_funcao", { p_jogador: +String(jogadorId).replace(/\D/g, ""), p_papel: papel || null }).then(ok);
+export async function aplicarFuncoesDaT1(ligaId, calcula) {
+  const ids = ok(await sb.from("clubes").select("id").eq("liga_id", ligaId)).map(c => c.id), todos = [];
+  for (let i = 0; i < ids.length; i += 20) for (let de = 0; ; de += 1000) {
+    const l = ok(await sb.from("jogadores").select("id, clube_id, pos, fam, at, funcao_t1").in("clube_id", ids.slice(i, i + 20)).order("id").range(de, de + 999)); todos.push(...l); if (l.length < 1000) break; }
+  const lista = calcula(todos); let n = 0;
+  for (let i = 0; i < lista.length || i === 0; i += 300) n += ok(await sb.rpc("aplicar_funcoes", { p_liga: ligaId, p_lista: lista.slice(i, i + 300), p_fim: i + 300 >= lista.length })) || 0;
   return n;
 }
 export const limparTreinadores = ligaId => sb.rpc("limpar_treinadores", { p_liga: ligaId }).then(({ error }) => !error);

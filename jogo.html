@@ -350,7 +350,7 @@ const cabDaBoleta = (doc, j, escudo, linha, fechar) => `<button type="button" cl
   <div class="t-boleta-quem">${linha}</div>`;
 import { prepararTime, simularPartida } from "./src/motor.js";
 import { taticaBot, ESTILO_DO_PERFIL, melhorPapel } from "./src/bot.js";
-import { PAPEIS as PAPEIS_DE_JOGO, PAPEIS_DESDE } from "./src/papeis.js";
+import { PAPEIS as PAPEIS_DE_JOGO, PAPEIS_DESDE, redistribuirPorPapel, notaNoPapel, papeisDaPosicao } from "./src/papeis.js";
 import { montarRelatorio } from "./src/relatorio.js";
 import { htmlRelatorio } from "./src/ui-relatorio.js";
 import { ligarGraficos } from "./src/ui-graficos.js";
@@ -1663,6 +1663,17 @@ async function telaClube(liga, clube) {
   const cabDoElenco = `<div class="t-jog t-jog-cab"><span></span><span>Jogador</span><span>Id.</span><span>Contr.</span><span>Nota</span><span>Salário</span><span></span></div>`;
   const zonaNova = ([titulo, linhas], juvenis) => { const l = elenco.filter(j => !j.juvenil === !juvenis && linhas.includes(POSICOES[j.pos].linha)).sort((a, b) => notaNaPosicao(b, b.pos) - notaNaPosicao(a, a.pos));
     return l.length ? `<section class="t-setor">${rotulo(`${titulo} · ${l.length}`)}${cabDoElenco}${l.map(linhaNova).join("")}</section>` : ""; };
+  // Funções da T1 (189_funcao_da_t1.sql): até o admin aplicar, antes da 1ª rodada, cada jogador puxa o perfil para uma função (nota na
+  // posição igual, ±8 por atributo); sem escolha, a melhor do perfil de hoje. A prévia usa a mesma conta que o admin grava.
+  const janelaDeFuncoes = () => {
+    if (liga.temporada !== 1 || liga.funcoes_aplicadas || liga.funcoes_aplicadas === undefined) return "";
+    const lista = elenco.filter(j => !j.juvenil && j.at.length === 25 && papeisDaPosicao(j.pos).length).sort((a, b) => LISTA_POSICOES.indexOf(a.pos) - LISTA_POSICOES.indexOf(b.pos));
+    const linha = j => { const auto = (melhorPapel(j, j.pos) || {}).papel, papel = j.funcaoT1 || auto, depois = { ...j, at: redistribuirPorPapel(j.at, j.pos, papel) };
+      return `<tr data-jft="${j.id}"><td class="t-esq">${pp(j.pos)} ${esc(j.nome)}</td><td><select data-funcao-t1="${j.id}"><option value="">Automática (${esc(PAPEIS_DE_JOGO[auto].nome)})</option>${papeisDaPosicao(j.pos).map(p => `<option value="${p}" ${p === j.funcaoT1 ? "selected" : ""}>${esc(PAPEIS_DE_JOGO[p].nome)}</option>`).join("")}</select></td>
+        <td>${f1(notaNoPapel(j, j.pos, papel))} → <b>${f1(notaNoPapel(depois, j.pos, papel))}</b></td><td class="mut">${f1(notaNaPosicao(j, j.pos))}</td></tr>`; };
+    return `<section class="t-secao" id="janelaFuncoes">${rotulo("Funções da T1 · até a 1ª rodada")}<p class="t-fajuda">Uma vez só: antes da primeira rodada, o perfil de cada jogador puxa para a função que você escolher. Pontos saem dos atributos que pesam pouco nela e vão para os que pesam muito; a nota na posição não muda e cada atributo anda no máximo 8. Sem escolha, vale a melhor função do perfil de hoje. Os bots e os clubes de dirigente inativo têm a função sorteada.</p>
+      <div class="rolagem"><table class="t-tabela"><tr><th class="t-esq">Jogador</th><th>Função</th><th>Nota na função</th><th>Na posição</th></tr>${lista.map(linha).join("")}</table></div><p class="t-fajuda" id="janelaFuncoesAviso"></p></section>`;
+  };
   const elencoNovo = juvenis => `<div class="t-elenco${juvenis ? " t-juvenis" : ""}"><div>${ZONAS_DO_ELENCO.slice(0, 2).map(z => zonaNova(z, juvenis)).join("")}</div><div>${ZONAS_DO_ELENCO.slice(2).map(z => zonaNova(z, juvenis)).join("")}</div></div>`;
   // planilha: o elenco todo numa tabela só, com XP, teto, "no limite" e todos os atributos; clicar no cabeçalho ordena (pedido de um amigo do dono, 09/11)
   const planilha = () => { const ats = ATRIBUTOS.slice(0, Math.max(...elenco.map(j => j.at.length)));
@@ -3665,7 +3676,7 @@ ${historicoDaBase()}`}
     <section data-secao="elenco"${visualNovo ? ` class="t-pagina t-aba"` : ""}>
     ${visualNovo ? faixaDoElenco() : ""}
     ${subAbas("elenco", [["lista", "👥 Elenco", "Elenco"], ...(visualNovo && elenco.some(j => j.juvenil) ? [["juvenis", "👶 Juvenis", "Juvenis"]] : []), ["planilha", "📊 Planilha", "Planilha"], ["treino", "🏋️ Treino", "Treino"], ["numeros", "🔢 Números", "Números"]])}
-    <div data-parte="elenco:lista">
+    <div data-parte="elenco:lista">${janelaDeFuncoes()}
     ${visualNovo ? (() => { const pelo = renovacao().pelo;
       return `${pelo.length ? `<div class="t-alerta">A folha passaria do teto na virada: ${pelo.length === 1 ? "ficaria livre" : "ficariam livres"} ${nomes(pelo)}. Venda alguém, marque "não renovar" ou renove por outro valor.</div>` : ""}
       <div id="lugarPainelElenco"><div id="contratoPainel"></div></div>
@@ -4449,6 +4460,13 @@ ${historicoDaBase()}`}
     const sobe = desc === (i === 0); // o jogador começa pela posição (goleiro primeiro); os números, do maior para o menor
     corpo.append(...[...corpo.rows].sort((a, b) => sobe ? cmp(a, b) : cmp(b, a))); };
   // visual novo: o número repetido fica marcado enquanto se digita
+  const trocarFuncaoT1 = async e => {
+    const sel = e.target.closest("[data-funcao-t1]"); if (!sel) return;
+    const j = elenco.find(x => x.id === sel.dataset.funcaoT1); if (!j) return;
+    try { await B.escolherFuncao(j.id, sel.value || null); j.funcaoT1 = sel.value || null; $("janelaFuncoes").outerHTML = janelaDeFuncoes(); $("janelaFuncoes").onchange = trocarFuncaoT1; $("janelaFuncoesAviso").innerHTML = `<span class="ok">Salvo: ${esc(j.nome)}.</span>`; }
+    catch (err) { $("janelaFuncoesAviso").innerHTML = `<span class="bad">${esc(err.message)} (o 189_funcao_da_t1.sql já foi executado?)</span>`; }
+  };
+  if ($("janelaFuncoes")) $("janelaFuncoes").onchange = trocarFuncaoT1;
   if (visualNovo && $("numSalvar")) document.querySelector('[data-parte="elenco:numeros"]').oninput = e => {
     const c = e.target.closest("[data-numero]"), j = c && elenco.find(x => String(x.id) === c.dataset.numero);
     if (j) c.closest(".t-num").querySelector(".t-num-camisa").innerHTML = svgCamisa(clube.uniforme || {}, 64, false, { nome: j.nome, numero: c.value }); // as costas acompanham o que se digita
