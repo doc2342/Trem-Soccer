@@ -105,8 +105,8 @@ for (let s = 1; s <= 300; s++) {
 }
 assert.ok(tabela > 0, "tabela sem frase própria");
 assert.ok(escora > 0, "terceiro homem sem frase própria");
-assert.ok(morre > 300, "a jogada perigosa que morre também sai em fases");
-assert.ok(longos > 300, "a jogada longa tem que existir");
+assert.ok(morre > 100, "a jogada perigosa que morre também sai em fases"); // 28/11, meta do ge: com 1 passo narrado, muitas viram uma frase só (150 em 300 jogos)
+assert.ok(longos < 30, "meta do ge: quase nenhuma jogada com 6 frases ou mais"); // era > 300 antes de 28/11
 assert.ok(formas.gol > 0 && formas.outro > 0, "a forma do cara a cara não pode entregar o gol");
 assert.strictEqual(pulos, 0, "passe narrado e o passador segue com a bola: faltou contar a devolução");
 

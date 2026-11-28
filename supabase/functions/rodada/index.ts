@@ -1477,7 +1477,7 @@ const __motor = (() => {
       ultrapassagem: { bonus: 0.8, cheio: 0.3 }, // 1000 jogos por papel: Apoiador − Fixo, média de 9 formações −4,3 → −1,2 pontos de vitória; régua 600: gols 2,70, 1/7 fora
       baseDuelo: { D: 2.6, M: 1.7, A: 1.2 }, risco: 1.5, posse: [0.2, 0.2, 0.15, 0.06, 0.02], goleiro: { dificuldade: 1.2, vontade: 1, pressao: 0.1, superioridade: 0.12 }, ousadia: { peso: 0.6, folga: 0.5, perda: 0.5, hora: 2, faixas: [0.2, 0.4, 0.7, 1, 1] }, calma: { capitao: 0.7, equipe: 0.3, moral: 0.1, pressao: 0.5 }, pressaoNaVolta: 0.35, pressaoJogador: 0.15, pressionador: 1.5, papelAtaque: { pivoCruza: 1.3, flutuanteLivre: 0.4, flutuanteBuraco: 1.25 }, papelGoleiro: { armador: 0.08, recuo: 1.15, libero: 0.85, liberoAtr: 0.15, longe: 1.15, liberoFica: 0.5 }, papelDefesa: { libero: 0.15, liberoMin: 0.6, liberoMax: 0.9, combativo: 0.3, combativoCorrida: 0.4, falta: 1.3 }, saiDaLinha: { costas: 0.1, guarda: 1.5, livre: 0.15, bloqueio: 1, cruza: 1 }, dividir: 0.3, pularPressao: 0.25, pularLinha: 0.3, armadilhaLado: 0.15, atravessa: 0.15,
       // conduzir.faixas: logit por faixa do destino: perto da última linha, levar a bola é driblar, sem o toque de lado de graça
-      conduzir: { base: -0.3, peso: 0.6, fora: 0.6, faixas: [0, 0, 0, -0.5, -1] }, area: { chute: 1, piso: 0.6, mov: 1 }, atrair: { ganho: 0.5, fator: 0.2, drible: 1, marcador: 20 }, pivo: { peso: 1, segura: 0.8, vontade: 1, mov: 1 }, presenca: 0.2, contato: 0.5, narrar: { passos: 2, passosChance: 4, alto: 30 },
+      conduzir: { base: -0.3, peso: 0.6, fora: 0.6, faixas: [0, 0, 0, -0.5, -1] }, area: { chute: 1, piso: 0.6, mov: 1 }, atrair: { ganho: 0.5, fator: 0.2, drible: 1, marcador: 20 }, pivo: { peso: 1, segura: 0.8, vontade: 1, mov: 1 }, presenca: 0.2, contato: 0.5, narrar: { passos: 1, passosChance: 1, passosGol: 2, roda: false, alto: 30 },
       // poste: segundo, × no peso de quem ataca o segundo poste (lado oposto, faixas 4–5); chega, × no de quem chega de trás para a bola rolada (4e, 4C, 4d)
       poste: { segundo: 0.5, chega: 0.5 },
       chance: { areaMeio: 0.8, xgMeio: 0.75, xgCutback: 0.16, cutback: 0.5, corteMeio: 0.35, enfiada: 1, peInvertido: 0.15, blocoBaixo: 0.15,
@@ -2322,8 +2322,11 @@ const __motor = (() => {
       if (!ps.length) return t;
       const N = CONFIG.gradeValores.narrar, ultimo = ps[ps.length - 1];
       const fora = chance ? atrasNaChance : atras;
-      const fica = new Set([...ps.filter(f => f !== ultimo && (f.passo.quebra || (chance && !fora(f)))).slice(1 - (chance ? N.passosChance : N.passos)), ultimo]);
-      let roda = ps.filter(f => !fica.has(f) && fora(f)).length >= 3, comBola = null;
+      const nMax = (chance === "gol" ? N.passosGol : chance ? N.passosChance : N.passos) - 1; // além do último; com 0, slice(-0) pegava todos
+      const fica = new Set([...(nMax > 0 ? ps.filter(f => f !== ultimo && (f.passo.quebra || (chance && !fora(f)))).slice(-nMax) : []), ultimo]);
+      // tabela e terceiro homem logo antes do último ficam mesmo além do limite: são a jogada (meta do ge, 28/11)
+      { const pen = ps[ps.length - 2]; if (pen && /tabela com|deixa de primeira para/.test(pen.join(" "))) fica.add(pen); }
+      let roda = N.roda !== false && ps.filter(f => !fica.has(f) && fora(f)).length >= 3, comBola = null;
       const viu = new Set(), conduz = f => f && f.passo.de && f.passo.de === f.passo.para;
       // conduções seguidas: só a última fica no texto ("X conduz… X conduz…" era o mesmo lance contado três vezes; dono, 06/11: "A bola chega a Misael, que
       // conduz… A bola chega a Kerlon, que conduz…")
@@ -2478,12 +2481,13 @@ const __motor = (() => {
       // na grade (item 12, formas do ge; só texto, a variação pelo número do lance): o desarme na área, o passe cortado na área e a bola que sai pela lateral
       if (CONFIG.grade && ehGrade(zona)) {
         const area = faixaDe(zona) === 5, beira = "ED".includes(zona[1]), v = seq, um = l => l[v % l.length], P = nm(p), Q = nm(q), M = m && nm(m), T = tm(1 - i);
+        const ond = trilha.length ? "" : " " + onde; // o passe narrado antes já diz onde (meta do ge, 28/11): a perda não repete o lugar
         if (causa === "desarme") evento(1 - i, "posse", comTrilha(area ? volta ? `${M}${volta} desarma ${P} dentro da área.` : um([`${P} aparece com perigo dentro da área, mas é desarmado por ${M}.`, `${M} chega firme e tira a bola de ${P} dentro da área.`])
-          : volta ? `${M}${volta} desarma ${P} ${onde}.` : um([`${M} desarma ${P} ${onde}.`, `${M} chega firme e toma a bola de ${P} ${onde}.`, `${P} tenta passar por ${M} ${onde}, mas perde a dividida.`])), i);
+          : volta ? `${M}${volta} desarma ${P}${ond}.` : um([`${M} desarma ${P}${ond}.`, `${M} chega firme e toma a bola de ${P}${ond}.`, `${P} tenta passar por ${M}${ond}, mas perde a dividida.`])), i);
         else if (causa === "corte") evento(1 - i, "posse", comTrilha(area ? volta ? `${M}${volta} intercepta o passe de ${Q} na área.` : um([`${Q} tenta o passe para dentro da área, mas ${M} corta.`, `${M} lê a jogada e intercepta o passe de ${Q} na área.`])
-          : volta ? `${M}${volta} intercepta o passe de ${Q} ${onde}.` : um([`${M} intercepta o passe de ${Q} ${onde}.`, `${M} antecipa e corta o passe de ${Q} ${onde}.`, `${Q} tenta o passe ${onde}, mas ${M} chega antes.`])), i);
-        else if (causa === "dominio") evento(i, "posse", comTrilha(um([`${P} domina mal ${onde} e perde a posse.`, beira ? `${P} não consegue fazer o domínio ${onde}, e a bola sai pela lateral.` : `${P} não consegue fazer o domínio ${onde}, e a bola sobra para o ${T}.`])));
-        else evento(i, "posse", comTrilha(um([`${Q} erra o passe ${onde}.`, beira ? `${Q} erra o passe ${onde}, e a bola sai pela lateral.` : `${Q} erra o passe ${onde} e entrega a bola ao ${T}.`])));
+          : volta ? `${M}${volta} intercepta o passe de ${Q}${ond}.` : um([`${M} intercepta o passe de ${Q}${ond}.`, `${M} antecipa e corta o passe de ${Q}${ond}.`, `${Q} tenta o passe${ond}, mas ${M} chega antes.`])), i);
+        else if (causa === "dominio") evento(i, "posse", comTrilha(um([`${P} domina mal${ond} e perde a posse.`, beira ? `${P} não consegue fazer o domínio${ond}, e a bola sai pela lateral.` : `${P} não consegue fazer o domínio${ond}, e a bola sobra para o ${T}.`])));
+        else evento(i, "posse", comTrilha(um([`${Q} erra o passe${ond}.`, beira ? `${Q} erra o passe${ond}, e a bola sai pela lateral.` : `${Q} erra o passe${ond} e entrega a bola ao ${T}.`])));
         return true;
       }
       if (causa === "desarme") evento(1 - i, "posse", comTrilha(`${nm(m)}${volta} desarma ${nm(p)} ${onde}.`));
@@ -2646,7 +2650,7 @@ const __motor = (() => {
       const e = estat[i], s = jogadores[quem.j.id], gc = tipo === "golcontra", gk = times[1 - i].goleiro;
       e.gols++; sujo = true; saida = 1 - i;
       if (gc) { s.golsContra = (s.golsContra || 0) + 1; e.grade.golsContra++; } else { s.gols++; s.finalizacoes++; e.finalizacoes++; e.chances++; e.noGol++; e.grade.olimpicos++; }
-      empurrar(lances, { n: seq++, min, ...(ac ? { ac } : {}), time: i, tipo, lado: "C", xg: 0, resultado: "gol", finalizador: quem.j.id, criador: quem.j.id, quem: quem.j.nome + (gc ? " (contra)" : ""), assist: null, goleiro: gk ? gk.j.id : null, rota: rota.length ? rota : undefined, texto: comTrilha(texto + placarDoGol(i), true), ...(fases ? { fases } : {}), p: parcial() });
+      empurrar(lances, { n: seq++, min, ...(ac ? { ac } : {}), time: i, tipo, lado: "C", xg: 0, resultado: "gol", finalizador: quem.j.id, criador: quem.j.id, quem: quem.j.nome + (gc ? " (contra)" : ""), assist: null, goleiro: gk ? gk.j.id : null, rota: rota.length ? rota : undefined, texto: comTrilha(texto + placarDoGol(i), "gol"), ...(fases ? { fases } : {}), p: parcial() });
     }
     // O lance pelo placar e como o gol aconteceu, como no ge (06/11, itens 3 e 6; só na grade e só texto). Contam com o placar já com o gol.
     // o time já esteve atrás no jogo (para "a virada")
@@ -2727,7 +2731,7 @@ const __motor = (() => {
       sf.finalizacoes++; sf.xg += xg; if (resultado === "gol") sf.gols++;
       if (c.tipo === "cutback" && e.grade) { e.grade.cutbacks[0]++; if (resultado === "gol" || resultado === "defesa") e.grade.cutbacks[1]++; }
       if (c.tipo === "escanteio" || c.tipo === "falta" || c.tipo === "penalti") portador = null; else recebe(c.criador);
-      empurrar(lances, { n: seq++, min, ...(ac ? { ac } : {}), time: i, tipo: c.tipo, lado: c.lado, ...(c.zona ? { zona: c.zona } : {}), xg, xgGk: def.goleiro && (resultado === "gol" || resultado === "defesa") ? chanceDeGol(CONFIG.goleiroReferencia) : undefined, resultado, ...(c.contra ? { contra: c.contra.origem } : {}), finalizador: c.finalizador.j.id, criador: c.criador.j.id, quem: c.finalizador.j.nome, assist: c.criador !== c.finalizador ? c.criador.j.nome : null, goleiro: def.goleiro ? def.goleiro.j.id : null, rota: rota.length ? rota : undefined, texto: comTrilha(narrar(c, resultado, def.goleiro, nm, noAlvo, falha, seq) + (resultado === "gol" ? placarDoGol(i) : "") + fecha, true,
+      empurrar(lances, { n: seq++, min, ...(ac ? { ac } : {}), time: i, tipo: c.tipo, lado: c.lado, ...(c.zona ? { zona: c.zona } : {}), xg, xgGk: def.goleiro && (resultado === "gol" || resultado === "defesa") ? chanceDeGol(CONFIG.goleiroReferencia) : undefined, resultado, ...(c.contra ? { contra: c.contra.origem } : {}), finalizador: c.finalizador.j.id, criador: c.criador.j.id, quem: c.finalizador.j.nome, assist: c.criador !== c.finalizador ? c.criador.j.nome : null, goleiro: def.goleiro ? def.goleiro.j.id : null, rota: rota.length ? rota : undefined, texto: comTrilha(narrar(c, resultado, def.goleiro, nm, noAlvo, falha, seq) + (resultado === "gol" ? placarDoGol(i) : "") + fecha, resultado === "gol" ? "gol" : true,
         lembra || (resultado === "gol" ? origemDoGol(i, c, pressao) : quase ? quaseNoPlacar(i) : "")), ...(fases ? { fases } : {}), p: parcial() });
       if (c.tipo === "penalti" || (c.tipo === "falta" && c.criador === c.finalizador)) { const l = lances[lances.length - 1], fs = fasesDaCobranca(c.tipo, l.texto, nm(c.finalizador), def.goleiro && nm(def.goleiro), l.n); if (fs) l.fases = fs; }
       if ((resultado === "defesa" || resultado === "bloqueado") && c.tipo !== "penalti" && rng.chance(CONFIG.escanteio[resultado] * (CONFIG.grade ? CONFIG.gradeValores.cantos : 1))) { evento(i, "canto", `Escanteio para o ${tm(i)}.`); bolaParada(i, "escanteio", "C"); }
