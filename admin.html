@@ -601,7 +601,8 @@ async function tela(aviso = "") {
         const chave32 = rng.embaralhar([...Array.from({ length: Math.floor(sorteados.length / 2) }, (_, k) => -(k + 1)), ...diretos]);
         // Supercopa, um intervalo antes da rodada 1: campeão da Série A x campeão da copa da temporada anterior (o mesmo clube: entra o vice da A)
         let [sa, sb2] = [daA(1), daCopa === daA(1) ? daA(2) : daCopa];
-        if (sa && sb2 && nivel[sa] && nivel[sb2]) {
+        // T1 sem Supercopa (dono, 27/11): campeão da A da T0 (bot) x campeão da copa (dono inativo) seria jogo de dois clubes sem técnico
+        if (liga.temporada !== 1 && sa && sb2 && nivel[sa] && nivel[sb2]) {
           if (nivel[sb2] > nivel[sa]) [sa, sb2] = [sb2, sa]; // joga no estádio maior
           const ini = Math.max(hora(-1), Date.now() + 60000);
           linhas.push({ liga_id: liga.id, grupo: "COPA", rodada: 100, fase: "copa", copa_fase: 0, chave: null, casa: sa, fora: sb2, inicio: iso(ini), fim: iso(ini + duracao * 60000) });

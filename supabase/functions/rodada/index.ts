@@ -3692,12 +3692,13 @@ const __rodada = (() => {
   // agenda: horários (ms) dos próximos jogos do clube, que o servidor carrega; sem ela (reprise no navegador), a tabela de jogosFora.
   const jogosNaLesao = (dias, agenda, desde) => agenda ? Math.max(1, agenda.filter(t => t < desde + dias * 86400000).length) : jogosFora(dias);
   const DIAS_PARA_BOT = 21; // dirigente sem acessar por tantos dias: o clube joga com a tática de bot
-  // Time sem técnico na temporada 0: bot, ou dono que não entrou desde a virada. Contra o time de um dono ativo, os jogadores dele rendem `fator`
-  // (perder para quem nem joga é chato, 30/10/2026); bot contra bot fica igual, e a liga de base não muda.
-  // ponytail: data da virada fixa, só vale para a T0; para repetir em toda virada, gravar a hora da virada na liga
+  // Time sem técnico: bot, ou dono há mais de DIAS_PARA_BOT dias sem entrar (o mesmo corte que põe a tática de bot), na hora do jogo.
+  // Contra o time de um dono ativo, os jogadores dele rendem `fator` (perder para quem nem joga é chato, 30/10/2026); entre dois sem técnico
+  // fica igual, e a liga de base não muda. Na T0 valia outra regra (sem entrar desde a virada, 27/10); da T1 em diante, esta (dono, 27/11:
+  // a McLaren, com o melhor elenco e o dono sumido desde 29/10, ganhou a copa da T0 com força cheia).
   const SEM_TECNICO = { temporada: 0, desde: "2026-10-27T00:00:00Z", fator: 0.8 };
-  const semTecnico = (clube, temporada) => temporada === SEM_TECNICO.temporada && !clube.extra
-    && (!clube.dono || !clube.ultimo_acesso || new Date(clube.ultimo_acesso) < new Date(SEM_TECNICO.desde));
+  const semTecnico = (clube, temporada, agora = Date.now()) => !clube.extra && (!clube.dono || !clube.ultimo_acesso
+    || (temporada === SEM_TECNICO.temporada ? new Date(clube.ultimo_acesso) < new Date(SEM_TECNICO.desde) : agora - new Date(clube.ultimo_acesso).getTime() > DIAS_PARA_BOT * 86400000));
   const rendeMenos = j => ({ ...j, at: j.at.map(a => a * SEM_TECNICO.fator) });
 
   // Turno e returno pelo método do círculo. ids: clubes do grupo. Devolve [{ rodada, casa, fora }].
@@ -3923,7 +3924,7 @@ const __rodada = (() => {
     // antes de PAPEIS_DESDE (ou sem temporada) ninguém joga com papel, nem o dirigente, nem o bot
     const semPapel = t => temporada >= PAPEIS_DESDE ? t : { ...t, escalacao: t.escalacao.map(({ papel, ...e }) => e) };
     const taticas = lados.map((l, i) => semPapel(l.humana || taticaBot(l.disponiveis, { mandante: i === 0 && !copa, forcaAdversario: lados[1 - i].previa, perfil: l.clube.perfil, chuva: clima.chuva })));
-    const sem = lados.map(l => partida.fase !== "base" && semTecnico(l.clube, temporada));
+    const sem = lados.map(l => partida.fase !== "base" && semTecnico(l.clube, temporada, agora));
     const times = lados.map((l, i) => {
       let t = taticas[i];
       if (sem[i] && !sem[1 - i]) t = { ...t, escalacao: t.escalacao.map(e => ({ ...e, j: rendeMenos(e.j) })), banco: (t.banco || []).map(rendeMenos) };
