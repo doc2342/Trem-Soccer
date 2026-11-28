@@ -285,7 +285,7 @@ const rodadasCompletas = daLiga("rodadasCompletas", B.rodadasCompletas);
 const partidasDoClube = daLiga("partidasDoClube", B.partidasDoClube);
 const recordesDaLiga = daLiga("recordesDaLiga", B.recordesDaLiga);
 const divisoesDaLiga = daLiga("divisoesDaLiga", B.divisoesDaLiga);
-import { classificacao, taticaDoDirigente, taticaDoAmistoso, climaDaPartida, efeitoDoClima, jogoGrande, vencedorDoConfronto } from "./src/rodada.js";
+import { classificacao, taticaDoDirigente, taticaDoAmistoso, climaDaPartida, efeitoDoClima, jogoGrande, vencedorDoConfronto, DIAS_PARA_BOT } from "./src/rodada.js";
 import { fraseDoPresidente, variacaoDaConfianca, posicaoPelosEsperados, CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { metasDaTemporada, confiancaDaTemporada, meusDireitos, meuPedidoExtra, pedirClubeExtra, ativarClube, minhasPendencias, entregarClubeExtra, marcarNaoRenovar, ultimaNovidade } from "./src/banco.js";
 import { salarioDeMercado, clausula, multaDe, valorDeHoje, dinheiro, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, PREMIO_MINIMO, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, valorNoAgente, extraDoAgente, VENDAS_PELO_AGENTE, faixaDaNegociacao, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, lugaresDoEstadio, NIVEL_MAXIMO_DO_ESTADIO, PRESTIGIO_MAXIMO, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, manutencaoExtraDoEstadio, COMIDA, comidaPorTorcedor, custoDeOperacao, FAIXAS_DO_IMPOSTO, AJUSTES_DO_INGRESSO, fatorDoIngresso } from "./src/economia.js";
@@ -736,6 +736,9 @@ async function telaClube(liga, clube) {
   const meusLeiloes = new Set(lancesLivres.filter(l => l.clube_id === clube.id).map(l => l.jogador_id)).size;
   const ateQuando = d => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const cPor = Object.fromEntries(clubes.map(c => [c.id, c])), humanos = clubes.filter(c => c.dono).length;
+  // dirigente inativo (dono, 27/11): o mesmo corte do jogo (semTecnico em rodada.js), visível para todo mundo; some quando ele voltar
+  const inativo = c => !!c && !!c.dono && !c.extra && (!c.ultimo_acesso || Date.now() - new Date(c.ultimo_acesso).getTime() > DIAS_PARA_BOT * 86400000);
+  const marcaInativo = c => inativo(c) ? `<b class="t-inativo" title="Dirigente sem entrar há mais de 21 dias: o time joga sem técnico e rende menos (0,8) contra quem tem dirigente ativo. Some quando ele voltar.">inativo</b>` : "";
   // Copa do Brasil: jogos e resultados liberados (sem a coluna ligas.copa, antes do 47_copa_calendario_e_chave.sql, não há copa)
   const copaTodos = (copaBruta || []).filter(p => cPor[p.casa] && cPor[p.fora]);
   const supercopa = copaTodos.find(p => p.fase !== "lib" && p.copa_fase === 0) || null, copaJogos = copaTodos.filter(p => p.fase !== "lib" && p.copa_fase > 0), libJogos = copaTodos.filter(p => p.fase === "lib" && p.grupo === "LIB"), sulJogos = copaTodos.filter(p => p.grupo === "SUL"), recopa = copaTodos.find(p => p.grupo === "REC") || null; // a Supercopa é um jogo de copa com fase 0, fora da chave (76_emprestimo_e_supercopa.sql)
@@ -4068,7 +4071,7 @@ ${historicoDaBase()}`}
             ${numero({ rotulo: "Força do onze", valor: forca == null ? "—" : f1(forca), legenda: "média do time provável" })}
             ${meu ? numero({ rotulo: "Torcida", valor: c.torcida != null ? c.torcida.toLocaleString("pt-BR") : "—", legenda: "torcedores" })
               : numero({ rotulo: "Contra você", valor: contraFeitos.length ? `${conta("V")}V · ${conta("E")}E · ${conta("D")}D` : "—", legenda: contraFeitos.length ? "nesta temporada" : "ainda não jogaram", tom: conta("V") > conta("D") ? "ok" : conta("V") < conta("D") ? "bad" : "" })}</div></div>`;
-          const quem = c.dono ? `${c.dirigente || "dirigente sem nome"}${c.ultimo_acesso ? ` · visto ${ateQuando(c.ultimo_acesso)}` : ""}` : `sem dono · o bot joga ${(e => /^sem /.test(e) ? e : "com " + e)(estiloDe(c))}`;
+          const quem = c.dono ? `${c.dirigente || "dirigente sem nome"}${c.ultimo_acesso ? ` · visto ${ateQuando(c.ultimo_acesso)}` : ""}${marcaInativo(c)}` : `sem dono · o bot joga ${(e => /^sem /.test(e) ? e : "com " + e)(estiloDe(c))}`;
           const topo = faixaFoco({ rotulo: `${nomeDoGrupo(c.grupo)}${c.pais ? " · " + c.pais : ""} · ${quem}`, titulo: c.nome,
             destaque: eu && eu.j ? `${pos + 1}º de ${tab.length}, ${pl(eu.pts, "ponto", "pontos")}.` : "Ainda não jogou nesta temporada.",
             frase: eu && eu.j ? `${eu.v}V · ${eu.e}E · ${eu.d}D em ${pl(eu.j, "jogo", "jogos")} de liga; ${pl(eu.gp, "gol", "gols")} marcados e ${eu.gc} sofridos.` : "", lado, numeros: fita })
@@ -4123,7 +4126,7 @@ ${historicoDaBase()}`}
             <details class="t-dobra"><summary>${rotulo(`Histórico · ${hist.length ? pl(hist.length, "temporada anterior", "temporadas anteriores") : "primeira temporada"} e maiores negócios`)}</summary>${temporadas}${negociosH}</details></div>`;
         };
         $("cvCorpo").innerHTML = visualNovo ? novo() : `${meu ? `<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="sec" id="cvVoltar">← Voltar</button></div>` : `<div class="card topo topo-cv" style="${coresDoClube(c)}">${svgEscudo(c.escudo, c.sigla, 64)}${svgUniforme({ ...c.uniforme, escudo: c.escudo, sigla: c.sigla, marca: marcas[id] }, 46)}
-            <div><h2 style="margin:0;font-size:20px">${esc(c.nome)}</h2><div>${c.dono ? esc(c.dirigente || "Dirigente sem nome") + (c.ultimo_acesso ? ` <span class="mut">· último acesso ${ateQuando(c.ultimo_acesso)}</span>` : "") : `<span class="mut">sem dono · o bot joga com ${estiloDe(c)}</span>`}</div>
+            <div><h2 style="margin:0;font-size:20px">${esc(c.nome)}${marcaInativo(c)}</h2><div>${c.dono ? esc(c.dirigente || "Dirigente sem nome") + (c.ultimo_acesso ? ` <span class="mut">· último acesso ${ateQuando(c.ultimo_acesso)}</span>` : "") : `<span class="mut">sem dono · o bot joga com ${estiloDe(c)}</span>`}</div>
               <div class="mut">${c.pais ? bandeira(c.pais) + " " + esc(c.pais) + " · " : ""}${esc(nomeDoGrupo(c.grupo))} · ${l.length} jogadores</div></div>
             <div class="patro-topo">${patroMaster(marcas[id])}</div>
             <button class="sec" id="cvVoltar" style="margin-left:auto">← Voltar</button></div>`}
@@ -4816,7 +4819,7 @@ ${historicoDaBase()}`}
     const campeonatos = `<div class="t-liga-topo"><div class="t-transf-filtro">${grupos.map(x => `<button type="button" data-lgrupo="${esc(x)}" class="${x === g ? "ligado" : ""}">${esc(curto(x))}${x === clube.grupo ? " <small>o seu</small>" : ""}</button>`).join("")}</div>
       <a class="t-botao t-botao-link" href="temporada.html?clube=${clube.id}">Relatório da temporada</a></div>`;
     const tabela = `<table class="t-tabela t-liga-tab"><tr><th></th><th class="t-esq">Clube</th><th>P</th><th>J</th><th class="t-lt-x">V</th><th class="t-lt-x">E</th><th class="t-lt-x">D</th><th class="t-lt-x">GP</th><th class="t-lt-x">GC</th><th>SG</th><th class="t-lt-x" title="Pontos esperados pelas chances criadas">PE</th><th class="t-lt-x">Forma</th></tr>
-      ${tab.map((t, i) => `<tr class="${faixas[i]}${t.clube.id === clube.id ? " t-eu" : ""}"><td>${i + 1}</td><td class="t-esq"><a class="t-lt-clube" href="#clube=${t.clube.id}" data-clube="${t.clube.id}">${svgEscudo(t.clube.escudo, t.clube.sigla, 22)}<span>${esc(t.clube.nome)}</span>${t.clube.dono ? `<i class="t-lt-hum" title="Clube com dirigente"></i>` : ""}</a></td>
+      ${tab.map((t, i) => `<tr class="${faixas[i]}${t.clube.id === clube.id ? " t-eu" : ""}"><td>${i + 1}</td><td class="t-esq"><a class="t-lt-clube" href="#clube=${t.clube.id}" data-clube="${t.clube.id}">${svgEscudo(t.clube.escudo, t.clube.sigla, 22)}<span>${esc(t.clube.nome)}</span>${t.clube.dono ? `<i class="t-lt-hum" title="Clube com dirigente"></i>` : ""}${marcaInativo(t.clube)}</a></td>
         <td><b>${t.pts}</b></td><td>${t.j}</td><td class="t-lt-x">${t.v}</td><td class="t-lt-x">${t.e}</td><td class="t-lt-x">${t.d}</td><td class="t-lt-x">${t.gp}</td><td class="t-lt-x">${t.gc}</td><td>${sg(t)}</td><td class="t-lt-x t-lt-pe">${f1(t.esp)}</td><td class="t-lt-x"><span class="t-forma">${forma(t.clube.id)}</span></td></tr>`).join("")}</table>
       ${legendaDoRecorte(faixas).replace(/<\/div>$/, "") || `<div class="t-recorte-legenda">`}<span class="t-lt-humleg">clube com dirigente</span></div>`;
     const po = playoffDoGrupo(partidas, res);
