@@ -220,7 +220,7 @@
 
 <script type="module">
 import { SEDES } from "./src/estadio.js";
-import { nomeDoGrupo, nomeDoPlayoff, PAISES, FASES_DA_COPA, ehCopa, nomeDaCopa, precoDoIngresso, ligaAtual, partidaPorId, clubesPorIds, lancesEGols, partidasDaCopa, relatorioDaPartida, partidasDoGrupo, clubesDaLiga, resultadosDe, estatisticasDaLiga } from "./src/banco.js";
+import { nomeDoGrupo, nomeDoPlayoff, PAISES, FASES_DA_COPA, nomearFases, ehCopa, nomeDaCopa, precoDoIngresso, ligaAtual, partidaPorId, clubesPorIds, lancesEGols, partidasDaCopa, relatorioDaPartida, partidasDoGrupo, clubesDaLiga, resultadosDe, estatisticasDaLiga } from "./src/banco.js";
 import { classificacao, fasesNoAr } from "./src/rodada.js";
 import { fraseDoPresidente, variacaoDaConfianca, posicaoPelosEsperados } from "./src/diretoria.js";
 import { metasDaTemporada, marcasDosClubes, valoresDaDivisao } from "./src/banco.js";
@@ -704,6 +704,7 @@ async function htmlDiretoria() {
   if (rodada) {
     // os resultados já estão na rodada (só os que já foram ao ar); liga e metas não mudam na rodada: guardadas na aba
     const liga = await daAba("liga", ligaAtual), agora = Date.now();
+    nomearFases(liga); // a liga pode vir da aba, sem passar pelo ligaAtual
     const rs = rodada.res.filter(r => !r.libera_em || new Date(r.libera_em).getTime() <= agora), ms = liga ? await daAba(`metas:${liga.id}:${liga.temporada}`, () => metasDaTemporada(liga.id, liga.temporada)) : [];
     tab = classificacao(rodada.clubes, rodada.ps, rs); metas = ms;
   }

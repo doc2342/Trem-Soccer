@@ -17,7 +17,7 @@ export const sair = () => sb.auth.signOut();
 export const ehAdmin = () => sb.rpc("eh_admin").then(ok);
 // temporada da liga lida por último: diz se a nota do pé fraco já vale no motor (doElenco)
 let temporadaDaLiga = null;
-export const ligaAtual = () => sb.from("ligas").select("*").order("id", { ascending: false }).limit(1).maybeSingle().then(ok).then(l => { temporadaDaLiga = l ? l.temporada : null; return l; });
+export const ligaAtual = () => sb.from("ligas").select("*").order("id", { ascending: false }).limit(1).maybeSingle().then(ok).then(l => { temporadaDaLiga = l ? l.temporada : null; nomearFases(l); return l; });
 // extra (96_seletor_de_clubes.sql): antes dele a coluna não existe e a leitura é refeita sem ela
 const comExtra = (consulta, campos) => consulta(campos + ", extra").then(r => r.error ? consulta(campos) : r).then(ok);
 export const clubesDaLiga = ligaId => comExtra(c => sb.from("clubes").select(c).eq("liga_id", ligaId).order("grupo").order("nome"), "id, grupo, divisao, dono, dirigente, nome, sigla, escudo, uniforme, perfil, assumido_em, ultimo_acesso");
@@ -307,6 +307,8 @@ export const nomeBaseDoGrupo = g => ({ A: "Brasileiro Série A", B: "Brasileiro 
   ARG: "Campeonato Argentino", URU: "Campeonato Uruguaio", COL: "Campeonato Colombiano", CHI: "Campeonato Chileno" })[g] || "Grupo " + g;
 // Copa do Brasil: nome de cada fase (copa_fase de 1 a 6) e prêmio, em mil, a quem entra nela (49_copa_premios_e_bilheteria.sql)
 export const FASES_DA_COPA = ["Supercopa", "Preliminar", "Fase de 32", "Oitavas", "Quartas", "Semifinal", "Final"];
+// menos de 32 clubes (182: os diretos entram nas oitavas): a fase 2 não tem 32, é a primeira fase, como na Copa do Brasil de verdade (dono, 28/11)
+export const nomearFases = l => { FASES_DA_COPA[2] = l && l.copa && +l.copa.entra === 3 ? "Primeira fase" : "Fase de 32"; };
 export const PREMIOS_DA_COPA = { fases: [0, 0, 50, 150, 300, 500], vice: 800, campeao: 2000 };
 // Libertadores (81_libertadores.sql): fase "lib", copa_fase 3 a 6 (oitavas a final, os mesmos números da copa). Prêmio, em mil, a quem entra na fase.
 export const PREMIOS_DA_LIB = { fases: [0, 0, 0, 0, 200, 300], vice: 700, campeao: 2500 };
