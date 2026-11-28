@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { criarRng } from "../src/rng.js";
 import { gerarElenco } from "../src/gerador.js";
 import { comNovos, notaBruta } from "../src/modelo.js";
-import { redistribuirPorPapel, papeisDaPosicao, notaNoPapel, sortearPapel, TETO_DA_FUNCAO } from "../src/papeis.js";
+import { redistribuirPorPapel, papeisDaPosicao, notaNoPapel, sortearPapel, TETO_DA_FUNCAO, perfilDaFuncao, TETO_MAXIMO_DA_FUNCAO } from "../src/papeis.js";
 
 // redistribuição: soma igual, teto, nota na posição igual (±0,05), nota na função não cai
 const nomes = JSON.parse(readFileSync(new URL("../dados/nomes.json", import.meta.url)));
@@ -20,6 +20,14 @@ for (const j0 of gerarElenco(criarRng(3), { nivel: 36, nomes, prefixoId: "r" }))
     assert.ok(notaNoPapel({ ...j, at }, j.pos, p) >= notaNoPapel(j, j.pos, p) - 1e-9);
   }
   assert.ok(papeisDaPosicao(j.pos).length === 0 || papeisDaPosicao(j.pos).includes(sortearPapel(criarRng(1), j.pos)));
+  // regra final (28/11): na função escolhida rende a nota de hoje, nota na posição igual, até ±15, e quem já rende não muda
+  for (const p of papeisDaPosicao(j.pos)) {
+    const r = perfilDaFuncao(j, j.pos, p), alvo = notaBruta(j.at, j.pos);
+    assert.ok(Math.abs(notaBruta(r.at, j.pos) - alvo) <= 0.05 + 1e-9, "nota na posição igual");
+    assert.ok(r.at.every((v, i) => Math.abs(v - j.at[i]) <= TETO_MAXIMO_DA_FUNCAO));
+    if (r.chegou) assert.ok(r.nota >= alvo - 0.05 && r.nota <= alvo + 1.5, "rende a nota de hoje, sem bônus grande");
+    if (notaNoPapel(j, j.pos, p) >= alvo - 0.05) assert.deepStrictEqual(r.at, j.at, "quem já rende não muda");
+  }
 }
 
 let PGlite;

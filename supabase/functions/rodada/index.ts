@@ -1002,6 +1002,18 @@ const __papeis = (() => {
     }
     return x;
   }
+  // Função da T1, regra final (dono, 28/11): na função escolhida o jogador passa a render a nota de hoje (a nota na posição, que é a do mercado e
+  // continua igual). Muda só o necessário: o menor teto (de 1 a tetoMax) com que a redistribuição alcança a nota de hoje na função; quem já
+  // rende isso não muda. Se nem tetoMax alcança (≈5% das combinações, funções muito diferentes da padrão), fica o melhor perfil com tetoMax.
+  // Devolve { at, alvo, nota, chegou }.
+  const TETO_MAXIMO_DA_FUNCAO = 15;
+  function perfilDaFuncao(j, pos, papel, tetoMax = TETO_MAXIMO_DA_FUNCAO) {
+    const alvo = notaBruta(j.at, pos), nota = at => notaNoPapel({ ...j, at }, pos, papel);
+    if (!papelValido(pos, papel) || nota(j.at) >= alvo - 0.05) return { at: j.at.slice(), alvo, nota: nota(j.at), chegou: true };
+    let at = j.at;
+    for (let t = 1; t <= tetoMax; t++) { at = redistribuirPorPapel(j.at, pos, papel, t); if (nota(at) >= alvo - 0.05) return { at, alvo, nota: nota(at), chegou: true }; }
+    return { at, alvo, nota: nota(at), chegou: false };
+  }
   // função sorteada para bot e dono inativo: a padrão com peso 0,4, as outras da posição divididas por igual
   function sortearPapel(rng, pos) {
     const lista = papeisDaPosicao(pos);
@@ -1010,7 +1022,7 @@ const __papeis = (() => {
     const outras = lista.filter(p => p !== PAPEL_PADRAO[pos]);
     return outras[Math.floor(rng.n() * outras.length)];
   }
-  return { PAPEIS_DESDE, espelharLado, PAPEIS, manchaDoPapel, PAPEL_PADRAO, papeisDaPosicao, papelValido, mapasDoPapel, notaNoPapel, gastoDoPapel, TETO_DA_FUNCAO, redistribuirPorPapel, sortearPapel };
+  return { PAPEIS_DESDE, espelharLado, PAPEIS, manchaDoPapel, PAPEL_PADRAO, papeisDaPosicao, papelValido, mapasDoPapel, notaNoPapel, gastoDoPapel, TETO_DA_FUNCAO, redistribuirPorPapel, TETO_MAXIMO_DA_FUNCAO, perfilDaFuncao, sortearPapel };
 })();
 
 const __saude = (() => {

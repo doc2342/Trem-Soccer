@@ -18,7 +18,7 @@
 
 <script type="module">
 import { criarRng } from "./src/rng.js";
-import { redistribuirPorPapel, sortearPapel, papelValido } from "./src/papeis.js";
+import { perfilDaFuncao, sortearPapel, papelValido } from "./src/papeis.js";
 import { melhorPapel } from "./src/bot.js";
 import { sb } from "./src/banco.js";
 import { SEDES, FINAIS } from "./src/estadio.js";
@@ -328,7 +328,7 @@ async function tela(aviso = "") {
       : `O sorteio desta temporada sai quando a primeira final for marcada.`;
     const manutencao = item("Backup", "Uma cópia no servidor ou neste computador.", `<button type="button" class="t-botao" id="backupServidor">Backup no servidor</button><button type="button" class="t-botao" id="baixarCopia">Baixar uma cópia</button>`)
       + item("Contratos", "Salários e contratos iniciais para quem ainda não tem.", `<button type="button" class="t-botao" id="contratos">Definir</button>`)
-      + (liga.temporada === 1 && !liga.funcoes_aplicadas ? item("Funções da T1", "No dia combinado com a turma (precisa do 190 para a troca não custar entrosamento): puxa o perfil de cada jogador para a função (a escolhida pelo dirigente; quem não escolheu, a melhor do perfil; bot e inativo, sorteada). Nota na posição igual, ±8 por atributo. Uma vez só.", `<button type="button" class="t-botao" id="aplicarFuncoes">Aplicar as funções da T1</button>`) : "")
+      + (liga.temporada === 1 && !liga.funcoes_aplicadas ? item("Funções da T1", "No dia combinado com a turma (precisa do 190 para a troca não custar entrosamento): na função de cada jogador (a escolhida pelo dirigente; quem não escolheu, a melhor do perfil; bot e inativo, sorteada) ele passa a render a nota de hoje; a nota na posição não muda; cada atributo muda só o necessário, até ±15. Uma vez só.", `<button type="button" class="t-botao" id="aplicarFuncoes">Aplicar as funções da T1</button>`) : "")
       + (liga.temporada >= ATRIBUTOS_DESDE ? item("Atributos novos", "Passe longo, Movimentação e Decisões para quem ainda não tem; refaz a foto do início da temporada.", `<button type="button" class="t-botao" id="entregarAtributos">Entregar atributos novos</button>`) : "")
       + item("Foto do início", "Atributos, nota e experiência de cada jogador, para a evolução da temporada (aba Treino). A virada tira sozinha; use se a temporada ficou sem (a T0). Refazer apaga a anterior.", `<button type="button" class="t-botao" id="fotoInicio">Tirar a foto</button><label class="t-botao">Foto de um backup<input type="file" id="fotoBackup" accept=".gz,.json" hidden></label>`)
       + item("Outros países", Object.entries(PAISES).map(([g, p]) => `${p}: ${clubes.filter(c => c.grupo === g).length}`).join(" · "), `<button type="button" class="t-botao" id="criarPaises" ${paises ? "disabled" : ""}>Criar os que faltam</button>`)
@@ -840,7 +840,7 @@ async function tela(aviso = "") {
         const papel = escolhida ? j.funcao_t1 : dono ? (melhorPapel(j, j.pos) || {}).papel : sortearPapel(criarRng(liga.id * 1000003 + j.id), j.pos);
         if (!papel) return null;
         quem[escolhida ? "escolhida" : dono ? "melhor" : "sorteada"]++;
-        return { id: j.id, at: redistribuirPorPapel(j.at, j.pos, papel), papel };
+        return { id: j.id, at: perfilDaFuncao(j, j.pos, papel).at, papel };
       }).filter(Boolean));
       alert(`Funções aplicadas a ${n} jogadores (${quem.escolhida} escolhidas pelos dirigentes, ${quem.melhor} pela melhor do perfil, ${quem.sorteada} sorteadas).`);
     } catch (e) { alert("Não deu: " + e.message + " (o 189_funcao_da_t1.sql já foi executado?)"); $("aplicarFuncoes").disabled = false; }
