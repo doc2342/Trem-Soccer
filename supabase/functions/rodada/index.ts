@@ -3080,7 +3080,8 @@ const __motor = (() => {
         function bolaLonga(o) {
           const zl = o.para, AE = G.aereo, alto = j => j.at[A.pos] + j.at[A.for], lanca = portador;
           // ponytail: sem o atributo Altura (o pacote aéreo o pede); entra aqui se for criado
-          const nosso = sortearPeso(rng, atk.zonas[zl], x => x.w * alto(x.jog)).jog, deles = (sortearPeso(rng, def.zonasDef[espelho(zl)], x => x.w * alto(x.jog)) || {}).jog;
+          // quem lança não é o alvo: cada jogador ocupa várias zonas, e ele podia sair no sorteio da zona de destino (28/11, teste_mecanicas 1)
+          const alvos = atk.zonas[zl].filter(x => x.jog !== lanca), nosso = sortearPeso(rng, alvos.length ? alvos : atk.zonas[zl], x => x.w * alto(x.jog)).jog, deles = (sortearPeso(rng, def.zonasDef[espelho(zl)], x => x.w * alto(x.jog)) || {}).jog;
           const l = AE.base + AE.lancador * (lanca.at[A.plo] - 25) / 25 + (atual === "1E" || atual === "1D" ? G.longa.ladoZagueiro : 0)
             + AE.inclinacao * Math.log((alto(nosso) + AE.vazio) / ((deles ? alto(deles) : 0) + AE.vazio));
           const p1 = 1 / (1 + Math.exp(-l)), ganhou = !deles || rng.chance(p1);
