@@ -1735,6 +1735,9 @@ async function telaClube(liga, clube) {
       ${ev.some(x => x.atributos < 0) ? `<p class="t-fajuda">Atributos em vermelho com a nota parada: o jogador chegou ao teto. Daí o treino não sobe mais a nota, só troca atributos (o do foco sobe e outro que pesa na posição desce para pagar), e a soma pode cair. Para ele parar de mexer, marque "manter o perfil" na ficha dele.</p>` : ""}
       ${ev.length > 5 ? `<p class="t-fajuda"><a class="lk" onclick="this.closest('section').querySelectorAll('.t-evo[hidden]').forEach(x => x.hidden = false); this.parentNode.remove()">ver todos os ${ev.length}</a></p>` : ""}</section>`; };
   // Mata-mata da base (Copinha e Libertadores Juvenil): a mesma chave, com fases numeradas como as da Copa
+  // os diretos entram na fase seguinte à primeira jogada: fase de 32 depois da preliminar, oitavas com menos de 32 clubes (192)
+  const faseDosDiretos = jogos => (jogos && jogos.length ? Math.min(...jogos.map(p => p.copinha_fase)) : 1) + 1;
+  const naFaseDosDiretos = jogos => (f => (f === 3 ? "nas " : "na ") + FASES_DA_COPA[f].toLowerCase())(faseDosDiretos(jogos));
   const cartaoDeMataMata = (jogos, titulo, vazio, diretos, regrasProprias) => {
     if (jogos == null) return "";
     const regras = regrasProprias || `<div class="mut" style="font-size:12px">Mata-mata com os 50 clubes, nas mesmas datas da Copa do Brasil e com o time da base (juvenis, profissionais formados no clube de até 21 anos e garotos da escolinha). Empate vai direto aos pênaltis. Sem lesão nem cartão; quem joga 45 minutos ganha o bônus de treino. O campeão recebe ${dinheiro(200)} e o vice ${dinheiro(100)}, do fundo da liga.</div>`;
@@ -1747,7 +1750,7 @@ async function telaClube(liga, clube) {
     const meus = jogos.filter(p => p.casa === clube.id || p.fora === clube.id), ult = meus[meus.length - 1], final = jogos.find(p => p.copinha_fase === 6 && p.vencedor);
     const direto = !meus.length && (diretos || []).map(Number).includes(clube.id);
     const situacao = final ? `🏆 Campeão: ${lk(final.vencedor)}.${final.vencedor === clube.id ? " É o seu clube!" : ""}`
-      : !meus.length ? (direto ? `Seu clube entra direto na ${FASES_DA_COPA[2].toLowerCase()}.` : "Seu clube não está na chave.")
+      : !meus.length ? (direto ? `Seu clube entra direto ${naFaseDosDiretos(jogos)}.` : "Seu clube não está na chave.")
       : !ult.processada ? `Próximo jogo: ${FASES_DA_COPA[ult.copinha_fase].toLowerCase()}, ${lk(ult.casa)} x ${lk(ult.fora)}, ${quandoC(ult.inicio)}.`
       : ult.vencedor === clube.id ? `Seu clube passou ${ult.copinha_fase === 3 ? "das" : "da"} ${FASES_DA_COPA[ult.copinha_fase].toLowerCase()} e espera o sorteio.` : `Seu clube caiu ${ult.copinha_fase === 3 ? "nas" : "na"} ${FASES_DA_COPA[ult.copinha_fase].toLowerCase()}.`;
     return `<div class="card"><h2>${titulo} <span class="tag">${FASES_DA_COPA[ultima]}</span></h2><div>${situacao}</div>
@@ -2176,7 +2179,7 @@ async function telaClube(liga, clube) {
     const meus = jogos.filter(p => p.casa === clube.id || p.fora === clube.id).sort((a, b) => a.copinha_fase - b.copinha_fase), ult = meus[meus.length - 1];
     const adv = p => (cPor[p.casa === clube.id ? p.fora : p.casa] || {}).nome || "—";
     if (!jogos.length) return { valor: "—", legenda: "chave a sortear" };
-    if (!ult) return (diretos || []).map(Number).includes(clube.id) ? { valor: FASES_DA_COPA[2], legenda: "entra direto" } : { valor: "Fora", legenda: "não está na chave" };
+    if (!ult) return (diretos || []).map(Number).includes(clube.id) ? { valor: FASES_DA_COPA[faseDosDiretos(jogos)], legenda: "entra direto" } : { valor: "Fora", legenda: "não está na chave" };
     if (!ult.processada || ult.gols_casa == null) return { valor: FASES_DA_COPA[ult.copinha_fase], legenda: `x ${adv(ult)} · ${dia(ult.inicio)}` };
     if (ult.vencedor !== clube.id) return { valor: "Eliminado", legenda: `${naFase(ult.copinha_fase)}, x ${adv(ult)}`, tom: "bad" };
     return ult.copinha_fase === 6 ? { valor: "Campeão", legenda: `x ${adv(ult)} na final`, tom: "ok" } : { valor: FASES_DA_COPA[ult.copinha_fase + 1], legenda: "classificado", tom: "ok" };
@@ -2237,7 +2240,7 @@ async function telaClube(liga, clube) {
     const mataMata = (l, rot, vazio, vagas32, extra = "", marca = "") => l == null ? "" : `<section class="t-secao t-copa">${rotulo(rot)}
       ${l.length ? comMarca(desenharChave(l, [1, 2, 3, 4, 5, 6].filter(f => f >= Math.min(...l.map(p => p.copinha_fase))), p => p.copinha_fase, p => feito(p) ? p : null, p => p.vencedor, vagas32, undefined, linkDaBase), marca) : ""}
       <p class="t-fajuda">${l.length ? "" : vazio + " "}${regras}${extra}</p></section>`;
-    const copinhaSec = mataMata(copinha, `Copinha · os 50 clubes, nas datas da Copa do Brasil · campeão ${dinheiro(200)}, vice ${dinheiro(100)}`, "O sorteio sai quando o calendário da temporada for gerado.", liga.copa ? liga.copa.copinha_chave32 : null, "", "Copinha");
+    const copinhaSec = mataMata(copinha, `Copinha · os clubes do Brasil, nas datas da Copa do Brasil · campeão ${dinheiro(200)}, vice ${dinheiro(100)}`, "O sorteio sai quando o calendário da temporada for gerado.", liga.copa ? liga.copa.copinha_chave32 : null, "", "Copinha");
     const libSec = mataMata(libJuvenil, `Libertadores Juvenil · 16 clubes, nas datas da Libertadores · campeão ${dinheiro(300)}, vice ${dinheiro(150)}`, "Sai com o calendário da temporada, nas datas da Libertadores.", null,
       ` Vagas pela temporada anterior: 8 do Brasil (campeões dos grupos da liga de base e da Copinha; se algum se repetir, as melhores campanhas do grupo A) e os 2 primeiros de cada país de fora, que jogam com garotos de uma base de nível ${CONFIG_LIGA_DE_BASE.nivelDeFora}. Nas oitavas, sempre Brasil x estrangeiro.`);
     // campeões: uma temporada por vez, da mais recente
