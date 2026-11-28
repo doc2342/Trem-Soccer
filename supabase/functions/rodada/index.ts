@@ -1014,6 +1014,12 @@ const __papeis = (() => {
     for (let t = 1; t <= tetoMax; t++) { at = redistribuirPorPapel(j.at, pos, papel, t); if (nota(at) >= alvo - 0.05) return { at, alvo, nota: nota(at), chegou: true }; }
     return { at, alvo, nota: nota(at), chegou: false };
   }
+  // Encaixe na função (dono, 28/11: "deveria ser 1 nota apenas"): a tela mostra só a nota do jogador (a da posição, que define o preço) e, para
+  // a função, um rótulo pela distância entre o que ele rende nela e essa nota. Devolve { rotulo, classe, d }.
+  function encaixeNaFuncao(j, pos, papel) {
+    const d = notaNoPapel(j, pos, papel) - notaBruta(j.at, pos);
+    return d >= -0.5 ? { rotulo: "ótimo", classe: "ok", d } : d >= -2 ? { rotulo: "bom", classe: "", d } : d >= -4 ? { rotulo: "razoável", classe: "t-atencao", d } : { rotulo: "ruim", classe: "bad", d };
+  }
   // função sorteada para bot e dono inativo: a padrão com peso 0,4, as outras da posição divididas por igual
   function sortearPapel(rng, pos) {
     const lista = papeisDaPosicao(pos);
@@ -1022,7 +1028,7 @@ const __papeis = (() => {
     const outras = lista.filter(p => p !== PAPEL_PADRAO[pos]);
     return outras[Math.floor(rng.n() * outras.length)];
   }
-  return { PAPEIS_DESDE, espelharLado, PAPEIS, manchaDoPapel, PAPEL_PADRAO, papeisDaPosicao, papelValido, mapasDoPapel, notaNoPapel, gastoDoPapel, TETO_DA_FUNCAO, redistribuirPorPapel, TETO_MAXIMO_DA_FUNCAO, perfilDaFuncao, sortearPapel };
+  return { PAPEIS_DESDE, espelharLado, PAPEIS, manchaDoPapel, PAPEL_PADRAO, papeisDaPosicao, papelValido, mapasDoPapel, notaNoPapel, gastoDoPapel, TETO_DA_FUNCAO, redistribuirPorPapel, TETO_MAXIMO_DA_FUNCAO, perfilDaFuncao, encaixeNaFuncao, sortearPapel };
 })();
 
 const __saude = (() => {
