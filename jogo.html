@@ -1094,12 +1094,18 @@ async function telaClube(liga, clube) {
     // A preliminar sai da árvore (com ela a 1ª coluna tem mais jogos que a seguinte e a chave fica torta e comprida) e vira uma grade abaixo.
     // Com a chave fixa, a fase de 32 ainda vazia já mostra as vagas: o clube direto ou o vencedor do jogo da preliminar.
     const prel = fases[0] === 1 && fases.length > 1 ? por[1] : null, arvore = prel ? fases.slice(1) : fases;
-    const vaga = x => { const j = x < 0 && prel.find(p => p.chave === -x), w = x > 0 ? x : j && venc(j);
+    // menos de 32 clubes (182): os diretos entram nas oitavas e vagas32 traz as 16 vagas delas (-k = vencedor do jogo k da fase de 32);
+    // a coluna da fase de 32 mostra, na ordem das vagas, cada jogo ou o clube direto, e a chave fica reta
+    const diretos = !prel && fixa && arvore[0] === 2 && Array.isArray(vagas32) && vagas32.length === 16 && por[2].length < 16;
+    const origem = prel || (diretos ? por[2] : null), faseDasVagas = prel ? 2 : 3;
+    const vaga = x => { const j = x < 0 && origem.find(p => p.chave === -x), w = x > 0 ? x : j && venc(j);
       return w ? `<div class="ch-t ${w === clube.id ? "ch-eu" : ""}">${escudo(w)}<span>${nome(w)}</span><b></b></div>` : `<div class="ch-t"><span><i>${j ? `${sigla(j.casa)} ou ${sigla(j.fora)}` : "preliminar"}</i></span><b></b></div>`; };
-    const vazio = (f, i) => f === 2 && prel && Array.isArray(vagas32) && vagas32.length === 32 ? `<div class="ch-j ch-vazio ch-vaga">${vaga(+vagas32[2 * i])}${vaga(+vagas32[2 * i + 1])}</div>` : `<div class="ch-j ch-vazio">${fixa ? "a definir" : "a sortear"}</div>`;
+    const direto = (id, largo) => `<div class="ch-j ch-vazio ch-vaga"><div class="ch-t ${id === clube.id ? "ch-eu" : ""}">${escudo(id)}<span title="${nome(id)}">${largo ? nome(id) : sigla(id)}</span><b></b></div><div class="ch-t"><span><i>direto nas oitavas</i></span><b></b></div></div>`;
+    const vazio = (f, i) => f === faseDasVagas && origem && Array.isArray(vagas32) && vagas32.length === (prel ? 32 : 16) ? `<div class="ch-j ch-vazio ch-vaga">${vaga(+vagas32[2 * i])}${vaga(+vagas32[2 * i + 1])}</div>` : `<div class="ch-j ch-vazio">${fixa ? "a definir" : "a sortear"}</div>`;
     // espelhada: a metade de cima de cada fase à esquerda, a de baixo à direita (colunas na ordem inversa) e a final no centro
     const coluna = (f, metade) => { const n = 2 ** (6 - f), ini = metade === 1 ? n / 2 : 0, fim = metade === 0 ? n / 2 : n;
-      const itens = por[f].length ? por[f].slice(ini * por[f].length / n, fim * por[f].length / n).map(p => caixa(p, f === atual)) : Array.from({ length: fim - ini }, (_, i) => vazio(f, ini + i));
+      const itens = f === 2 && diretos ? vagas32.slice(ini, fim).map(x => x > 0 ? direto(x, f === atual) : (p => p ? caixa(p, f === atual) : vazio(f, 0))(por[2].find(p => p.chave === -x)))
+        : por[f].length ? por[f].slice(ini * por[f].length / n, fim * por[f].length / n).map(p => caixa(p, f === atual)) : Array.from({ length: fim - ini }, (_, i) => vazio(f, ini + i));
       return `<div class="ch-col ${f === 6 ? "ch-final" : ""} ${f === atual ? "ch-ponta" : ""}"><div class="ch-f">${f === 6 && !visualNovo ? "🏆 " : ""}${FASES_DA_COPA[f]}${sub(f) ? `<small>${sub(f)}</small>` : ""}</div><div class="ch-jogos">${itens.join("")}${f === 6 && por[6][0] && venc(por[6][0]) ? `<div class="ch-campeao">Campeão<b>${nome(venc(por[6][0]))}</b></div>` : ""}</div></div>`; };
     const atual = arvore.filter(f => por[f].length).pop() || arvore[0];
     const lados = arvore.filter(f => f < 6);
