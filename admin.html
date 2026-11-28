@@ -728,7 +728,9 @@ async function tela(aviso = "") {
       const [talentos, resultados, lucros] = await Promise.all([talentosDaLiga(), resultadosDe(partidas.map(p => p.id), true), lucrosDaTemporada(liga.id)]);
       const lucroDe = Object.fromEntries(lucros.map(x => [x.clube_id, x]));
       // imposto previsto: lucro da temporada já lançado, mais o prêmio, menos o prêmio antecipado
-      const impostoDe = x => { const l = lucroDe[x.clube_id]; return l ? impostoDoLucro(l.lucro + x.premio - l.antecipado, l.teto) : 0; };
+      // com a temporada já fechada pelo servidor (145), o prêmio e o antecipado já estão nos lançamentos: somar de novo dobrava o imposto (28/11: 126 mi previstos, 27 mi cobrados)
+      const fechada = liga.temporada_fechada === liga.temporada;
+      const impostoDe = x => { const l = lucroDe[x.clube_id]; return l ? impostoDoLucro(fechada ? l.lucro : l.lucro + x.premio - l.antecipado, l.teto) : 0; };
       const comLivres = (await livresDaLiga(liga.id)) != null; // o SQL 21 já foi executado?
       const safras = {}; (await safrasRecentes(liga.id)).forEach(x => { safras[x.clube_id] = Math.max(safras[x.clube_id] || 0, x.temporada); }); // quem ganhou talento raro há pouco concorre com metade do peso
       const taticas = Object.fromEntries((await taticasDe(lista.filter(c => c.dono).map(c => c.id))).map(t => [t.clube_id, (t.dados || {}).vagas || []])); // a base puxa para as posições que o clube usa
