@@ -43,7 +43,7 @@ export const PAPEIS = {
   },
   construtor: {
     nome: "Construtor", faz: "Leva a bola da defesa ao meio pelo lado, com passe e criatividade.", custa: "Não chega ao fundo para cruzar e marca menos que o Fixo.",
-    pesos: { pas: 17, vel: 14, des: 13, pos: 11, dom: 10, mar: 10, cri: 9, res: 7, cru: 3, equ: 3, dri: 3 }, pesosT1: { pas: 15, vel: 12, des: 11, pos: 10, dom: 9, mar: 9, cri: 8, res: 6, plo: 6, dec: 5, cru: 3, equ: 3, dri: 3 },
+    pesos: { pas: 17, vel: 14, des: 13, pos: 11, dom: 10, mar: 10, cri: 9, res: 7, cru: 3, equ: 3, dri: 3 }, pesosT1: { pas: 18, vel: 12, des: 11, pos: 10, dom: 9, mar: 9, cri: 8, res: 6, dec: 8, cru: 3, equ: 3, dri: 3 },
     mapas: {
       DR: { com: { AD: 0.05, MD: 0.40, DC: 0.10, DD: 0.45 }, sem: { MD: 0.30, DC: 0.15, DD: 0.55 } },
       WBR: { com: { AD: 0.10, MC: 0.10, MD: 0.50, DD: 0.30 }, sem: { MD: 0.45, DC: 0.10, DD: 0.45 } },
@@ -58,7 +58,7 @@ export const PAPEIS = {
   invertido: {
     nome: "Invertido", faz: "Com a bola, fecha por dentro e vira um volante a mais; sem ela, volta para o lado.", custa: "Na perda da bola, o corredor fica vazio até ele voltar, e cruza pouco.",
     // Velocidade 8→11 e Resistência 4→8 em 30/10 (fontes do dono: vai e volta entre o meio e o lado o jogo todo), tirados de Equilíbrio, Criatividade, Agressividade e Força
-    pesos: { pas: 17, des: 15, pos: 13, dom: 11, vel: 11, mar: 10, res: 8, equ: 7, cri: 6, agr: 2 }, pesosT1: { pas: 16, des: 14, pos: 12, dom: 10, vel: 10, mar: 9, res: 7, equ: 6, dec: 6, cri: 5, plo: 3, agr: 2 },
+    pesos: { pas: 17, des: 15, pos: 13, dom: 11, vel: 11, mar: 10, res: 8, equ: 7, cri: 6, agr: 2 }, pesosT1: { pas: 18, des: 14, pos: 12, dom: 10, vel: 10, mar: 9, res: 7, equ: 6, dec: 7, cri: 5, agr: 2 },
     mapas: {
       DR: { com: { MC: 0.35, MD: 0.10, DC: 0.15, DD: 0.40 }, sem: { MC: 0.10, MD: 0.20, DC: 0.15, DD: 0.55 } },
       WBR: { com: { AC: 0.10, MC: 0.40, MD: 0.25, DD: 0.25 }, sem: { MC: 0.15, MD: 0.40, DD: 0.45 } },
@@ -113,7 +113,7 @@ export const PAPEIS = {
   },
   garcom: {
     nome: "Garçom", faz: "Abre o campo e cruza; sem a bola, volta para ajudar o lateral.", custa: "Finaliza pouco e precisa de alvo na área (Pivô, Matador, quem chega).",
-    pesos: { cru: 18, pas: 12, vel: 12, res: 10, dom: 9, des: 9, dri: 8, cri: 8, pos: 6, equ: 6, mar: 2 }, pesosT1: { cru: 16, pas: 11, vel: 10, res: 9, dom: 8, des: 8, dri: 7, cri: 7, pos: 5, equ: 5, dec: 5, mov: 4, plo: 3, mar: 2 },
+    pesos: { cru: 18, pas: 12, vel: 12, res: 10, dom: 9, des: 9, dri: 8, cri: 8, pos: 6, equ: 6, mar: 2 }, pesosT1: { cru: 16, pas: 13, vel: 10, res: 9, dom: 8, des: 8, dri: 7, cri: 7, pos: 5, equ: 5, dec: 6, mov: 4, mar: 2 },
     grade: {
       RW: { com: { "4D": 0.45, "5D": 0.3, "3D": 0.15, "4d": 0.1 }, sem: { "3D": 0.4, "4D": 0.35, "2D": 0.15, "3d": 0.1 } },
       AMR: { com: { "4D": 0.5, "5D": 0.2, "3D": 0.2, "4d": 0.1 }, sem: { "3D": 0.45, "4D": 0.35, "2D": 0.1, "4d": 0.1 } },
@@ -129,7 +129,7 @@ export const PAPEIS = {
   },
   articulador: {
     nome: "Articulador", faz: "Armador aberto: vem para o meio-espaço, gira a bola e dá o passe.", custa: "Não ataca o fundo: o lado precisa de um lateral que chegue.",
-    pesos: { pas: 16, cri: 14, dom: 13, dri: 11, vel: 9, equ: 8, pos: 7, cru: 6, lon: 5, res: 4, fin: 4, des: 3 }, pesosT1: { pas: 14, cri: 12, dom: 11, dri: 9, vel: 8, dec: 8, equ: 7, pos: 6, cru: 5, lon: 4, mov: 4, res: 3, fin: 3, des: 3, plo: 3 },
+    pesos: { pas: 16, cri: 14, dom: 13, dri: 11, vel: 9, equ: 8, pos: 7, cru: 6, lon: 5, res: 4, fin: 4, des: 3 }, pesosT1: { pas: 16, cri: 12, dom: 11, dri: 9, vel: 8, dec: 9, equ: 7, pos: 6, cru: 5, lon: 4, mov: 4, res: 3, fin: 3, des: 3 },
     grade: { AMR: { com: { "4d": 0.35, "4D": 0.3, "3d": 0.2, "3D": 0.15 }, sem: MANCHAS.AMR.sem }, MR: { com: { "3d": 0.3, "3D": 0.3, "4d": 0.2, "4D": 0.2 }, sem: MANCHAS.MR.sem } },
     gasto: { AMR: 1, MR: 1 },
   },
@@ -143,11 +143,11 @@ export const PAPEIS = {
   // desloca (avanca: da faixa 1, a parte que vai para a faixa 2 do mesmo corredor; espalha: a que vai para os corredores vizinhos da faixa 1)
   xerife: {
     nome: "Xerife", faz: "Fica no centro da defesa, ganha o cruzamento alto e bloqueia o chute.", custa: "Sai pouco jogando; se for lento, sofre com a bola em profundidade.",
-    pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 18, mar: 13, des: 12, pas: 11, cab: 11, for: 7, vel: 6, com: 6, dom: 5, dec: 5, agr: 3, plo: 3 }, gasto: { DC: 1 },
+    pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 18, mar: 13, des: 12, pas: 13, cab: 11, for: 7, vel: 6, com: 6, dom: 5, dec: 6, agr: 3 }, gasto: { DC: 1 },
   },
   tecnico: {
     nome: "Técnico", faz: "Sai jogando: pisa no meio com a bola, a bola gira curta e segura por ele, e conduz para soltar um colega.", custa: "Marca menos e ganha pouco pelo alto; contra pressão alta, o erro dele sai perto do gol.",
-    pesos: { pas: 19, pos: 18, des: 13, mar: 13, dom: 9, cri: 8, dri: 6, com: 5, cab: 4, vel: 3, for: 2 }, pesosT1: { pas: 16, pos: 16, des: 11, mar: 11, dom: 8, plo: 8, cri: 7, dec: 6, dri: 5, com: 4, cab: 3, vel: 3, for: 2 },
+    pesos: { pas: 19, pos: 18, des: 13, mar: 13, dom: 9, cri: 8, dri: 6, com: 5, cab: 4, vel: 3, for: 2 }, pesosT1: { pas: 20, pos: 16, des: 11, mar: 11, dom: 8, cri: 7, dec: 10, dri: 5, com: 4, cab: 3, vel: 3, for: 2 },
     desloca: { DC: { com: { avanca: 0.2 } } }, gasto: { DC: 1 },
   },
   combativo: {
@@ -157,18 +157,18 @@ export const PAPEIS = {
   },
   libero: {
     nome: "Líbero", faz: "Sobra atrás, cobre os lados e corta a bola em profundidade; com a bola, conduz para o meio.", custa: "Quebra a linha de impedimento e deixa menos gente no centro da área.",
-    pesos: { pos: 19, pas: 14, des: 13, vel: 12, mar: 10, com: 9, dom: 7, cab: 5, equ: 5, cri: 3, dri: 3 }, pesosT1: { pos: 16, pas: 12, des: 11, vel: 10, mar: 9, com: 8, plo: 8, dom: 6, dec: 6, cab: 4, equ: 4, cri: 3, dri: 3 },
+    pesos: { pos: 19, pas: 14, des: 13, vel: 12, mar: 10, com: 9, dom: 7, cab: 5, equ: 5, cri: 3, dri: 3 }, pesosT1: { pos: 16, pas: 16, des: 11, vel: 10, mar: 9, com: 8, dom: 6, dec: 10, cab: 4, equ: 4, cri: 3, dri: 3 },
     desloca: { DC: { com: { avanca: 0.25 }, sem: { espalha: 0.3 } } }, gasto: { DC: 1 },
   },
   // Volantes (passo 3 da revisão; fichas de 28 e 29/10). A mancha do volante (um ou dupla) deslocada entre faixas (faixas: [de, para, parte], no mesmo
   // corredor, em ordem)
   primeirovolante: {
     nome: "Primeiro volante", faz: "Fica na frente da zaga: centro da saída de bola e o primeiro a reagir na perda.", custa: "Quase não chega ao ataque: rende com um Distribuidor ou um Box-to-box ao lado.",
-    pesos: { pos: 17, pas: 15, des: 15, dom: 11, mar: 8, equ: 7, com: 6, for: 6, res: 6, agr: 4, cri: 3, cab: 2 }, pesosT1: { pos: 14, pas: 13, des: 13, dec: 12, dom: 9, mar: 7, equ: 6, com: 5, for: 5, res: 5, plo: 4, agr: 3, cri: 2, cab: 2 }, gasto: { DMC: 1 },
+    pesos: { pos: 17, pas: 15, des: 15, dom: 11, mar: 8, equ: 7, com: 6, for: 6, res: 6, agr: 4, cri: 3, cab: 2 }, pesosT1: { pos: 14, pas: 15, des: 13, dec: 14, dom: 9, mar: 7, equ: 6, com: 5, for: 5, res: 5, agr: 3, cri: 2, cab: 2 }, gasto: { DMC: 1 },
   },
   distribuidor: {
     nome: "Distribuidor", faz: "Desce entre os zagueiros para receber e inverte o jogo para o lado vazio.", custa: "Sem a bola, protege menos a zaga; a inversão longa perde mais bolas.",
-    pesos: { pas: 23, pos: 17, dom: 13, des: 12, cri: 11, equ: 6, lon: 5, mar: 4, res: 4, com: 3, for: 2 }, pesosT1: { pas: 17, plo: 14, pos: 13, dom: 10, dec: 10, des: 9, cri: 8, equ: 5, lon: 4, mar: 3, res: 3, com: 2, for: 2 },
+    pesos: { pas: 23, pos: 17, dom: 13, des: 12, cri: 11, equ: 6, lon: 5, mar: 4, res: 4, com: 3, for: 2 }, pesosT1: { pas: 24, pos: 13, dom: 10, dec: 17, des: 9, cri: 8, equ: 5, lon: 4, mar: 3, res: 3, com: 2, for: 2 },
     desloca: { DMC: { com: { faixas: [[2, 1, 0.3]] }, sem: { faixas: [[1, 2, 0.4]] } } }, gasto: { DMC: 1 },
   },
   boxtobox: {
@@ -192,12 +192,12 @@ export const PAPEIS = {
   },
   organizador: {
     nome: "Organizador", faz: "Fica no centro do meio e a bola gira curta por ele; no AMC, recua para armar.", custa: "Perde bola contra pressão alta e quase não faz gol.",
-    pesos: { pas: 18, cri: 13, pos: 12, dom: 11, des: 11, equ: 10, res: 8, lon: 6, dri: 4, vel: 4, com: 3 }, pesosT1: { pas: 15, dec: 12, cri: 11, pos: 10, dom: 9, des: 9, equ: 8, res: 7, plo: 6, lon: 5, dri: 3, vel: 3, com: 2 },
+    pesos: { pas: 18, cri: 13, pos: 12, dom: 11, des: 11, equ: 10, res: 8, lon: 6, dri: 4, vel: 4, com: 3 }, pesosT1: { pas: 18, dec: 15, cri: 11, pos: 10, dom: 9, des: 9, equ: 8, res: 7, lon: 5, dri: 3, vel: 3, com: 2 },
     desloca: { AMC: { com: { faixas: [[4, 3, 0.45], [5, 4, 1]] } } }, gasto: { MC: 1, AMC: 1 },
   },
   criador: {
     nome: "Criador", faz: "Fica entre o meio e a área e dá o passe que quebra linhas; no MC, sobe para receber entre as linhas.", custa: "O passe arriscado erra mais, marca pouco e precisa de quem ataque o espaço à frente.",
-    pesos: { cri: 17, pas: 15, dom: 14, lon: 12, dri: 11, fin: 8, pos: 7, equ: 6, vel: 5, des: 3, res: 2 }, pesosT1: { cri: 14, pas: 12, dom: 11, lon: 10, dec: 10, dri: 9, fin: 7, pos: 6, equ: 5, vel: 4, plo: 4, mov: 4, des: 2, res: 2 },
+    pesos: { cri: 17, pas: 15, dom: 14, lon: 12, dri: 11, fin: 8, pos: 7, equ: 6, vel: 5, des: 3, res: 2 }, pesosT1: { cri: 14, pas: 14, dom: 11, lon: 10, dec: 12, dri: 9, fin: 7, pos: 6, equ: 5, vel: 4, mov: 4, des: 2, res: 2 },
     desloca: { MC: { com: { faixas: [[3, 4, 0.35]] } } }, gasto: { MC: 1, AMC: 1 },
   },
   infiltrador: {

@@ -32,8 +32,9 @@ assert.strictEqual(r25.pts.length, 25);
 assert.ok(r25.pts.slice(0, 22).every(v => v >= 7), "ponto antigo não se perde");
 
 // complementar automático de 25: maiores pesos da T1 fora do foco "meia", na ordem de declaração nos empates
-assert.deepStrictEqual(focoAutomatico("MC", j25.at).c, [IDX.dec, IDX.plo, IDX.res]);
-assert.deepStrictEqual(focoDoJogador(j25).c, [IDX.dec, IDX.plo, IDX.res]);
+// (27/11: o Passe longo saiu da nota de linha, então o MC não o treina mais sozinho; entra Desarme)
+assert.deepStrictEqual(focoAutomatico("MC", j25.at).c, [IDX.dec, IDX.res, IDX.des]);
+assert.deepStrictEqual(focoDoJogador(j25).c, [IDX.dec, IDX.res, IDX.des]);
 assert.ok(partilha(j25)[IDX.dec] > 0);
 
 // foco salvo com índice novo: em 22 cai fora, em 25 vale; índice inválido e de goleiro continuam filtrados
@@ -54,7 +55,7 @@ const cheio = at => at.map((_, i) => FOCOS.meia.at.map(k => IDX[k]).includes(i) 
 const foco = { p: "meia", c: [IDX.vel, IDX.res, IDX.equ] };
 const p22 = partilha({ ...j22, at: cheio(j22.at), treino: foco }), p25 = partilha({ ...j25, at: cheio(j25.at), treino: foco });
 assert.ok(Object.keys(p22).every(i => +i < 22));
-assert.ok(p25[IDX.dec] > 0 && p25[IDX.plo] > 0);
+assert.ok(p25[IDX.dec] > 0 && !(p25[IDX.plo] > 0)); // 27/11: o Passe longo não pesa mais no MC, então não recebe ponto do rateio
 const r = treinar({ ...j22, at: cheio(j22.at), treino: foco }, { tal: 90 });
 assert.ok(!r || r.at.every(Number.isFinite) && r.pts.length === 22);
 

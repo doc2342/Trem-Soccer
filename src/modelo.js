@@ -84,16 +84,17 @@ export const PESOS = {
 };
 
 // Os mesmos pesos na T1, com os 3 atributos: quem tem at de 25 lê esta tabela (cada linha soma 100).
+// Passe longo só pesa no goleiro (dono, 27/11): na linha ele valia ~1/4 do Passe por ponto de nota (sim_atributos_novos); o peso foi para Passe e Decisões.
 export const PESOS_T1 = {
   GK: { ref: 22, enc: 18, um: 16, pos: 16, com: 12, dec: 4, plo: 4, vel: 4, for: 4 },
-  DC: { mar: 18, des: 18, pos: 14, cab: 14, for: 10, vel: 8, com: 5, dec: 5, plo: 5, pas: 3 },
-  SW: { pos: 22, des: 14, vel: 14, mar: 10, com: 10, pas: 6, plo: 6, dec: 6, cab: 6, dom: 4, cri: 2 },
+  DC: { mar: 18, des: 18, pos: 14, cab: 14, for: 10, vel: 8, com: 5, dec: 7, pas: 6 },
+  SW: { pos: 22, des: 14, vel: 14, mar: 10, com: 10, pas: 9, dec: 9, cab: 6, dom: 4, cri: 2 },
   LAT: { des: 18, mar: 16, vel: 16, pos: 12, cru: 10, res: 8, pas: 6, com: 4, dec: 4, mov: 3, for: 3 },
   ALA: { vel: 14, cru: 16, res: 12, des: 12, dri: 8, mov: 6, mar: 8, pos: 8, pas: 8, dec: 4, dom: 4 },
-  DMC: { des: 18, pos: 16, mar: 12, pas: 10, dec: 12, plo: 6, for: 6, res: 8, dom: 4, agr: 4, cab: 2, equ: 2 },
-  MC: { pas: 18, cri: 12, dom: 10, dec: 12, plo: 8, pos: 8, equ: 4, res: 8, des: 8, lon: 4, vel: 4, dri: 4 },
+  DMC: { des: 18, pos: 16, mar: 12, pas: 13, dec: 15, for: 6, res: 8, dom: 4, agr: 4, cab: 2, equ: 2 },
+  MC: { pas: 22, cri: 12, dom: 10, dec: 16, pos: 8, equ: 4, res: 8, des: 8, lon: 4, vel: 4, dri: 4 },
   AMC: { cri: 18, pas: 14, dom: 12, lon: 10, dri: 12, fin: 8, dec: 10, mov: 6, pos: 4, vel: 6 },
-  MLAT: { cru: 16, pas: 12, vel: 12, dom: 8, cri: 8, dri: 10, res: 8, mov: 6, dec: 6, plo: 4, pos: 4, des: 6 },
+  MLAT: { cru: 16, pas: 14, vel: 12, dom: 8, cri: 8, dri: 10, res: 8, mov: 6, dec: 8, pos: 4, des: 6 },
   AMLAT: { dri: 16, cri: 12, cru: 12, vel: 12, pas: 8, dom: 8, lon: 8, fin: 8, mov: 8, dec: 6, pos: 2 },
   PONTA: { dri: 18, vel: 18, cru: 12, fin: 12, dom: 8, mov: 10, dec: 4, cri: 4, pos: 4, pas: 4, res: 4, lon: 2 },
   FC: { fin: 22, dom: 14, vel: 12, dri: 10, mov: 12, pos: 8, dec: 4, cri: 6, pas: 4, lon: 4, cab: 4 },
@@ -206,7 +207,7 @@ export function atributosNovos(j, chave = j.id) {
     const dif = nota - notaBruta([...at, ...novos], j.pos);
     if (Math.abs(dif) <= 0.1) break;
     const x = giram[i % giram.length], v = novos[x] + Math.sign(dif);
-    if (Math.abs(v - sorteados[x]) > 10 || v < ATR_MIN || v > ATR_MAX) parados++; // ±10 do sorteio (era 6; 27/11: depois da T0 de treino, 6 deixava 7,6% da liga real pulando mais de 0,3)
+    if (Math.abs(v - sorteados[x]) > 12 || v < ATR_MIN || v > ATR_MAX) parados++; // ±12 do sorteio (era 6; 27/11: depois da T0 de treino, 6 deixava 7,6% da liga real pulando mais de 0,3; 12 com o Passe longo fora da nota de linha)
     else { novos[x] = v; parados = 0; }
   }
   return novos;
