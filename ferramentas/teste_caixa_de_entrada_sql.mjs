@@ -16,7 +16,9 @@ create table clubes (id bigint primary key, liga_id bigint, dono uuid, nome text
 create function meu_clube() returns bigint language sql as $$ select id from clubes where dono = auth.uid() order by id limit 1 $$;
 create table jogadores (id bigint primary key, clube_id bigint, nome text, pos text, at smallint[], treino_pts smallint[], fam jsonb, aprende jsonb);
 create table jogadores_ocultos (jogador_id bigint primary key, no_teto boolean);
-create table revelados (id serial, clube_id bigint, temporada int, origem text, jogador_id bigint, nome text, pos text, idade int, at smallint[]);
+create table ligas (id bigint primary key, temporada int);
+insert into ligas values (1, 2), (2, 2);
+create table revelados (id serial, liga_id bigint default 1, clube_id bigint, temporada int, origem text, jogador_id bigint, nome text, pos text, idade int, at smallint[]);
 create table transferencias (id serial, temporada int, tipo text, jogador_id bigint, jogador text, pos text, de_clube bigint, para_clube bigint, valor int);
 create table propostas (id serial primary key, jogador_id bigint, comprador bigint, vendedor bigint, valor int, salario int, temporadas int, contra_valor int, estado text default 'pendente', motivo text);
 create table lancamentos (id serial, clube_id bigint, temporada int, rodada int, tipo text, valor int, descricao text);
@@ -84,3 +86,15 @@ assert.equal((await q(`select count(*)::int n from mensagens where id = $1`, [id
 await q(`insert into novidades (titulo, corpo) values ('Caixa de entrada', 'Chegou!')`);
 assert.equal((await q(`select count(*)::int n from novidades`))[0].n, 1);
 console.log("194 caixa de entrada: ok");
+
+// 195: juvenis que chegaram antes do 194 (sem mensagem) ganham a mensagem da temporada atual; rodar de novo não duplica
+await q(`alter table revelados disable trigger mensagem_da_base`);
+await q(`insert into revelados (clube_id, temporada, origem, jogador_id, nome, pos, idade) values
+  (2, 2, 'virada', 50, 'Antigo1', 'DC', 16), (2, 2, 'virada', 51, 'Antigo2', 'ST', 17), (2, 1, 'virada', 52, 'DaTemporadaPassada', 'GK', 16)`);
+const sql195 = fs.readFileSync(new URL("../supabase/195_mensagens_dos_juvenis_da_temporada.sql", import.meta.url), "utf8");
+await db.exec(sql195); await db.exec(sql195);
+m = (await msgs(2)).filter(x => x.tipo === "base");
+assert.equal(m.length, 1, "uma mensagem, sem duplicar");
+assert.deepStrictEqual(m[0].dados.itens.map(i => i.nome), ["Antigo1", "Antigo2"], "só a temporada atual");
+assert.equal((await msgs(1)).filter(x => x.tipo === "base").length, 2, "quem já tinha a mensagem fica como está");
+console.log("195 mensagens dos juvenis: ok");
