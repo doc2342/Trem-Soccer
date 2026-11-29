@@ -355,6 +355,7 @@ import { montarRelatorio } from "./src/relatorio.js";
 import { htmlRelatorio } from "./src/ui-relatorio.js";
 import { ligarGraficos } from "./src/ui-graficos.js";
 import { montarLogin } from "./src/ui-login.js";
+import { montarCaixa } from "./src/ui-caixa.js";
 import { evolucaoDaTemporada } from "./src/evolucao.js";
 import { sg, pp, corDoSetor, filasDoCampo, TIRAS, formatoDasSiglas, definirSiglas, SIGLAS_PT } from "./src/siglas.js";
 import { svgEscudo, svgUniforme, visualAleatorio, NA_CAMISA, URL_DOS_ESCUDOS } from "./src/escudo.js";
@@ -2985,8 +2986,7 @@ async function telaClube(liga, clube) {
   const fotoDoClube = pos => ({ t: Date.now(), temporada: liga.temporada, pos, caixa,
     fora: Object.fromEntries(elenco.filter(j => j.fora > 0).map(j => [j.id, j.motivo === "lesão" ? "l" : "s"])),
     notas: Object.fromEntries(elenco.map(j => [j.id, Math.round(notaNaPosicao(j, j.pos) * 10)])),
-    obra: (obras || []).map(o => o.estrutura + ":" + o.nivel_alvo).join(",") || null, rel: relatorios ? relatorios.length : null, conf: clube.confianca,
-    rev: revelados ? revelados.map(r => r.jogador_id) : null });
+    obra: (obras || []).map(o => o.estrutura + ":" + o.nivel_alvo).join(",") || null, rel: relatorios ? relatorios.length : null, conf: clube.confianca });
   const guardarVisita = pos => { try { localStorage.setItem(CHAVE_VISITA, JSON.stringify(fotoDoClube(pos))); } catch (e) {} };
   function resumoDaVisita(pos, res, meus) {
     const el = $("desdeVisita"); if (!el) return;
@@ -2997,10 +2997,6 @@ async function telaClube(liga, clube) {
     negociosDoClube.filter(t => depois(t.criada_em)).forEach(t => l.push(t.para_clube === clube.id
       ? item("⬅️", `Chegou ${lj(t.jogador_id, t.jogador)} (${esc(sg(t.pos || ""))})${t.de_clube ? `, vindo do ${lk(t.de_clube)}` : ", que estava livre"}.`, "ok", "clube:transf")
       : item("➡️", `Saiu ${lj(t.jogador_id, t.jogador)} (${esc(sg(t.pos || ""))})${t.para_clube ? ` para o ${lk(t.para_clube)}` : ""}${t.valor ? ` por ${dinheiro(t.valor)}` : ""}${t.tipo === "multa" ? ", pela multa rescisória" : ""}.`, "aviso", "clube:transf")));
-    // jovens que a base revelou (virada ou peneira) desde a visita; foto antiga sem a lista: os da temporada atual
-    const vistos = new Set(f.rev || []), novosDaBase = (revelados || []).filter(r => f.rev ? !vistos.has(r.jogador_id) : r.temporada === liga.temporada && r.origem);
-    for (const origem of ["virada", "peneira"]) { const rs = novosDaBase.filter(r => r.origem === origem); if (!rs.length) continue;
-      l.push(item("🌱", `${rs.length === 1 ? "Chegou" : "Chegaram"} da base${origem === "virada" ? " na virada" : " na peneira"}: ${rs.map(r => `${lj(r.jogador_id, r.nome)} (${esc(sg(r.pos || ""))}, ${r.idade})`).join(", ")}.`, "ok", "base:juvenis")); }
     const jogados = meus.filter(p => res[p.id] && depois(res[p.id].libera_em || p.fim || p.inicio));
     if (jogados.length) {
       const placar = p => { const r = res[p.id], casa = p.casa === clube.id, gm = casa ? r.gols_casa : r.gols_fora, gs = casa ? r.gols_fora : r.gols_casa;
@@ -3027,8 +3023,8 @@ async function telaClube(liga, clube) {
     if (clube.confianca != null && f.conf != null && clube.confianca !== f.conf) l.push(item("🏛️", `Confiança da diretoria: ${f.conf} → ${clube.confianca}. ${fraseDoPresidente(clube.confianca)}`, clube.confianca > f.conf ? "ok" : "aviso"));
     if (relatorios && f.rel != null && relatorios.length > f.rel) { const n = relatorios.length - f.rel; const quem = (extrato || []).filter(x => x.tipo === "olheiro").slice(0, n).map(x => esc(String(x.descricao || "").replace(/^Relatório de olheiro: /, "")));
       l.push(item("🔍", `${n === 1 ? "1 relatório de olheiro comprado" : n + " relatórios de olheiro comprados"}${quem.length ? `: ${quem.join(", ")}` : ""}. Fica na ficha do jogador.`, "", "mercado")); }
-    // visual novo: só os resultados, a mudança na tabela, quem saiu do clube e quem chegou da base (o resto já aparece em outros blocos da Central)
-    if (visualNovo) l.splice(0, l.length, ...l.filter(h => /class="ic">(⚽|➡️|🌱)</.test(h) || h.includes("Na tabela,")));
+    // visual novo: só os resultados, a mudança na tabela e quem saiu do clube (o resto já aparece em outros blocos da Central)
+    if (visualNovo) l.splice(0, l.length, ...l.filter(h => /class="ic">(⚽|➡️)</.test(h) || h.includes("Na tabela,")));
     const quando = desde.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     el.innerHTML = !l.length ? "" : visualNovo // visual novo: um item por vez, com setas e "N de M"
       ? `<div class="card c-chegada t-giro-secao t-giro-manual"><h2>Desde a sua visita <span class="tag">${quando} · <span class="t-giro-conta">1 de ${l.length}</span></span><button class="sec" id="visitaOk">Entendi</button></h2>
@@ -3373,7 +3369,7 @@ async function telaClube(liga, clube) {
   // visual novo: topo enxuto (escudo e nome levam aos Ajustes, próximo jogo, barra da conta) e a linha de estações
   const topoNovo = () => `<header class="t-topo"><span class="t-topo-marca">Trem <span>Soccer</span></span><a class="t-topo-clube" href="#clube=${clube.id}" data-clube="${clube.id}" title="Página do clube">${svgEscudo(clube.escudo, clube.sigla, 40)}<span class="t-topo-nome">${esc(clube.nome)}</span></a>
       <span class="t-topo-prox" id="topoProx"></span>
-      <div class="t-topo-fim"><div id="seloTopo" class="patro-topo t-topo-so-pc" data-aba-ir="clube:patrocinio" style="cursor:pointer">${seloDoTopo()}</div><div class="topo-jogo t-topo-so-pc"></div><button type="button" class="t-topo-ajustes" data-aba-ir="config" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><div class="topo-conta"></div>${admin ? `<a href="admin.html">Admin${pedidosAdm ? ` (${pedidosAdm})` : ""}</a>` : ""}</div></header>
+      <div class="t-topo-fim"><div id="seloTopo" class="patro-topo t-topo-so-pc" data-aba-ir="clube:patrocinio" style="cursor:pointer">${seloDoTopo()}</div><div class="topo-jogo t-topo-so-pc"></div><button type="button" class="t-topo-ajustes" id="topoCaixa" title="Mensagens" aria-label="Mensagens" style="position:relative">✉️<b id="topoCaixaN" style="position:absolute;top:-4px;right:-6px;font-size:11px;background:var(--bad);color:#fff;border-radius:8px;padding:0 4px;line-height:15px" hidden></b></button><button type="button" class="t-topo-ajustes" data-aba-ir="config" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.3-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><div class="topo-conta"></div>${admin ? `<a href="admin.html">Admin${pedidosAdm ? ` (${pedidosAdm})` : ""}</a>` : ""}</div></header>
     ${linhaDeEstacoes(ESTACOES, "inicio")}`;
   // Central nova (esqueleto fixo da spec): faixa da tabela → Vestiário → próximo jogo → bastidores → diretoria → amistoso, recolhido.
   // As partes que dependem dos jogos são preenchidas em grupo() (preencherCentralNova). Os ids do amistoso, da chegada e dos murais são os de hoje.
@@ -3429,6 +3425,10 @@ async function telaClube(liga, clube) {
     <div id="cnFoco"></div>
     ${painelDoClube()}
     <div class="t-linha-central">
+      <div class="t-cel"><section class="t-lado-bloco"><div class="t-rotulo">Mensagens</div><div id="caixaCentral"></div></section></div>
+      <aside class="t-cel-lado"><section class="t-lado-bloco"><div class="t-rotulo">Novidades</div><div id="novidadesCentral"></div></section></aside>
+    </div>
+    <div class="t-linha-central">
       <div class="t-cel"><section id="cnProximo" hidden></section></div>
       <aside class="t-cel-lado"><div class="t-cel-rolo"><div id="desdeVisita"></div><div id="chegada">${chegada()}</div></div></aside>
     </div>
@@ -3449,7 +3449,7 @@ async function telaClube(liga, clube) {
         ${clube.dirigente === undefined ? "" : `<div style="font-size:15px">${clube.dirigente ? esc(clube.dirigente) : `<a class="lk aviso" data-aba-ir="config:geral">Dirigente sem nome: defina nas configurações</a>`}</div>`}
         <div class="mut"><span class="so-pc">${esc(liga.nome)}<br>Temporada ${liga.temporada} · ${esc(nomeDoGrupo(clube.grupo))}</span><span class="so-cel">T${liga.temporada} · ${esc(nomeBaseDoGrupo(clube.grupo).replace(/^(Brasileiro|Campeonato) /, ""))}</span></div></div>
       <div id="seloTopo" class="patro-topo" data-aba-ir="clube:patrocinio" style="cursor:pointer">${seloDoTopo()}</div>
-      <div style="margin-left:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><div class="topo-conta"></div>${admin ? `<a href="admin.html" style="color:var(--ac)">Admin<span class="so-pc">istração</span>${pedidosAdm ? ` (📝 ${pedidosAdm})` : ""}</a>` : ""}
+      <div style="margin-left:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><a class="lk" id="topoCaixa" style="cursor:pointer" title="Mensagens">✉️ Mensagens <b id="topoCaixaN" class="bad" hidden></b></a><div class="topo-conta"></div>${admin ? `<a href="admin.html" style="color:var(--ac)">Admin<span class="so-pc">istração</span>${pedidosAdm ? ` (📝 ${pedidosAdm})` : ""}</a>` : ""}
 </div></div>
     <div class="abas" id="abas">${[["inicio", "Central", "🏠"], ["elenco", "Elenco", "👥"], ["tatica", "Tática", "📋"], ["base", "Base", "🌱"], ["classificacao", "Competições", "🏆", "Compet."], ["mercado", "Mercado", "🛒"], ["clube", "Clube", "🏛️"], ["config", "Ajustes", "⚙️"]]
       .map(([k, n, ic, curto]) => `<button class="aba" data-aba="${k}" title="${n}"><span class="ai">${ic}</span><span class="at at-l">${n}</span><span class="at at-c">${curto || n}</span></button>`).join("")}</div>`}
@@ -3458,6 +3458,10 @@ async function telaClube(liga, clube) {
     <div id="desdeVisita" class="c-chegada-box"></div>
     <div id="chegada" class="c-chegada-box">${chegada()}</div>
     <div id="cnAmistosos"></div>
+    <div class="g2 g2-central">
+    <div class="card"><h2>Mensagens</h2><div id="caixaCentral"></div></div>
+    <div class="card"><h2>Novidades</h2><div id="novidadesCentral"></div></div>
+    </div>
     <div class="g2 g2-central">
     <div>
     <div class="card c-jogos"><h2>Próximos jogos</h2><div id="proximos" class="faixa"><div class="mut">Carregando…</div></div>
@@ -4398,6 +4402,9 @@ ${historicoDaBase()}`}
   if ($("recNovo")) recordesDaLiga(liga.id, trofeusDoId).then(d => { $("recNovo").innerHTML = recordesNovos(d); });
   if ($("recClube")) { const e = $("recClube"); e.dataset.ok = 1; recordesDaLiga(liga.id, clube.id).then(d => { e.lastElementChild.outerHTML = `<div>${htmlDosRecordes(d)}</div>`; }); } // aberto: carrega logo
   noticiasDaLiga().then(n => { const m = $("muralLiga"), b = muralDaLiga(); if (m) m.innerHTML = desenharMural({ ...b, jogos: n.jogos, liga: [...n.liga, ...b.liga.filter(h => n.rodada <= RODADAS_DA_SAFRA || !h.includes("revelou"))] }); }).catch(() => {});
+  // caixa de entrada e novidades do administrador (src/ui-caixa.js); o envelope do topo leva à caixa e mostra as não lidas
+  montarCaixa($("caixaCentral"), $("novidadesCentral"), { clube, cPor, abrir, aoContar: n => { const e = $("topoCaixaN"); if (e) { e.textContent = n; e.hidden = !n; } } });
+  if ($("topoCaixa")) $("topoCaixa").onclick = () => { abrir("inicio"); $("caixaCentral").scrollIntoView({ block: "center" }); };
   $("abas").onclick = e => { const b = e.target.closest("[data-aba]"); if (b) abrir(b.dataset.aba); };
   $("subTatica").onclick = e => { const b = e.target.closest("[data-tatica]"); if (b) abrir(b.dataset.tatica); };
   // sub-abas presas no celular: ao trocar de parte com a página rolada, a parte nova abre no topo; --sub-h é a altura delas (barra do Ajustes fica logo abaixo)

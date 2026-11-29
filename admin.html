@@ -33,6 +33,7 @@ import { planejarVirada, GRUPOS_DA_B_NA_T1, FICAM_NA_B_NA_T1, DIAS_DE_INATIVIDAD
 import { sg, pp } from "./src/siglas.js";
 import { FASES_DA_COPA, ehCopa, finalistasDaCopa, sair, ehAdmin, ligaAtual, clubesDaLiga, criarLiga, criarClubeComElenco, apagarLiga, atualizarLiga, partidasDaLiga, criarPartidas, apagarPartidas,
   partidasPendentes, taticasDe, clubesPorIds, elencoDoClube, gravarPartida, anteciparRodada, ajustarPrazos, emailsDosDirigentes, calcularNoServidor, limparTreinadores, efeitosPendentes, ajustarJanelaFinal, marcarInicioDaTemporada, idsComFotoDoInicio, darAtributosNovos, aplicarFuncoesDaT1, executarPreAcordos, campanhasDaTemporada, guardarEstatisticas, atualizarTorcidas, premiarTemporada, fatorDaCopa, safrasRecentes, registrarSafra, gerarLigaDeBase, premiarLigaDeBase, selecaoDaTemporada, premiarTecnicos, pedidosPendentes, decidirPedido, definirContratos, gravarSituacao, lancarRodada, pausarLiga, mudarHorario, liberarClube, refazerPartida, definirPlacar, fazerBackupNoServidor, copiaCompleta, resultadosDe, nomeDoGrupo, nomeBaseDoGrupo, reiniciarLiga, divisoesDosClubes, talentosDaLiga, virarTemporada, lucrosDaTemporada, distribuirTaxas, livresDaLiga, liberarJogadores, transferenciasDaLiga, anularTransferencia, economiaDaTemporada, economiasGuardadas, PAISES, ordenarGrupos, tetoDoClube } from "./src/banco.js";
+import { novidadesDoAdmin, salvarNovidade, apagarNovidade } from "./src/banco.js";
 import { montarLogin } from "./src/ui-login.js";
 // troca da sede de uma final (132_estadio_real.sql)
 document.addEventListener("change", async e => { const x = e.target.closest("[data-sede]"); if (!x) return;
@@ -173,6 +174,26 @@ async function aprovarExtra(p, clubeId) {
 }
 
 // Clubes com dirigente, por ordem de entrada ou de último acesso. Atualiza sozinho e põe o número no título da aba.
+// Novidades (194_caixa_de_entrada.sql): o que muda a cada atualização, no quadro Novidades da Central de todo mundo
+async function novidadesAdm(aviso = "") {
+  const el = $("novidadesAdm"); if (!el) return;
+  const lista = await novidadesDoAdmin();
+  if (lista == null) { el.innerHTML = `${NOVO ? rotulo("Novidades") : "<h2>Novidades</h2>"}<div class="mut">Rode o 194_caixa_de_entrada.sql para ligar o quadro de Novidades.</div>`; return; }
+  el.innerHTML = `${NOVO ? rotulo("Novidades · aparecem na Central de todos") : `<h2>Novidades <span class="tag">aparecem na Central de todos</span></h2>`}
+    <form id="novForm" style="display:flex;flex-direction:column;gap:8px;max-width:720px">
+      <input name="titulo" maxlength="120" required placeholder="Título (ex.: Caixa de entrada chegou)">
+      <textarea name="corpo" maxlength="8000" required rows="6" placeholder="O que mudou, em poucas linhas. Quebras de linha ficam como estão."></textarea>
+      <div><button class="t-botao t-botao-principal">Publicar novidade</button> <span id="novAviso" class="mut">${esc(aviso)}</span></div></form>
+    ${lista.length ? `<table style="margin-top:10px">${lista.map(n => `<tr><td>${dataHora(n.criada_em)}</td><td><b>${esc(n.titulo)}</b><br><small class="mut">${esc(n.corpo.slice(0, 140))}${n.corpo.length > 140 ? "…" : ""}</small></td><td><button type="button" class="t-botao t-adm-perigo" data-apagar-nov="${n.id}">Apagar</button></td></tr>`).join("")}</table>` : `<div class="mut" style="margin-top:8px">Nenhuma publicada ainda.</div>`}`;
+  $("novForm").onsubmit = async e => {
+    e.preventDefault(); const f = e.target; f.querySelector("button").disabled = true;
+    try { await salvarNovidade(f.titulo.value.trim(), f.corpo.value.trim()); await novidadesAdm("Publicada."); }
+    catch (err) { $("novAviso").innerHTML = `<span class="bad">${esc(err.message)}</span>`; f.querySelector("button").disabled = false; }
+  };
+  el.onclick = async e => { const b = e.target.closest("[data-apagar-nov]"); if (!b || !confirm("Apagar esta novidade? Ela some da Central de todos.")) return;
+    b.disabled = true; try { await apagarNovidade(+b.dataset.apagarNov); await novidadesAdm("Apagada."); } catch (err) { $("novAviso").innerHTML = `<span class="bad">${esc(err.message)}</span>`; } };
+}
+
 // Online: acesso nos últimos 6 minutos (o jogo aberto renova a cada 4; jogo.html)
 let ordemDirigentes = "entrada";
 const acessoDe = c => c.ultimo_acesso ? new Date(c.ultimo_acesso).getTime() : 0, online = c => Date.now() - acessoDe(c) < 6 * 60000;
@@ -338,7 +359,7 @@ async function tela(aviso = "") {
       + `<p class="t-adm-msg" id="avisoTeste"></p>`
       + item("Apagar", "A liga, todos os clubes e jogadores. Não dá para desfazer.", `${partidas.length ? `<button type="button" class="t-botao t-adm-perigo" id="apagarCal">Apagar o calendário</button>` : ""}<button type="button" class="t-botao t-adm-perigo" id="apagar">Apagar a liga</button>`);
     const grupos = [...gruposDe(clubes), GUARDADO].map(g => { const l = clubes.filter(c => c.grupo === g); return l.length ? `<div><b>${esc(nomeDoGrupo(g))}</b>${l.map(c => `<div class="t-adm-clube">${svgEscudo(c.escudo, c.sigla, 20)}<span>${esc(c.nome)}</span><small>${c.dono ? "dirigente" : "bot"} · ${esc(PERFIS[c.perfil] ? PERFIS[c.perfil].nome : c.perfil)}</small></div>`).join("")}</div>` : ""; }).join("");
-    return topo + `<p class="t-adm-msg" id="progresso">${esc(aviso)}</p><section class="t-adm-sec" id="pedidos" hidden></section>`
+    return topo + `<p class="t-adm-msg" id="progresso">${esc(aviso)}</p><section class="t-adm-sec" id="pedidos" hidden></section><section class="t-adm-sec" id="novidadesAdm"></section>`
       + sec("", "Calendário", calendario) + (partidas.length ? `<section class="t-adm-sec" id="partidasAdm"></section>` : "")
       + `<section class="t-adm-sec" id="dirigentes"></section>` + sec("", "Temporada", temporada)
       + `<section class="t-adm-sec" id="transfAdm"></section><section class="t-adm-sec" id="economiaAdm"></section>` + (partidas.length ? `<section class="t-adm-sec" id="saudeAdm"></section>` : "")
@@ -351,7 +372,7 @@ async function tela(aviso = "") {
     : `<div class="mut" style="margin-bottom:10px">Nenhuma liga criada. A criação gera ${GRUPOS.length * POR_GRUPO} clubes sem dono, em ${GRUPOS.length} grupos de ${POR_GRUPO}, cada um com 22 jogadores de mesmo nível. Leva cerca de um minuto.</div>
        <div class="row"><label style="flex:1;min-width:180px">Nome da liga<input id="nomeLiga" value="Liga de testes"></label><button id="criar">Criar a liga</button></div>`}
     <div id="progresso" class="mut" style="margin-top:8px">${esc(aviso)}</div></div>
-    ${liga ? `<div class="card" id="pedidos"></div><div class="card" id="dirigentes"></div>` : ""}
+    ${liga ? `<div class="card" id="pedidos"></div><div class="card" id="novidadesAdm"></div><div class="card" id="dirigentes"></div>` : ""}
     ${liga ? `<div class="card"><h2>Calendário e rodadas</h2>${partidas.length
       ? `<div>${partidas.length} partidas em ${rodadas.length} datas · ${feitas} já calculadas · ${liga.minutos_transmissao ? `transmissão de ${liga.minutos_transmissao} min` : "relatório instantâneo"} · tática fecha ${liga.prazo_escalacao_seg} s antes do apito.</div>
          <div class="row" style="margin-top:10px">${proxima ? `<button id="antecipar">Jogar agora: ${nomeDaData(proxima).toLowerCase()}</button>` : ""}<button class="sec" id="processar">Calcular as partidas que já deveriam ter começado</button><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="auto" ${auto ? "checked" : ""}> conferir a cada hora enquanto esta página estiver aberta</label><button class="sec" id="apagarCal">Apagar o calendário e os resultados</button>${horario}</div>
@@ -386,7 +407,7 @@ async function tela(aviso = "") {
       <div class="row">${liga.temporada >= ATRIBUTOS_DESDE ? `<button id="entregarAtributos">Entregar atributos novos</button>` : ""}<button id="reiniciar">Reiniciar a liga (temporada 0)</button></div>
       <div id="avisoTeste" class="mut" style="margin-top:8px"></div></div>` : ""}
     ${[...gruposDe(clubes), GUARDADO].map(g => { const l = clubes.filter(c => c.grupo === g); return l.length ? `<div class="card"><h2>${nomeDoGrupo(g)}</h2>${l.map(c => `<div class="lance" style="align-items:center">${svgEscudo(c.escudo, c.sigla, 28)}<span>${esc(c.nome)}</span><span class="xg">${c.dono ? "dirigente" : "bot"} · ${esc(PERFIS[c.perfil] ? PERFIS[c.perfil].nome : c.perfil)}</span></div>`).join("")}</div>` : ""; }).join("")}`;
-  dirigentes().catch(() => {}); pedidos().catch(() => {}); partidasAdmin().catch(() => {});
+  dirigentes().catch(() => {}); pedidos().catch(() => {}); partidasAdmin().catch(() => {}); novidadesAdm().catch(() => {});
   // transferências: lista com o botão de anular (jogador e dinheiro voltam)
   const transf = async (aviso = "") => {
     if (!$("transfAdm")) return;

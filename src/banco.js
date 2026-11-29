@@ -662,3 +662,12 @@ export const patrocinioDoClube = (clubeId, temporada) => sb.from("patrocinios").
 export const marcasDosClubes = ids => sb.from("patrocinios").select("clube_id, marca, temporada").in("clube_id", ids).order("temporada", { ascending: false })
   .then(({ data, error }) => error ? {} : (data || []).reduce((m, x) => (m[x.clube_id] ??= x.marca, m), {}));
 export const pagarPatrocinio = (ligaId, lista) => sb.rpc("pagar_patrocinio", { p_liga: ligaId, p_lista: lista }).then(ok);
+// Caixa de entrada e Novidades do administrador (194_caixa_de_entrada.sql). Leitura: null = sem o SQL (a tela esconde o quadro).
+export const minhasMensagens = () => sb.from("mensagens").select("id, clube_id, de_clube, de_dono, tipo, assunto, corpo, dados, lida, apagada, apagada_de, criada_em")
+  .order("id", { ascending: false }).limit(150).then(({ data, error }) => error ? null : data);
+export const marcarMensagensLidas = ids => sb.rpc("marcar_mensagens_lidas", { p_ids: ids }).then(ok);
+export const apagarMensagens = ids => sb.rpc("apagar_mensagens", { p_ids: ids }).then(ok);
+export const enviarMensagem = (para, assunto, corpo) => sb.rpc("enviar_mensagem", { p_para: para, p_assunto: assunto, p_corpo: corpo }).then(ok);
+export const novidadesDoAdmin = () => sb.from("novidades").select("id, titulo, corpo, criada_em").order("id", { ascending: false }).limit(30).then(({ data, error }) => error ? null : data);
+export const salvarNovidade = (titulo, corpo) => sb.from("novidades").insert({ titulo, corpo }).then(ok);
+export const apagarNovidade = id => sb.from("novidades").delete().eq("id", id).then(ok);
