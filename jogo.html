@@ -2985,7 +2985,8 @@ async function telaClube(liga, clube) {
   const fotoDoClube = pos => ({ t: Date.now(), temporada: liga.temporada, pos, caixa,
     fora: Object.fromEntries(elenco.filter(j => j.fora > 0).map(j => [j.id, j.motivo === "lesão" ? "l" : "s"])),
     notas: Object.fromEntries(elenco.map(j => [j.id, Math.round(notaNaPosicao(j, j.pos) * 10)])),
-    obra: (obras || []).map(o => o.estrutura + ":" + o.nivel_alvo).join(",") || null, rel: relatorios ? relatorios.length : null, conf: clube.confianca });
+    obra: (obras || []).map(o => o.estrutura + ":" + o.nivel_alvo).join(",") || null, rel: relatorios ? relatorios.length : null, conf: clube.confianca,
+    rev: revelados ? revelados.map(r => r.jogador_id) : null });
   const guardarVisita = pos => { try { localStorage.setItem(CHAVE_VISITA, JSON.stringify(fotoDoClube(pos))); } catch (e) {} };
   function resumoDaVisita(pos, res, meus) {
     const el = $("desdeVisita"); if (!el) return;
@@ -2996,6 +2997,10 @@ async function telaClube(liga, clube) {
     negociosDoClube.filter(t => depois(t.criada_em)).forEach(t => l.push(t.para_clube === clube.id
       ? item("⬅️", `Chegou ${lj(t.jogador_id, t.jogador)} (${esc(sg(t.pos || ""))})${t.de_clube ? `, vindo do ${lk(t.de_clube)}` : ", que estava livre"}.`, "ok", "clube:transf")
       : item("➡️", `Saiu ${lj(t.jogador_id, t.jogador)} (${esc(sg(t.pos || ""))})${t.para_clube ? ` para o ${lk(t.para_clube)}` : ""}${t.valor ? ` por ${dinheiro(t.valor)}` : ""}${t.tipo === "multa" ? ", pela multa rescisória" : ""}.`, "aviso", "clube:transf")));
+    // jovens que a base revelou (virada ou peneira) desde a visita; foto antiga sem a lista: os da temporada atual
+    const vistos = new Set(f.rev || []), novosDaBase = (revelados || []).filter(r => f.rev ? !vistos.has(r.jogador_id) : r.temporada === liga.temporada && r.origem);
+    for (const origem of ["virada", "peneira"]) { const rs = novosDaBase.filter(r => r.origem === origem); if (!rs.length) continue;
+      l.push(item("🌱", `${rs.length === 1 ? "Chegou" : "Chegaram"} da base${origem === "virada" ? " na virada" : " na peneira"}: ${rs.map(r => `${lj(r.jogador_id, r.nome)} (${esc(sg(r.pos || ""))}, ${r.idade})`).join(", ")}.`, "ok", "base:juvenis")); }
     const jogados = meus.filter(p => res[p.id] && depois(res[p.id].libera_em || p.fim || p.inicio));
     if (jogados.length) {
       const placar = p => { const r = res[p.id], casa = p.casa === clube.id, gm = casa ? r.gols_casa : r.gols_fora, gs = casa ? r.gols_fora : r.gols_casa;
@@ -3022,8 +3027,8 @@ async function telaClube(liga, clube) {
     if (clube.confianca != null && f.conf != null && clube.confianca !== f.conf) l.push(item("🏛️", `Confiança da diretoria: ${f.conf} → ${clube.confianca}. ${fraseDoPresidente(clube.confianca)}`, clube.confianca > f.conf ? "ok" : "aviso"));
     if (relatorios && f.rel != null && relatorios.length > f.rel) { const n = relatorios.length - f.rel; const quem = (extrato || []).filter(x => x.tipo === "olheiro").slice(0, n).map(x => esc(String(x.descricao || "").replace(/^Relatório de olheiro: /, "")));
       l.push(item("🔍", `${n === 1 ? "1 relatório de olheiro comprado" : n + " relatórios de olheiro comprados"}${quem.length ? `: ${quem.join(", ")}` : ""}. Fica na ficha do jogador.`, "", "mercado")); }
-    // visual novo: só os resultados, a mudança na tabela e quem saiu do clube (o resto já aparece em outros blocos da Central)
-    if (visualNovo) l.splice(0, l.length, ...l.filter(h => /class="ic">(⚽|➡️)</.test(h) || h.includes("Na tabela,")));
+    // visual novo: só os resultados, a mudança na tabela, quem saiu do clube e quem chegou da base (o resto já aparece em outros blocos da Central)
+    if (visualNovo) l.splice(0, l.length, ...l.filter(h => /class="ic">(⚽|➡️|🌱)</.test(h) || h.includes("Na tabela,")));
     const quando = desde.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     el.innerHTML = !l.length ? "" : visualNovo // visual novo: um item por vez, com setas e "N de M"
       ? `<div class="card c-chegada t-giro-secao t-giro-manual"><h2>Desde a sua visita <span class="tag">${quando} · <span class="t-giro-conta">1 de ${l.length}</span></span><button class="sec" id="visitaOk">Entendi</button></h2>
