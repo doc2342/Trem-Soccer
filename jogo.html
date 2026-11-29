@@ -405,6 +405,9 @@ const outraAba = e => {
 addEventListener("auxclick", outraAba, true); addEventListener("click", outraAba, true);
 addEventListener("mousedown", e => { if (e.button === 1 && e.target.closest && e.target.closest("[data-clube], [data-mjog], [data-aba-ir], [data-sub], [data-aba]")) e.preventDefault(); }); // sem a rolagem automática do botão do meio
 const f1 = v => v.toFixed(1).replace(".", ",");
+// patrocínio (196): a escolha fica aberta até 7 dias depois da 1ª rodada; sem o SQL, fecha na 1ª rodada como antes
+const prazoDoPatrocinio = p => p && p.prazo ? "até " + new Date(p.prazo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "até a 1ª rodada";
+const patrocinioFechado = p => !!(p && p.escolha && p.escolha.travado) && p.aberto !== true;
 const corAtr = v => "a" + (v < 10 ? 0 : v < 20 ? 1 : v < 30 ? 2 : v < 40 ? 3 : 4);
 let usuario = null, versao = 0;
 // com o jogo aberto e visível, renova o último acesso a cada 4 minutos: é o que faz o "online" do admin
@@ -2881,7 +2884,7 @@ async function telaClube(liga, clube) {
   const muralDoClube = () => {
     const l = [];
     if (pedidosAdm) l.push(item("📝", `${pedidosAdm} ${pedidosAdm === 1 ? "pedido de clube esperando" : "pedidos de clube esperando"} a sua aprovação. <a class="lk" href="admin.html">Abrir a Administração</a>.`, "aviso"));
-    if (patro && !patro.escolha) l.push(item("🤝", "Seu clube ainda não fechou patrocínio. Escolha a marca e o contrato até a 1ª rodada.", "aviso", "clube:patrocinio"));
+    if (patro && !patro.escolha) l.push(item("🤝", `Seu clube ainda não fechou patrocínio. Escolha a marca e o contrato ${prazoDoPatrocinio(patro)}.`, "aviso", "clube:patrocinio"));
     for (const j of repatriar) l.push(item("🏠", `${esc(j.nome)} (${sg(j.pos)}), formado na sua base, voltou ao mercado como livre. Até ${new Date(j.repatriar_ate).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} só você pode dar lance.`, "aviso", "mercado"));
     if (!tatica) l.push(item("⚠️", "Você ainda não salvou uma tática: seu time está sendo escalado como se fosse um bot.", "aviso", "tatica"));
     const trocas = clube.troca_pedida || (clube.escudo_troca ? ["escudo"] : []);
@@ -3298,7 +3301,7 @@ async function telaClube(liga, clube) {
   const abaPatrocinio = () => {
     if (!patro) return `<div class="card mut">O patrocínio ainda não está disponível nesta liga.</div>`;
     if (visualNovo) return patrocinioNovo();
-    const e = patro.escolha, trava = !!(e && e.travado), pr = Object.fromEntries(patro.propostas.map(x => [x.id, x]));
+    const e = patro.escolha, trava = patrocinioFechado(patro), pr = Object.fromEntries(patro.propostas.map(x => [x.id, x]));
     const cartao = (id, x) => { const [nome, desc] = PROPOSTAS[id], on = selP === id;
       return `<div class="card" ${trava ? "" : `data-prop="${id}"`} style="cursor:${trava ? "default" : "pointer"};flex:1;min-width:210px;margin:0;${on ? "outline:2px solid var(--ac)" : ""}">
         <b>${nome}</b> <span class="mut">${desc}</span>
@@ -3306,10 +3309,10 @@ async function telaClube(liga, clube) {
         <div>${x.meta ? `Bônus de <b>${dinheiro(x.bonus)}</b> se terminar em <b>${x.meta}º lugar ou acima</b> <span class="mut">(chance ${Math.round(x.chance * 100)}%)</span>` : `<span class="mut">A meta e o bônus são definidos na 1ª rodada, pela força do seu elenco naquele momento.</span>`}</div></div>`; };
     const vis = trava ? [[e.proposta, e]] : patro.propostas.map(x => [x.id, x]);
     return `<div class="card"><h2>Patrocínio da temporada ${patro.temporada}</h2>
-      <div class="mut">${trava ? "Contrato fechado na 1ª rodada. As luvas entram no caixa toda semana, e o bônus é pago na virada da temporada se a meta for cumprida."
+      <div class="mut">${trava ? "Contrato fechado. As luvas entram no caixa toda semana, e o bônus é pago na virada da temporada se a meta for cumprida."
         : `Escolha a marca que vai estampar a sua camisa e o formato do contrato. Valor de referência: <b>${dinheiro(patro.base)}</b>${patro.fidelidade ? `, já com +${patro.fidelidade * 5}% por fidelidade à marca` : ""}.<br>
         Quanto menos luvas, maior o bônus e mais difícil a meta. Na média as três propostas rendem o mesmo: o que muda é o risco.<br>
-        Renovar com a mesma marca rende +5% por temporada seguida, até +20%. Você pode trocar até a 1ª rodada; nela a meta é calculada e o contrato fecha.`}</div></div>
+        Renovar com a mesma marca rende +5% por temporada seguida, até +20%. Você pode trocar ${prazoDoPatrocinio(patro)}; a meta é calculada na 1ª rodada (ou na hora da troca, se for depois dela).`}</div></div>
       <div class="card"><h2>Marca</h2><div class="row" style="gap:16px;align-items:flex-start">
         <div style="text-align:center;flex:none">${svgUniforme({ ...clube.uniforme, escudo: clube.escudo, sigla: clube.sigla, marca: trava ? e.marca : selM }, 110)}<div class="mut" style="font-size:12px">${(trava ? e.marca : selM) ? "assim fica a camisa" : "escolha uma marca"}</div></div>
         <div class="row" style="gap:10px;align-items:stretch;flex:1 1 300px;min-width:0">${Object.entries(MARCAS).map(([k, m]) => { const bloq = m.grande && clube.divisao !== 1, on = (trava ? e.marca : selM) === k;
@@ -3322,7 +3325,7 @@ async function telaClube(liga, clube) {
   const patroHoje = () => { const m = patro.escolha && patro.escolha.meta;
     return numero({ rotulo: "Hoje", valor: posHoje ? `${posHoje}º` : "—", legenda: !posHoje || !m ? "na tabela" : posHoje <= m ? "dentro da meta" : `${posHoje - m} ${posHoje - m === 1 ? "posição" : "posições"} abaixo da meta`, tom: !posHoje || !m ? "" : posHoje <= m ? "ok" : "bad" }); };
   const patrocinioNovo = () => {
-    const e = patro.escolha, trava = !!(e && e.travado), marca = trava ? e.marca : selM, M = MARCAS[marca];
+    const e = patro.escolha, trava = patrocinioFechado(patro), marca = trava ? e.marca : selM, M = MARCAS[marca];
     const camisa = `<div class="t-patro-camisa">${svgUniforme({ ...clube.uniforme, escudo: clube.escudo, sigla: clube.sigla, marca }, 120)}</div>`;
     const fid = patro.fidelidade || 0, prox = Math.min(20, (fid + 1) * 5);
     // a logo da marca bem grande à esquerda do título e da frase (a arte sem fundo da camisa, a clara na faixa escura, quando existe)
@@ -3351,8 +3354,8 @@ async function telaClube(liga, clube) {
         <span class="t-patro-prop-linha"><span>Luvas</span><b class="${x.id === "segura" ? "t-patro-forte" : ""}">${dinheiro(x.luvas)}</b></span>
         <span class="t-patro-prop-linha"><span>Bônus</span><b class="${x.id === "agressiva" ? "t-patro-forte" : ""}">${x.meta ? dinheiro(x.bonus) : "na 1ª rodada"}</b></span>
         <span class="t-patro-prop-linha"><span>Meta</span><b>${x.meta ? `${x.meta}º ou acima · ${Math.round(x.chance * 100)}%` : "pela força do elenco"}</b></span></button>`; }).join("");
-    return `<div class="t-patrocinio">${comLogo(faixaFoco({ rotulo: `Patrocínio · temporada ${patro.temporada}`, titulo: e ? "Escolha feita" : "Escolha o patrocínio", apagado: "até a 1ª rodada",
-        destaque: "Uma marca e uma proposta.", frase: "Na média as três propostas rendem o mesmo: menos luvas, bônus maior e meta mais difícil. Na 1ª rodada a meta é calculada e o contrato fecha.", lado }))}
+    return `<div class="t-patrocinio">${comLogo(faixaFoco({ rotulo: `Patrocínio · temporada ${patro.temporada}`, titulo: e ? "Escolha feita" : "Escolha o patrocínio", apagado: prazoDoPatrocinio(patro),
+        destaque: "Uma marca e uma proposta.", frase: `Na média as três propostas rendem o mesmo: menos luvas, bônus maior e meta mais difícil. Dá para trocar ${prazoDoPatrocinio(patro)}; depois o contrato fica como está.${e && e.travado ? " Trocar agora recalcula a meta e acerta as parcelas de luvas já pagas." : ""}`, lado }))}
       <section class="t-secao">${rotulo("A marca na camisa")}<div class="t-patro-marcas">${marcas}</div></section>
       <section class="t-secao">${rotulo("A proposta")}<div class="t-patro-props">${propostas}</div>
         <div class="t-patro-pe"><span class="${msgP.startsWith("Não") ? "bad" : "mut"}">${esc(msgP || (selM && selP ? "" : "Escolha a marca e a proposta."))}</span><button type="button" id="pConfirma" class="t-botao t-botao-principal" ${selM && selP ? "" : "disabled"}>${e ? "Trocar a escolha" : "Confirmar a escolha"}</button></div></section></div>`;

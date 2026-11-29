@@ -24,11 +24,11 @@ function porEstilo() {
   s.textContent = `
 .cx-tab { width:100%; border-collapse:collapse; font-size:13.5px; }
 .cx-tab th { text-align:left; font-weight:600; color:var(--mut); font-size:12px; padding:4px 6px; border-bottom:1px solid var(--line); }
-.cx-tab td { padding:5px 6px; border-bottom:1px solid var(--line); cursor:pointer; vertical-align:top; }
+.cx-tab td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); cursor:pointer; vertical-align:top; }
 .cx-tab tr:hover td { background:var(--hover); }
 .cx-tab tr.cx-nova td { font-weight:700; }
 .cx-tab .cx-ic { width:22px; text-align:center; }
-.cx-tab .cx-dt { white-space:nowrap; color:var(--mut); width:1%; }
+.cx-tab .cx-dt { text-align:right; white-space:nowrap; color:var(--mut); width:1%; }
 .cx-tab .cx-de { color:var(--mut); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cx-topo { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px; }
 .cx-topo .cx-fim { margin-left:auto; display:flex; gap:6px; }
