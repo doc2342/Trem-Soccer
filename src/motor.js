@@ -412,7 +412,7 @@ export const INSTRUCOES_PADRAO = {
   cera: false, // só vale enquanto o time estiver ganhando
   aoPerder: "misto", // misto, pressionar ou recompor (regras da T1)
   capitao: null, vice: null, armador: null, alvo: null, // ids de jogadores
-  cobradores: { escanteio: [], falta: [], penalti: [] }, // listas de ids, em ordem de preferência
+  cobradores: { escanteio: [], falta: [], penalti: [] }, // listas de ids, em ordem de preferência (falta: a direta; faltaArea, quando existe: a levantada na área)
   substituicoes: [], // { min, sai, entra, pos?, cond }
   ordens: [], // { min, cond, muda: { mentalidade: 1, … } }
 };
@@ -1636,10 +1636,14 @@ function jogarPartida(rng, casa, fora, opcoes) {
       const quem = cobrador(atk, "penalti", at => at[A.fin]);
       if (quem) finalizar(i, { tipo: "penalti", lado: "C", criador: quem, finalizador: quem, zagueiro: null, xg: CONFIG.xgBase.penalti, chute: quem.at[A.fin], defesa: gk ? gk[A.um] : 5 });
     } else {
-      const nota = at => at[A.lon] * 0.6 + at[A.cri] * 0.4, quem = cobrador(atk, "falta", nota);
-      if (!quem) return;
-      if (rng.chance(CONFIG.faltaDireta)) finalizar(i, { tipo: "falta", lado, criador: quem, finalizador: quem, zagueiro: null, xg: limitar(CONFIG.xgBase.falta * mod(nota(quem.at), 26, CONFIG.inclinacaoXg), 0.01, 0.6), chute: nota(quem.at), defesa: gk ? media(gk[A.ref], gk[A.pos]) : 5 });
-      else bolaAlcada(i, "falta", quem);
+      // dois cobradores (sugestão de um amigo do dono, 30/11): a direta pelo chute, a levantada na área pelo cruzamento, como o escanteio
+      const nota = at => at[A.lon] * 0.6 + at[A.cri] * 0.4;
+      // tática sem a chave faltaArea (as partidas de antes, na reprise): o cobrador da direta levanta também, como era
+      const area = atk.instr.cobradores.faltaArea ? cobrador(atk, "faltaArea", at => at[A.cru]) : cobrador(atk, "falta", nota);
+      if (!area) return; // sem jogador de linha (antes do sorteio, como era)
+      if (!rng.chance(CONFIG.faltaDireta)) return bolaAlcada(i, "falta", area);
+      const quem = cobrador(atk, "falta", nota);
+      if (quem) finalizar(i, { tipo: "falta", lado, criador: quem, finalizador: quem, zagueiro: null, xg: limitar(CONFIG.xgBase.falta * mod(nota(quem.at), 26, CONFIG.inclinacaoXg), 0.01, 0.6), chute: nota(quem.at), defesa: gk ? media(gk[A.ref], gk[A.pos]) : 5 });
     }
   }
 

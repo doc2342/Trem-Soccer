@@ -117,6 +117,7 @@ export function taticaBot(elenco, { mandante = false, forcaAdversario = null, pe
     cobradores: {
       escanteio: melhores(linha, x => x.j.at[A.cru], 3),
       falta: melhores(linha, x => x.j.at[A.lon] * 0.6 + x.j.at[A.cri] * 0.4, 3),
+      faltaArea: melhores(linha, x => x.j.at[A.cru], 3),
       penalti: melhores(linha, x => x.j.at[A.fin], 5),
     },
     substituicoes,

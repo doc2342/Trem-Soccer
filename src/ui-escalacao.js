@@ -111,7 +111,7 @@ const nomes = online ? null : await (await fetch("./dados/nomes.json")).json(); 
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const ler = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 
-const INSTR = { mentalidade: 0, pressao: 0, agressividade: 0, passe: "misto", finalizar: "misto", cruzamento: "misto", lado: "misto", contraAtaque: false, aoPerder: "misto", impedimento: false, cera: false, capitao: null, vice: null, armador: null, alvo: null, cobradores: { escanteio: [], falta: [], penalti: [] } };
+const INSTR = { mentalidade: 0, pressao: 0, agressividade: 0, passe: "misto", finalizar: "misto", cruzamento: "misto", lado: "misto", contraAtaque: false, aoPerder: "misto", impedimento: false, cera: false, capitao: null, vice: null, armador: null, alvo: null, cobradores: { escanteio: [], falta: [], faltaArea: [], penalti: [] } };
 const OPCOES = {
   mentalidade: ["Mentalidade", [[-2, "Muito defensiva"], [-1, "Defensiva"], [0, "Normal"], [1, "Ofensiva"], [2, "Muito ofensiva"]]],
   pressao: ["Pressão", [[0, "Sem pressão"], [1, "Média"], [2, "Alta"]]],
@@ -131,7 +131,7 @@ const MUDANCAS = [["mentalidade:2", "Mentalidade muito ofensiva"], ["mentalidade
   ["pressao:2", "Pressão alta"], ["pressao:1", "Pressão média"], ["pressao:0", "Sem pressão"], ["contraAtaque:true", "Ligar o contra-ataque"], ["contraAtaque:false", "Desligar o contra-ataque"], ["cera:true", "Fazer cera (se estiver ganhando)"], ["cera:false", "Parar a cera"], ["passe:longo", "Bola longa"], ["passe:curto", "Passe curto"], ["finalizar:longe", "Resolver rápido"], ["finalizar:area", "Trabalhar até a área"], ["cruzamento:alto", "Cruzamentos altos"], ["cruzamento:rasteiro", "Cruzamentos rasteiros"]];
 const LINHAS = ["ataque", "meia", "meio", "volante", "ala", "defesa", "gol"], ORDEM_LADO = { E: 0, C: 1, D: 2 };
 // papéis e cobradores: chave → [rótulo, só jogador de linha?, quantos]
-const PAPEIS = { capitao: ["Capitão", false, 1], vice: ["Vice", false, 1], armador: ["Armador", true, 1], alvo: ["Homem-alvo", true, 1], escanteio: ["Escanteios", true, 3], falta: ["Faltas", true, 3], penalti: ["Pênaltis", true, 5] };
+const PAPEIS = { capitao: ["Capitão", false, 1], vice: ["Vice", false, 1], armador: ["Armador", true, 1], alvo: ["Homem-alvo", true, 1], escanteio: ["Escanteios", true, 3], falta: ["Faltas diretas", true, 3], faltaArea: ["Faltas na área", true, 3], penalti: ["Pênaltis", true, 5] };
 const ehCobranca = k => k in INSTR.cobradores;
 // nome de campo, como no Brasil: o primeiro nome; se outro da lista (o elenco) tiver o mesmo, primeiro e último
 const curto = (j, lista = elenco) => { if (!j) return ""; const n = j.nome.split(" "), p = n[0]; return n.length > 1 && lista.some(o => o.id !== j.id && o.nome.split(" ")[0] === p) ? `${p} ${n[n.length - 1]}` : p; };
@@ -443,7 +443,7 @@ function limparReferencias() {
   if (E.papeis) E.papeis = E.vagas.map((pos, i) => papelValido(pos, E.papeis[i]) ? E.papeis[i] : null); // tática de antes dos papéis fica sem a chave (não parece mudada)
   const emCampo = new Set(E.jog.filter(Boolean)), noBanco = new Set(E.banco);
   for (const k of ["capitao", "vice", "armador", "alvo"]) if (!emCampo.has(E.instr[k])) E.instr[k] = null;
-  for (const k in E.instr.cobradores) E.instr.cobradores[k] = E.instr.cobradores[k].filter(id => emCampo.has(id));
+  for (const k in INSTR.cobradores) E.instr.cobradores[k] = (E.instr.cobradores[k] || []).filter(id => emCampo.has(id)); // tática de antes da faltaArea ganha a lista vazia (auto)
   E.subs = E.subs.filter(s => emCampo.has(s.sai) && noBanco.has(s.entra));
 }
 
@@ -578,7 +578,8 @@ function render() {
     <b>Liderança</b><div class="chips">${ficha("capitao", 0)}${ficha("vice", 0)}</div>
     <b>Jogadas</b><div class="chips">${ficha("armador", 0)}${ficha("alvo", 0)}</div>
     <b>Escanteios</b><div class="chips">${cobs("escanteio")}</div>
-    <b>Faltas</b><div class="chips">${cobs("falta")}</div>
+    <b title="Chute direto ao gol: pesa o chute de longe">Faltas diretas</b><div class="chips">${cobs("falta")}</div>
+    <b title="Bola levantada na área: pesa o cruzamento">Faltas na área</b><div class="chips">${cobs("faltaArea")}</div>
     <b>Pênaltis</b><div class="chips">${cobs("penalti")}</div></div>
     <div class="mut soNovoNao" style="font-size:12px;margin-top:6px">Clique numa ficha e escolha o jogador, ou arraste um titular até ela. Em "auto" o jogo escolhe o melhor em campo; nos cobradores vale a ordem.</div>`;
   // substituições e ordens

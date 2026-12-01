@@ -1581,7 +1581,7 @@ const __motor = (() => {
     cera: false, // só vale enquanto o time estiver ganhando
     aoPerder: "misto", // misto, pressionar ou recompor (regras da T1)
     capitao: null, vice: null, armador: null, alvo: null, // ids de jogadores
-    cobradores: { escanteio: [], falta: [], penalti: [] }, // listas de ids, em ordem de preferência
+    cobradores: { escanteio: [], falta: [], penalti: [] }, // listas de ids, em ordem de preferência (falta: a direta; faltaArea, quando existe: a levantada na área)
     substituicoes: [], // { min, sai, entra, pos?, cond }
     ordens: [], // { min, cond, muda: { mentalidade: 1, … } }
   };
@@ -2805,10 +2805,14 @@ const __motor = (() => {
         const quem = cobrador(atk, "penalti", at => at[A.fin]);
         if (quem) finalizar(i, { tipo: "penalti", lado: "C", criador: quem, finalizador: quem, zagueiro: null, xg: CONFIG.xgBase.penalti, chute: quem.at[A.fin], defesa: gk ? gk[A.um] : 5 });
       } else {
-        const nota = at => at[A.lon] * 0.6 + at[A.cri] * 0.4, quem = cobrador(atk, "falta", nota);
-        if (!quem) return;
-        if (rng.chance(CONFIG.faltaDireta)) finalizar(i, { tipo: "falta", lado, criador: quem, finalizador: quem, zagueiro: null, xg: limitar(CONFIG.xgBase.falta * mod(nota(quem.at), 26, CONFIG.inclinacaoXg), 0.01, 0.6), chute: nota(quem.at), defesa: gk ? media(gk[A.ref], gk[A.pos]) : 5 });
-        else bolaAlcada(i, "falta", quem);
+        // dois cobradores (sugestão de um amigo do dono, 30/11): a direta pelo chute, a levantada na área pelo cruzamento, como o escanteio
+        const nota = at => at[A.lon] * 0.6 + at[A.cri] * 0.4;
+        // tática sem a chave faltaArea (as partidas de antes, na reprise): o cobrador da direta levanta também, como era
+        const area = atk.instr.cobradores.faltaArea ? cobrador(atk, "faltaArea", at => at[A.cru]) : cobrador(atk, "falta", nota);
+        if (!area) return; // sem jogador de linha (antes do sorteio, como era)
+        if (!rng.chance(CONFIG.faltaDireta)) return bolaAlcada(i, "falta", area);
+        const quem = cobrador(atk, "falta", nota);
+        if (quem) finalizar(i, { tipo: "falta", lado, criador: quem, finalizador: quem, zagueiro: null, xg: limitar(CONFIG.xgBase.falta * mod(nota(quem.at), 26, CONFIG.inclinacaoXg), 0.01, 0.6), chute: nota(quem.at), defesa: gk ? media(gk[A.ref], gk[A.pos]) : 5 });
       }
     }
 
@@ -3567,6 +3571,7 @@ const __bot = (() => {
       cobradores: {
         escanteio: melhores(linha, x => x.j.at[A.cru], 3),
         falta: melhores(linha, x => x.j.at[A.lon] * 0.6 + x.j.at[A.cri] * 0.4, 3),
+        faltaArea: melhores(linha, x => x.j.at[A.cru], 3),
         penalti: melhores(linha, x => x.j.at[A.fin], 5),
       },
       substituicoes,
@@ -3846,7 +3851,7 @@ const __rodada = (() => {
         passe: um(I.passe, ["misto", "curto", "longo"], "misto"), lado: um(I.lado, ["misto", "E", "C", "D", "lados"], "misto"), finalizar: um(I.finalizar, ["misto", "longe", "area"], "misto"), cruzamento: um(I.cruzamento, ["misto", "alto", "rasteiro"], "misto"),
         contraAtaque: I.contraAtaque === true, impedimento: I.impedimento === true, cera: I.cera === true, aoPerder: um(I.aoPerder, ["misto", "pressionar", "recompor"], "misto"),
         capitao: titular(I.capitao), vice: titular(I.vice), armador: titular(I.armador), alvo: titular(I.alvo),
-        cobradores: { escanteio: lista(I.cobradores && I.cobradores.escanteio, 3), falta: lista(I.cobradores && I.cobradores.falta, 3), penalti: lista(I.cobradores && I.cobradores.penalti, 5) },
+        cobradores: { escanteio: lista(I.cobradores && I.cobradores.escanteio, 3), falta: lista(I.cobradores && I.cobradores.falta, 3), faltaArea: lista(I.cobradores && I.cobradores.faltaArea, 3), penalti: lista(I.cobradores && I.cobradores.penalti, 5) },
         substituicoes: (dados.subs || []).filter(s => emCampo.has(s.sai) && noBanco.has(s.entra)).slice(0, CONFIG.maxSubsProgramadas)
           .map(s => ({ min: num(s.min, 0, 89), sai: s.sai, entra: s.entra, cond: um(s.cond, condicoes, "sempre"), ...(LISTA_POSICOES.includes(s.pos) && s.pos !== "GK" ? { pos: s.pos } : {}), ...(papelValido(LISTA_POSICOES.includes(s.pos) && s.pos !== "GK" ? s.pos : dados.vagas[jog.indexOf(s.sai)], s.papel) ? { papel: s.papel } : {}) })), // pos: onde o substituto entra (sem ela, na posição de quem sai)
         ordens: (dados.ordens || []).slice(0, 30).map(o => { // sem limite na tela; o 30 só protege a função de uma tática adulterada
