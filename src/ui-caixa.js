@@ -115,8 +115,11 @@ const remetente = (m, ctx) => m.tipo === "dirigente" ? nomeClube(ctx.cPor, m.de_
 // ctx: { clube, cPor, abrir(k, sub), aoContar(n) } · el: onde vai o quadro de mensagens · elNov: o das Novidades
 export function montarCaixa(el, elNov, ctx) {
   porEstilo();
-  let todas = null, aba = "recebidas", tudo = false;
+  // abas (sugestão de um amigo do dono, 30/11): "Do jogo" (base, mercado, relatórios), "Conversas" (de outro dirigente) e "Enviadas"
+  let todas = null, aba = "jogo", tudo = false;
   const recebidas = () => (todas || []).filter(m => m.clube_id === ctx.clube.id && !m.apagada);
+  const daAba = a => a === "enviadas" ? enviadas() : recebidas().filter(m => (m.tipo === "dirigente") === (a === "conversas"));
+  const novas = a => daAba(a).filter(m => !m.lida).length;
   const enviadas = () => (todas || []).filter(m => m.de_clube === ctx.clube.id && m.tipo === "dirigente" && !m.apagada_de);
   const contar = () => ctx.aoContar && ctx.aoContar(recebidas().filter(m => !m.lida).length);
   const ir = alvo => { const [k, sub] = alvo.split(":"); ctx.abrir(k, sub); };
@@ -124,14 +127,14 @@ export function montarCaixa(el, elNov, ctx) {
   function desenhar() {
     if (!el) return;
     if (todas == null) { el.innerHTML = `<div class="mut">Caixa de entrada indisponível.</div>`; return; }
-    const lista = aba === "recebidas" ? recebidas() : enviadas(), naoLidas = recebidas().filter(m => !m.lida).length, vis = tudo ? lista : lista.slice(0, NA_CENTRAL);
-    el.innerHTML = `<div class="cx-topo"><button type="button" class="cx-aba" data-cx-aba="recebidas" aria-pressed="${aba === "recebidas"}">Recebidas${naoLidas ? ` (${naoLidas})` : ""}</button>`
-      + `<button type="button" class="cx-aba" data-cx-aba="enviadas" aria-pressed="${aba === "enviadas"}">Enviadas</button>`
+    const lista = daAba(aba), env = aba === "enviadas", naoLidas = env ? 0 : novas(aba), vis = tudo ? lista : lista.slice(0, NA_CENTRAL);
+    const botao = (a, t) => `<button type="button" class="cx-aba" data-cx-aba="${a}" aria-pressed="${aba === a}">${t}${a !== "enviadas" && novas(a) ? ` (${novas(a)})` : ""}</button>`;
+    el.innerHTML = `<div class="cx-topo">${botao("jogo", "Do jogo")}${botao("conversas", "Conversas")}${botao("enviadas", "Enviadas")}`
       + `<span class="cx-fim">${naoLidas ? `<button type="button" class="cx-bt sec" data-cx="todasLidas">Marcar como lidas</button>` : ""}<button type="button" class="cx-bt" data-cx="escrever">Escrever</button></span></div>`
-      + (vis.length ? `<table class="cx-tab"><tr><th></th><th>Assunto</th><th>${aba === "recebidas" ? "De" : "Para"}</th><th>Data</th></tr>`
-        + vis.map(m => `<tr data-cx-msg="${m.id}" class="${aba === "recebidas" && !m.lida ? "cx-nova" : ""}"><td class="cx-ic">${ICONE[m.tipo] || "✉️"}</td><td>${esc(m.assunto)}</td>`
-          + `<td class="cx-de">${aba === "recebidas" ? remetente(m, ctx) : nomeClube(ctx.cPor, m.clube_id)}</td><td class="cx-dt">${data(m.criada_em)}</td></tr>`).join("") + `</table>`
-        : `<div class="mut">${aba === "recebidas" ? "Nenhuma mensagem. Jovens da base, transferências, propostas e os relatórios de treino e finanças chegam aqui." : "Você ainda não escreveu para ninguém."}</div>`)
+      + (vis.length ? `<table class="cx-tab"><tr><th></th><th>Assunto</th><th>${env ? "Para" : "De"}</th><th>Data</th></tr>`
+        + vis.map(m => `<tr data-cx-msg="${m.id}" class="${!env && !m.lida ? "cx-nova" : ""}"><td class="cx-ic">${ICONE[m.tipo] || "✉️"}</td><td>${esc(m.assunto)}</td>`
+          + `<td class="cx-de">${env ? nomeClube(ctx.cPor, m.clube_id) : remetente(m, ctx)}</td><td class="cx-dt">${data(m.criada_em)}</td></tr>`).join("") + `</table>`
+        : `<div class="mut">${aba === "jogo" ? "Nenhuma mensagem. Jovens da base, transferências, propostas e os relatórios de treino e finanças chegam aqui." : aba === "conversas" ? "Nenhuma mensagem de outro dirigente." : "Você ainda não escreveu para ninguém."}</div>`)
       + (lista.length > NA_CENTRAL ? `<div style="margin-top:6px"><a class="lk" style="cursor:pointer" data-cx="tudo">${tudo ? "Mostrar menos" : `Ver todas (${lista.length})`}</a></div>` : "");
     contar();
   }
@@ -181,7 +184,7 @@ export function montarCaixa(el, elNov, ctx) {
     const b = e.target.closest("[data-cx]"); if (!b) return;
     if (b.dataset.cx === "escrever") escrever();
     if (b.dataset.cx === "tudo") { tudo = !tudo; desenhar(); }
-    if (b.dataset.cx === "todasLidas") { const ids = recebidas().filter(m => !m.lida).map(m => m.id); ids.forEach(id => { todas.find(m => m.id === id).lida = true; }); desenhar(); B.marcarMensagensLidas(ids).catch(() => {}); }
+    if (b.dataset.cx === "todasLidas") { const ids = daAba(aba).filter(m => !m.lida).map(m => m.id); ids.forEach(id => { todas.find(m => m.id === id).lida = true; }); desenhar(); B.marcarMensagensLidas(ids).catch(() => {}); }
   };
   recarregar();
   if (elNov) montarNovidades(elNov);
