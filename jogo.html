@@ -1660,12 +1660,12 @@ async function telaClube(liga, clube) {
   };
   // visual novo: cada jogador numa linha com colunas alinhadas (idade, contrato, nota, salário); titular e banco marcados na borda
   const marcaDe = (texto, titulo, classe = "") => `<span class="t-jog-marca ${classe}" title="${titulo}">${texto}</span>`;
-  const linhaNova = j => { const t = naTatica[j.id], fim = j.contratoAte != null && j.contratoAte <= liga.temporada;
-    const marcas = (t && t.titular && t.pos && t.pos !== j.pos ? marcaDe(`→${sg(t.pos)}`, `Titular na tática salva, jogando de ${sg(t.pos)}`) : "")
+  const linhaNova = j => { const t = (j.juvenil ? naEscalacaoDaBase() : naTatica)[j.id], fim = j.contratoAte != null && j.contratoAte <= liga.temporada;
+    const marcas = (t && t.titular && t.pos && t.pos !== j.pos ? marcaDe(`→${sg(t.pos)}`, `Titular ${j.juvenil ? "na escalação da base" : "na tática salva"}, jogando de ${sg(t.pos)}`) : "")
       + (j.aposentaEm != null ? marcaDe("se aposenta", "Joga até o fim da temporada e para. Não pode ser vendido nem renovar.", "t-atencao") : "")
       + (j.preContrato === liga.temporada ? marcaDe("assediado", "Recebeu proposta de pré-contrato de outro clube: não dá mais para renovar com ele.", "t-atencao") : "")
       + (j.aVenda ? marcaDe("à venda", `Na lista de transferência por ${dinheiro(j.precoPedido)}`) : "") + (j.emprestadoDe ? marcaDe("emprestado", `Emprestado por ${esc((cPor[j.emprestadoDe] || {}).nome || "outro clube")} até a virada`) : "");
-    return `<div class="t-jog clk${t ? (t.titular ? " t-jog-tit" : " t-jog-res") : ""}" data-jog="${j.id}" title="${t ? (t.titular ? "Titular" : "No banco") + " na tática salva" : ""}">${pp(j.pos)}
+    return `<div class="t-jog clk${t ? (t.titular ? " t-jog-tit" : " t-jog-res") : ""}" data-jog="${j.id}" title="${t ? (t.titular ? "Titular" : "No banco") + (j.juvenil ? " na escalação da base" : " na tática salva") : ""}">${pp(j.pos)}
       <div class="t-jog-nome">${j.numero ? `<span class="t-jog-camisa">${svgCamisa(clube.uniforme || {}, 28, false, { numero: j.numero })}</span>` : ""}${lj(j.id, j.nome)}${bandeira(j.pais)}${situacao(j).replace(/ <span class="tag"[^>]*>emp\.<\/span>/, "")}${marcas}</div>
       <div class="t-jog-id">${j.idade}</div><div class="t-jog-contr${fim ? " t-atencao" : ""}" title="${j.contratoAte == null ? "" : "Contrato até o fim da temporada " + j.contratoAte}">${j.contratoAte == null ? "—" : "T" + j.contratoAte}${j.protegido ? `<span class="t-prot" title="Na lista de protegidos: sem multa rescisória">P</span>` : j.protegidoAte != null && j.protegidoAte >= liga.temporada ? `<span class="t-prot t-prot-trava" title="Primeira temporada no clube: a multa só vale a partir da próxima">P</span>` : ""}</div>
       <div class="t-jog-nota" title="Nota na posição dele">${f1(notaNaPosicao(j, j.pos))}</div><div class="t-jog-sal">${j.salario == null ? "—" : dinheiro(j.salario)}</div>
@@ -1677,8 +1677,9 @@ async function telaClube(liga, clube) {
   // posição igual, ±8 por atributo); sem escolha, a melhor do perfil de hoje. A prévia usa a mesma conta que o admin grava.
   const janelaDeFuncoes = () => {
     if (liga.temporada !== 1 || liga.funcoes_aplicadas || liga.funcoes_aplicadas === undefined) return "";
-    const lista = elenco.filter(j => !j.juvenil && j.at.length === 25 && papeisDaPosicao(j.pos).length).sort((a, b) => LISTA_POSICOES.indexOf(a.pos) - LISTA_POSICOES.indexOf(b.pos));
-    const linha = j => { const auto = (melhorPapel(j, j.pos) || {}).papel, papel = j.funcaoT1 || auto, r = perfilDaFuncao(j, j.pos, papel), depois = { ...j, at: r.at };
+    const lista = elenco.filter(j => !j.juvenil && j.at.length === 25).sort((a, b) => LISTA_POSICOES.indexOf(a.pos) - LISTA_POSICOES.indexOf(b.pos));
+    const linha = j => { if (!papeisDaPosicao(j.pos).length) return `<tr><td class="t-esq">${pp(j.pos)} ${esc(j.nome)}</td><td colspan="3" class="t-esq mut">A posição dele (${esc(POSICOES[j.pos].nome)}) não tem funções: o perfil fica como está.</td></tr>`; // SW: só o líbero da zaga tem função
+      const auto = (melhorPapel(j, j.pos) || {}).papel, papel = j.funcaoT1 || auto, r = perfilDaFuncao(j, j.pos, papel), depois = { ...j, at: r.at };
       return `<tr data-jft="${j.id}"><td class="t-esq">${pp(j.pos)} ${esc(j.nome)}</td><td><select data-funcao-t1="${j.id}"><option value="">Automática (${esc(PAPEIS_DE_JOGO[auto].nome)})</option>${papeisDaPosicao(j.pos).map(p => `<option value="${p}" ${p === j.funcaoT1 ? "selected" : ""}>${esc(PAPEIS_DE_JOGO[p].nome)}</option>`).join("")}</select></td>
         <td class="t-esq"><small>${(m => m.length ? m.slice(0, 4).map(([k, d]) => `<span class="${d > 0 ? "ok" : "bad"}">${d > 0 ? "+" : "−"}${Math.abs(d)} ${esc(ATRIBUTOS[k].nome)}</span>`).join(", ") + (m.length > 4 ? ` <span class="mut">e mais ${m.length - 4}</span>` : "") : `<span class="mut">nada: já rende a nota dele</span>`)(r.at.map((v, k) => [k, v - j.at[k]]).filter(([, d]) => d).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])))}</small></td><td>${r.chegou ? `<b class="ok">${f1(notaNoPapel(depois, j.pos, papel))}</b>` : `<b class="bad" title="Nem mudando 15 pontos por atributo ele rende a nota dele (${f1(r.alvo)}) nessa função">${f1(notaNoPapel(depois, j.pos, papel))}</b> <small class="mut">de ${f1(r.alvo)}</small>`}</td></tr>`; };
     return `<section class="t-secao" id="janelaFuncoes">${rotulo("Funções da T1 · escolha aberta")}<p class="t-fajuda">Uma vez só, no dia que o administrador combinar com a turma, o perfil de cada jogador puxa para a função que você escolher; até lá, os jogos usam o perfil de hoje, e a troca não custa entrosamento. Na função escolhida, ele passa a render a nota de hoje: pontos saem dos atributos que pesam pouco nela e vão para os que pesam muito, só o necessário (no máximo 15 por atributo), e a nota na posição (a do mercado) não muda. Como toda função acaba na mesma nota, o que decide a escolha é o preço: a coluna "O que muda" mostra os atributos que ele ganha e perde (troque a função para comparar), e "Rende na função" a nota depois do ajuste; em vermelho, quem nem assim chega à nota dele (ao lado). Sem escolha, vale a melhor função do perfil de hoje. Os bots e os clubes de dirigente inativo têm a função sorteada.</p>
@@ -1783,6 +1784,9 @@ async function telaClube(liga, clube) {
   // esquema próprio da base (taticas_base.dados.esquema); sem ele, o do time principal
   const vagasDaBase = esquemaDaBase(taticaBase && taticaBase.dados, formacaoDaBase);
   const prevista = meusJuvenis.length || meusProfs.length ? escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { ...((taticaBase && taticaBase.dados) || {}), formacao: vagasDaBase }) : null;
+  // quem é titular e quem fica no banco na escalação prevista da base (a borda da linha nas listas de juvenis, como a da tática no Elenco)
+  let escDaBase = null;
+  const naEscalacaoDaBase = () => escDaBase || (escDaBase = !prevista ? {} : Object.fromEntries([...prevista.banco.map(j => [j.id, { titular: false }]), ...prevista.vagas.filter(v => v.j).map(v => [v.j.id, { titular: true, pos: v.pos }])]));
   const ordemBase = (a, b) => LISTA_POSICOES.indexOf(a.pos) - LISTA_POSICOES.indexOf(b.pos) || notaNaPosicao(b, b.pos) - notaNaPosicao(a, a.pos);
   const conheceBase = (j, pos) => (j.fam || {})[pos] === "N" ? "" : (j.fam || {})[pos] === "C" ? "competente" : "improvisado";
   // Juvenis: a tabela dos jovens do clube, com os números da base e a comparação com o titular da tática principal
@@ -1833,7 +1837,8 @@ async function telaClube(liga, clube) {
         + (livre ? marcaDe("fica livre", "Se não for profissionalizado até a virada, fica livre", "t-atencao") : "")
         + (jogaABase.has(j.id) ? "" : marcaDe("não joga a base", "Lesionado, mais velho que o limite da base ou formado em outro clube"))
         + (j.aprende ? marcaDe(`estuda ${sg(j.aprende.pos)}`, "Posição que está aprendendo") : "");
-      return `<div class="t-jog t-bj clk" data-jog="${j.id}" data-jpos="${j.pos}">${pp(j.pos)}<div class="t-jog-nome">${lj(j.id, j.nome)}${bandeira(j.pais)}${marcas}</div>
+      const tb = naEscalacaoDaBase()[j.id];
+      return `<div class="t-jog t-bj clk${tb ? (tb.titular ? " t-jog-tit" : " t-jog-res") : ""}" data-jog="${j.id}" data-jpos="${j.pos}" title="${tb ? (tb.titular ? `Titular na escalação da base${tb.pos !== j.pos ? ", de " + sg(tb.pos) : ""}` : "No banco na escalação da base") : ""}">${pp(j.pos)}<div class="t-jog-nome">${lj(j.id, j.nome)}${bandeira(j.pais)}${marcas}</div>
         <div class="t-jog-id">${j.idade}</div><div class="t-jog-nota" title="Nota na posição dele">${f1(notaNaPosicao(j, j.pos))}</div>${temTeto ? `<div class="t-bj-n t-bj-x" title="Teto pelo olheiro">${tetoDe[j.id] ? faixaDoTeto(tetoDe[j.id]) : "—"}</div>` : ""}
         <div class="t-bj-n t-bj-x">${n ? n.j : 0}</div><div class="t-bj-n t-bj-x">${n ? n.min : 0}</div><div class="t-bj-n t-bj-x">${n && n.g ? n.g : "—"}</div><div class="t-bj-n t-bj-x">${n && n.j ? f1(n.nota / n.j) : "—"}</div>
         <div class="t-bj-rival${r && r.dif >= 0 ? " ok" : ""}" title="${r ? `${esc(r.t.j.nome)}, titular em ${esc(sg(r.t.pos))}, nota ${f1(notaNaPosicao(r.t.j, r.t.pos))}` : "Nenhum titular nessa posição na tática principal"}">${r ? (r.dif >= 0 ? `+${f1(r.dif)}` : f1(r.dif)) : "—"}</div>
@@ -2305,7 +2310,7 @@ async function telaClube(liga, clube) {
       <div class="t-qa-grade${limite ? " t-qa-limite" : ""}">${(j.pos === "GK" ? [GRUPOS_DE_ATRIBUTOS[4], ...GRUPOS_DE_ATRIBUTOS.slice(0, 4)] : GRUPOS_DE_ATRIBUTOS).map(([nome, g]) => `<div><div class="t-qa-grupo">${nome}</div>${atributosDe(j).map((a, k) => a.grupo !== g ? "" : `<div class="t-qa-atr${conta[a.k] ? " t-qa-conta" : ""}"><span>${a.nome}</span><i style="--v:${Math.min(100, j.at[k] * 2)}%"></i><b class="${corAtr(j.at[k])}">${j.at[k]}</b></div>`).join("")}</div>`).join("")}</div>
       <div class="t-qa-pe">${limite ? "Em negrito, os atributos que contam para a posição dele; a barra âmbar diz que ele chegou ao teto: o treino troca atributos sem subir a nota." : "Em negrito e com a barra vermelha, os atributos que contam para a posição dele."}</div></div>`;
   };
-  const quadroDeAtributos = j0 => { const j = { ...j0, contratoAte: j0.contratoAte ?? j0.contrato_ate, protegidoAte: j0.protegidoAte ?? j0.protegido_ate }, conta = pesosDe(j.at, POSICOES[j.pos].papel) || {};
+  const quadroDeAtributos = j0 => { const j = { ...j0, contratoAte: j0.contratoAte ?? j0.contrato_ate, protegidoAte: j0.protegidoAte ?? j0.protegido_ate, peFraco: j0.peFraco ?? j0.pe_fraco }, conta = pesosDe(j.at, POSICOES[j.pos].papel) || {};
     if (visualNovo) return quadroNovo(j, conta);
     return `<div class="qa-topo"><span class="qa-nome">${esc(j.nome)}</span><span class="nota" style="margin-left:auto;flex:none">${f1(notaNaPosicao(j, j.pos))}</span><button class="sec" data-fecha-quadro style="padding:1px 8px;flex:none">✕</button></div>
       <div class="qa-sub">${pp(j.pos)} <span class="mut">${esc(POSICOES[j.pos].nome)} · ${j.idade} anos${j.pe ? ` · ${textoDoPe(j.pe, j.peFraco)}${peNaPosicao(j.pe, j.pos) === "trocado" ? " (trocado para o lado dele)" : ""}` : ""}</span></div>
@@ -2665,7 +2670,7 @@ async function telaClube(liga, clube) {
               : f === "medico" ? (t ? `as lesões duram ${Math.round(reducaoDoMedico(t.skill) * 100)}% menos (mínimo de 1 jogo fora); cuida de ${atendidosPeloMedico(clube.medico_nivel)} ${atendidosPeloMedico(clube.medico_nivel) === 1 ? "lesionado" : "lesionados"} ao mesmo tempo (departamento médico nível ${clube.medico_nivel || 0})` : "sem médico, as lesões duram o tempo todo; o departamento médico só aumenta de quantos ele cuida ao mesmo tempo")
               : (t ? `reduz em ${Math.round(reducaoDeLesao(t.skill) * 100)}% a chance de lesão do elenco` : "sem preparador, a chance de lesão é a normal");
             return fichaProf(nome, t, efeito, efeito[0].toUpperCase() + efeito.slice(1) + "."); };
-  const blocoOlheiro = () => relatorios == null ? "" : (t => `<div style="margin-top:10px">${fichaProf("Olheiro", t, t ? `mostra o teto de cada jogador com faixa de ${Math.round(16 - 13 * Math.min(50, t.skill) / 50)} pontos de nota; o teto aparece no botão i de cada jogador e na coluna Teto do elenco` : "", "Sem olheiro, você não sabe até onde cada jogador pode evoluir.")}</div>`)(equipeDeSaude.find(x => x.funcao === "olheiro"));
+  const blocoOlheiro = () => relatorios == null ? "" : (t => `<div style="margin-top:10px">${fichaProf("Olheiro", t, t ? `mostra o teto de cada jogador com faixa de ${Math.round(16 - 13 * Math.min(50, t.skill) / 50)} pontos de nota (com casa decimal: a faixa aparece arredondada para fora, até 1 ponto mais larga); o teto aparece no botão i de cada jogador e na coluna Teto do elenco` : "", "Sem olheiro, você não sabe até onde cada jogador pode evoluir.")}</div>`)(equipeDeSaude.find(x => x.funcao === "olheiro"));
   const blocoAnalista = () => relatorios == null ? "" : (t => `<div style="margin-top:10px">${fichaProf("Analista", t, t ? `comentário ${nivelDoAnalista(t.skill) >= 3 ? "completo (resultado, zonas, jogadores e bolas paradas)" : "médio (resultado e zonas; com skill 25 entram jogadores e bolas paradas)"} · prévia do adversário (em Clube, Tática) com ${t.skill >= 35 ? "formação, estilo e como enfrentar" : t.skill >= 20 ? "formação e estilo (com skill 35, como enfrentar)" : "formação (com skill 20, o estilo de jogo)"}` : "", "Sem analista, o comentário depois do jogo traz só o básico e não há prévia do adversário.")}</div>`)(equipeDeSaude.find(x => x.funcao === "analista"));
   // botão e lista de candidatos de uma ou mais funções ("treinador", "medico,prevencao"…)
   const candidatos = (tipos, rotulo) => `<div class="row" style="margin-top:10px"><button class="sec" data-candidatos="${tipos}">Ver candidatos a ${rotulo}</button><span class="mut" data-cand-aviso="${tipos}"></span></div><div data-cand-lista="${tipos}" style="margin-top:8px"></div>`;
@@ -3696,8 +3701,8 @@ ${historicoDaBase()}`}
     </section>
     <section data-secao="elenco"${visualNovo ? ` class="t-pagina t-aba"` : ""}>
     ${visualNovo ? faixaDoElenco() : ""}
-    ${subAbas("elenco", [["lista", "👥 Elenco", "Elenco"], ...(visualNovo && elenco.some(j => j.juvenil) ? [["juvenis", "👶 Juvenis", "Juvenis"]] : []), ["planilha", "📊 Planilha", "Planilha"], ["treino", "🏋️ Treino", "Treino"], ["numeros", "🔢 Números", "Números"]])}
-    <div data-parte="elenco:lista">${janelaDeFuncoes()}
+    ${subAbas("elenco", [["lista", "👥 Elenco", "Elenco"], ...(visualNovo && elenco.some(j => j.juvenil) ? [["juvenis", "👶 Juvenis", "Juvenis"]] : []), ...(janelaDeFuncoes() ? [["funcoes", "🎯 Funções da T1", "Funções"]] : []), ["planilha", "📊 Planilha", "Planilha"], ["treino", "🏋️ Treino", "Treino"], ["numeros", "🔢 Números", "Números"]])}
+    <div data-parte="elenco:lista">
     ${visualNovo ? (() => { const pelo = renovacao().pelo;
       return `${pelo.length ? `<div class="t-alerta">A folha passaria do teto na virada: ${pelo.length === 1 ? "ficaria livre" : "ficariam livres"} ${nomes(pelo)}. Venda alguém, marque "não renovar" ou renove por outro valor.</div>` : ""}
       <div id="lugarPainelElenco"><div id="contratoPainel"></div></div>
@@ -3713,6 +3718,7 @@ ${historicoDaBase()}`}
       ${comoFunciona(`<div class="mut" style="font-size:12px">A coluna Tática diz quem é titular (TIT) e quem está no banco (RES) na sua tática salva${tatica ? "" : ", que você ainda não salvou"}; os juvenis ficam numa zona própria, embaixo, por posição (do goleiro ao atacante) e, em cada posição, pela nota; no celular, a linha fica verde para titular e amarela para banco. A seta ao lado da posição mostra quem joga fora dela. O botão <b>i</b> abre os atributos, o salário e a multa rescisória. Na coluna Contr., T3 quer dizer contrato até o fim da temporada 3; em amarelo, os que terminam nesta temporada. 🩹 lesionado e ⛔ suspenso, com o número de jogos fora; 🟨 amarelos acumulados.</div>`)}</div>`}
     </div>
     ${visualNovo ? `<div data-parte="elenco:juvenis"><div class="lugarDoPainel"></div>${elencoNovo(true)}</div>` : ""}
+    ${(h => h ? `<div data-parte="elenco:funcoes">${h}</div>` : "")(janelaDeFuncoes())}
     <div data-parte="elenco:planilha">${planilha()}</div>
     <div data-parte="elenco:numeros">${visualNovo ? `<div class="t-trn"><div class="t-trn-topo"><div>${rotulo("Números da camisa · nas costas, no aviso de gol e na escalação")}
         <p class="t-trn-resumo">De 1 a 99, sem repetir. <b>Em branco</b>, o número sai pela posição em cada jogo (goleiro 1, zagueiros 3 e 4, centroavante 9…; banco do 12 em diante). Quem sai do clube perde o número.</p></div>
@@ -3987,7 +3993,7 @@ ${historicoDaBase()}`}
       const salario = (id, min = minimo, valor = min) => reguaDaBoleta("Salário por temporada", id, min, Math.max(min, maximo), valor, 5);
       const rel = relatorioDe(j.id), olheiro = relatorios == null ? "" : `<div class="t-olheiro"><div class="t-boleta-rot">Relatório do olheiro${rel ? ` · teto <b>${rel.minimo}–${rel.maximo}</b>` : ""}</div>
         <div class="t-segmentos t-boleta-dur">${[[1, "Simples", 25, 16], [2, "Bom", 75, 8], [3, "Completo", 200, 4]].map(([n, nome, preco, larg]) => (relatorios || []).some(r => r.jogador_id === +j.id && r.nivel === n) ? `<button type="button" disabled class="t-feito">${nome} <small>comprado</small></button>`
-          : `<button type="button" data-relatorio="${n}" title="Mostra o teto dele numa faixa de ${larg} pontos de nota">${nome} <small>${dinheiro(preco)}</small></button>`).join("")}</div></div>`;
+          : `<button type="button" data-relatorio="${n}" title="Mostra o teto dele numa faixa de ${larg} pontos de nota (o teto tem casa decimal, e a faixa aparece com as pontas arredondadas para fora: com 4 pontos, 34–39 quer dizer entre 34,x e 38,x)">${nome} <small>${dinheiro(preco)}</small></button>`).join("")}</div></div>`;
       return `<div class="t-documento t-boleta">${cabDaBoleta("Boleta de negociação", j, `<a class="t-boleta-escudo" href="#clube=${j.clube_id}" data-clube="${j.clube_id}" title="${esc(c.nome)}">${svgEscudo(c.escudo, c.sigla, 44)}</a>`, `${sg(j.pos)} · ${j.idade} anos · ${esc(c.nome)} · nota <b>${f1(notaNaPosicao(j, j.pos))}</b>`, "mFechar")}
         ${modos.length > 1 ? `<div class="t-segmentos t-boleta-modos">${modos.map(([k, t]) => `<button type="button" data-modo="${k}" aria-pressed="${k === inicial}">${t}</button>`).join("")}</div>` : ""}
         ${parte("multa", motivo ? aviso(`Não dá para comprar pela multa: ${porqueNao}.`) : `${trava ? aviso(`Por enquanto você não pode: ${esc(trava[1])}.`) : ""}
@@ -4030,7 +4036,7 @@ ${historicoDaBase()}`}
             <button class="sec" id="pcEnviar" ${j.idade >= 39 ? "disabled" : ""}>${meu ? "Mudar a proposta" : "Propor pré-contrato"}</button></div></div>`)((preContratos || []).find(x => x.jogador_id === +j.id && x.clube_id === clube.id))}
         ${relatorios == null ? "" : `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>🔭 Relatório de olheiro</b> <span class="mut">· mostra o teto do jogador (até onde o treino pode levá-lo) como uma faixa de nota</span>
           ${(r => r ? `<div style="margin-top:4px">Teto entre <b>${r.minimo}</b> e <b>${r.maximo}</b> <span class="mut">(relatório ${["", "simples", "bom", "completo"][r.nivel]}; a nota dele hoje é ${f1(notaNaPosicao(j, j.pos))})</span></div>` : "")(relatorioDe(j.id))}
-          <div class="row" style="margin-top:6px">${[[1, "Simples", 25, 16], [2, "Bom", 75, 8], [3, "Completo", 200, 4]].map(([n, nome, preco, larg]) => (relatorios || []).some(r => r.jogador_id === +j.id && r.nivel === n) ? "" : `<button class="sec" data-relatorio="${n}" title="Faixa de ${larg} pontos de nota">${nome} · ${preco} mil</button>`).join("")}</div></div>`}
+          <div class="row" style="margin-top:6px">${[[1, "Simples", 25, 16], [2, "Bom", 75, 8], [3, "Completo", 200, 4]].map(([n, nome, preco, larg]) => (relatorios || []).some(r => r.jogador_id === +j.id && r.nivel === n) ? "" : `<button class="sec" data-relatorio="${n}" title="Faixa de ${larg} pontos de nota (o teto tem casa decimal, e a faixa aparece com as pontas arredondadas para fora: com 4 pontos, 34–39 quer dizer entre 34,x e 38,x)">${nome} · ${preco} mil</button>`).join("")}</div></div>`}
         <div id="mAviso" style="margin-top:6px"></div></div>`;
       if ($("pcEnviar")) $("pcEnviar").onclick = async () => {
         $("pcEnviar").disabled = true;

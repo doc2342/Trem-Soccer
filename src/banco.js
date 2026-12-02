@@ -495,7 +495,7 @@ export const economiasGuardadas = ligaId => sb.from("economia_temporadas").selec
 export const lucrosDaTemporada = ligaId => sb.rpc("lucros_da_temporada", { p_liga: ligaId }).then(({ data, error }) => error ? [] : data);
 // M1: mercado (supabase/19_mercado.sql e a função "mercado")
 export const janelaDoMercado = ligaId => sb.rpc("janela_do_mercado", { p_liga: ligaId }).then(({ data, error }) => error ? undefined : data); // undefined: mercado ainda não ligado
-const CAMPOS_DO_MERCADO = "id, clube_id, nome, pais, idade, pos, fam, at, salario, salario_mercado, contrato_ate, protegido_ate, protegido, juvenil";
+const CAMPOS_DO_MERCADO = "id, clube_id, nome, pais, idade, pos, fam, at, salario, salario_mercado, contrato_ate, protegido_ate, protegido, juvenil, pe, pe_fraco"; // pé: o "i" de jogador de outro clube mostra
 export const jogadoresDaPosicao = async pos => { // com a lista de transferência (SQL 20) quando ela já existe
   const r = await sb.from("jogadores").select(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido").eq("pos", pos).order("id");
   return r.error ? sb.from("jogadores").select(CAMPOS_DO_MERCADO).eq("pos", pos).order("id").then(ok) : r.data;
@@ -504,9 +504,8 @@ export const jogadoresDaPosicao = async pos => { // com a lista de transferênci
 export async function jogadoresDoMercado() {
   const ler = async campos => { const tudo = [];
     for (let de = 0; ; de += 1000) { const r = await sb.from("jogadores").select(campos).not("clube_id", "is", null).order("id").range(de, de + 999); if (r.error) throw new Error(r.error.message); tudo.push(...r.data); if (r.data.length < 1000) return tudo; } };
-  // "pe" só existe depois do 44_pe_dominante.sql; sem ele, a busca funciona sem o filtro de pé
-  try { return await ler(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido, pe, aposenta_em, chegou_temporada, chegou_janela"); } catch (e0) { /* sem o SQL 46 */ }
-  try { return await ler(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido, pe"); } catch (e) { try { return await ler(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido"); } catch (e2) { return ler(CAMPOS_DO_MERCADO); } }
+  try { return await ler(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido, aposenta_em, chegou_temporada, chegou_janela"); } catch (e0) { /* sem o SQL 46 */ }
+  try { return await ler(CAMPOS_DO_MERCADO + ", a_venda, preco_pedido"); } catch (e2) { return ler(CAMPOS_DO_MERCADO); }
 }
 // M2: venda negociada (supabase/20_venda_negociada.sql). minhasPropostas devolve null enquanto o SQL 20 não foi executado.
 export const minhasPropostas = clubeId => sb.from("propostas").select("*, jogadores(nome, pos, idade)").or(`comprador.eq.${clubeId},vendedor.eq.${clubeId}`).order("id", { ascending: false }).limit(60).then(({ data, error }) => error ? null : data);
