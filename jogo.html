@@ -346,7 +346,7 @@ const notaDaBoleta = t => `<p class="t-boleta-nota">${t}</p>`;
 // cabeçalho comum: tipo do documento, escudo do clube dono (se houver), nome e a linha do jogador (essa só aparece quando a lista não está ao lado)
 const cabDaBoleta = (doc, j, escudo, linha, fechar) => `<button type="button" class="t-boleta-fechar" id="${fechar}" title="Fechar">×</button>
   <div class="t-documento-cab"><span>${doc}</span><span>Nº ${String(j.id).padStart(5, "0")}</span></div>
-  <div class="t-boleta-topo">${escudo || ""}<div class="t-documento-titulo">${esc(j.nome)}</div></div>
+  <div class="t-boleta-topo">${escudo || ""}<div class="t-documento-titulo">${lj(j.id, j.nome)}</div></div>
   <div class="t-boleta-quem">${linha}</div>`;
 import { prepararTime, simularPartida } from "./src/motor.js";
 import { taticaBot, ESTILO_DO_PERFIL, melhorPapel } from "./src/bot.js";

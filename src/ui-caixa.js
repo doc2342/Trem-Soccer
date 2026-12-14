@@ -156,7 +156,7 @@ export function montarCaixa(el, elNov, ctx) {
         catch (err) { d.querySelector(".cx-erro").textContent = err.message; b.disabled = false; }
       }
     });
-    if (recebida && !m.lida) { m.lida = true; desenhar(); B.marcarMensagensLidas([m.id]).catch(() => {}); }
+    if (recebida && !m.lida) marcarLidas([m]);
   }
 
   function escrever(para = "", assunto = "", corpo = "") {
@@ -176,6 +176,12 @@ export function montarCaixa(el, elNov, ctx) {
     };
   }
 
+  // marca na tela na hora; se o banco não gravar (sessão vencida, rede), volta a não lida em vez de "ressuscitar" depois (amigo do dono, 02/12)
+  function marcarLidas(ms) {
+    ms.forEach(m => { m.lida = true; }); desenhar();
+    B.marcarMensagensLidas(ms.map(m => m.id)).catch(err => { console.error("marcar como lida:", err); ms.forEach(m => { m.lida = false; }); desenhar(); });
+  }
+
   async function recarregar() { todas = await B.minhasMensagens(); desenhar(); }
 
   if (el) el.onclick = async e => {
@@ -184,7 +190,7 @@ export function montarCaixa(el, elNov, ctx) {
     const b = e.target.closest("[data-cx]"); if (!b) return;
     if (b.dataset.cx === "escrever") escrever();
     if (b.dataset.cx === "tudo") { tudo = !tudo; desenhar(); }
-    if (b.dataset.cx === "todasLidas") { const ids = daAba(aba).filter(m => !m.lida).map(m => m.id); ids.forEach(id => { todas.find(m => m.id === id).lida = true; }); desenhar(); B.marcarMensagensLidas(ids).catch(() => {}); }
+    if (b.dataset.cx === "todasLidas") marcarLidas(daAba(aba).filter(m => !m.lida));
   };
   recarregar();
   if (elNov) montarNovidades(elNov);
