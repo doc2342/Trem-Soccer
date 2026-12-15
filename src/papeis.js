@@ -143,7 +143,7 @@ export const PAPEIS = {
   // desloca (avanca: da faixa 1, a parte que vai para a faixa 2 do mesmo corredor; espalha: a que vai para os corredores vizinhos da faixa 1)
   xerife: {
     nome: "Xerife", faz: "Fica no centro da defesa, ganha o cruzamento alto e bloqueia o chute.", custa: "Sai pouco jogando; se for lento, sofre com a bola em profundidade.",
-    pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 18, mar: 13, des: 12, pas: 13, cab: 11, for: 7, vel: 6, com: 6, dom: 5, dec: 6, agr: 3 }, gasto: { DC: 1 },
+    pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 15, mar: 13, des: 12, dom: 11, dec: 11, pas: 8, agr: 8, vel: 8, cab: 6, com: 4, for: 4 }, gasto: { DC: 1 }, // T1 medido 30/11 (sim_atributo_no_papel, 2000 jogos)
   },
   tecnico: {
     nome: "Técnico", faz: "Sai jogando: pisa no meio com a bola, a bola gira curta e segura por ele, e conduz para soltar um colega.", custa: "Marca menos e ganha pouco pelo alto; contra pressão alta, o erro dele sai perto do gol.",

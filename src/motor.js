@@ -1713,7 +1713,8 @@ function jogarPartida(rng, casa, fora, opcoes) {
         sairNoContra(1 - i, { origem: linhaDaZona(zona), razao, ...naGrade }, impedido ? `${tm(1 - i)} cobra a falta rápido e sai em contra-ataque.` : roubadaFacil ? `${tm(1 - i)} toma a bola com facilidade e dispara no contra-ataque${costas}.` : `${tm(1 - i)} recupera a bola e sai em contra-ataque${costas}.`); }
     };
     e.ataques++; trilha = []; rota = []; portador = null; bola = null; aposFalta = false; superados.clear();
-    if (cobranca && cobranca.time === i && !contra) { portador = cobranca.jog; aposFalta = true; } // recomeço depois de falta: quem sofreu cobra
+    // recomeço depois de falta: quem sofreu cobra, se ainda estiver em campo (substituído, expulso ou lesionado entre a falta e a cobrança: o time recomeça sem ele; partida 16118, Bolaño)
+    if (cobranca && cobranca.time === i && !contra && times[i].emCampo.includes(cobranca.jog)) { portador = cobranca.jog; aposFalta = true; }
     cobranca = null;
     const recomecar = (zona, d) => { if (d.pivo) passo(i, zona, d); cobranca = { time: i, jog: d.pivo }; proximo = { time: i, zona: ehGrade(zona) ? zona : zona[0] }; };
 

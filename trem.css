@@ -1583,8 +1583,8 @@ button.t-tr-taca { background:none; border:0; padding:0; margin:0; color:inherit
 .t-copa-c i[data-r=v] { color:#3fb27a; } .t-copa-c i[data-r=d] { color:#ff4a3a; }
 .t-copa .t-faixa-lado { min-width:min(360px, 100%); }
 .t-copa .chave { gap:8px; }
-.t-copa .ch-f { font:700 11px/1.2 var(--t-letra); letter-spacing:.14em; color:var(--t-tinta2); }
-.t-copa .ch-f small { display:block; font:500 11px/1.3 var(--t-letra); letter-spacing:0; text-transform:none; color:var(--t-tinta3); margin-top:2px; }
+.t-copa .ch-f { font:700 11px/1.2 var(--t-letra); letter-spacing:.08em; color:var(--t-tinta2); white-space:normal; } /* .14em fazia "SEMIFINAL" passar da coluna de 90px */
+.t-copa .ch-f small { display:block; font:500 11px/1.3 var(--t-letra); letter-spacing:0; text-transform:none; color:var(--t-tinta3); margin-top:2px; white-space:normal; } /* data e prêmio quebram: sem quebra passavam das colunas estreitas e criavam rolagem lateral (14/12) */
 .t-copa .ch-final .ch-f { color:var(--t-marca); } .t-copa .ch-final .ch-j { border:2px solid var(--t-tinta); }
 .t-copa .ch-j { border-radius:0; background:var(--t-fundo); border-color:var(--t-fio); }
 .t-copa a.ch-j:hover { border-color:var(--t-tinta2); }
@@ -1789,6 +1789,13 @@ a.t-st-r:hover .t-numero-valor { color:var(--t-marca); }
 .t-bc-marca { position:absolute; bottom:calc(50% + 104px); left:0; right:0; text-align:center; font:900 60px/1 var(--t-letra); font-stretch:64%; text-transform:uppercase; color:var(--t-marca); } /* Copinha: o nome grande em cima do campeão */
 @media (max-width:720px) and (pointer:coarse) { .t-bc-marca { font-size:38px; bottom:calc(50% + 96px); } }
 .t-copa .ch-campeao .t-bc-marca { position:static; margin-bottom:6px; letter-spacing:0; } /* dentro do bloco do campeão, acima de "Campeão" */
+/* sem campeão: o nome vai para cima da chave, centrado na final, numa faixa só dele (no meio dela batia nas caixas das quartas e semifinais
+   quando as colunas eram estreitas; 14/12) */
+.t-copa .chave:has(.ch-final > .ch-jogos > .t-bc-marca) { padding-top:72px; }
+.t-copa .ch-final:has(> .ch-jogos > .t-bc-marca) { position:relative; }
+.t-copa .ch-final .ch-jogos:has(> .t-bc-marca) { position:static; }
+.t-copa .ch-final .ch-jogos > .t-bc-marca { top:-70px; bottom:auto; }
+@media (max-width:720px) and (pointer:coarse) { .t-copa .chave:has(.ch-final > .ch-jogos > .t-bc-marca) { padding-top:48px; } .t-copa .ch-final .ch-jogos > .t-bc-marca { top:-46px; } }
 /* celular: estatísticas numa coluna só (a regra .t-stats .t-liga-grade passava por cima da de 1024px); recordes com o número menor */
 @media (max-width:1024px) and (pointer:coarse) { .t-stats .t-liga-grade { grid-template-columns:minmax(0, 1fr); } }
 @media (max-width:720px) and (pointer:coarse) { .t-st-recs .t-numero-valor { font-size:34px; white-space:nowrap; } }

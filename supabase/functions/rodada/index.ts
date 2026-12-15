@@ -796,7 +796,7 @@ const __papeis = (() => {
     // desloca (avanca: da faixa 1, a parte que vai para a faixa 2 do mesmo corredor; espalha: a que vai para os corredores vizinhos da faixa 1)
     xerife: {
       nome: "Xerife", faz: "Fica no centro da defesa, ganha o cruzamento alto e bloqueia o chute.", custa: "Sai pouco jogando; se for lento, sofre com a bola em profundidade.",
-      pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 18, mar: 13, des: 12, pas: 13, cab: 11, for: 7, vel: 6, com: 6, dom: 5, dec: 6, agr: 3 }, gasto: { DC: 1 },
+      pesos: { pos: 19, mar: 14, des: 13, pas: 12, cab: 12, for: 8, vel: 7, com: 7, dom: 5, agr: 3 }, pesosT1: { pos: 15, mar: 13, des: 12, dom: 11, dec: 11, pas: 8, agr: 8, vel: 8, cab: 6, com: 4, for: 4 }, gasto: { DC: 1 }, // T1 medido 30/11 (sim_atributo_no_papel, 2000 jogos)
     },
     tecnico: {
       nome: "Técnico", faz: "Sai jogando: pisa no meio com a bola, a bola gira curta e segura por ele, e conduz para soltar um colega.", custa: "Marca menos e ganha pouco pelo alto; contra pressão alta, o erro dele sai perto do gol.",
@@ -2882,7 +2882,8 @@ const __motor = (() => {
           sairNoContra(1 - i, { origem: linhaDaZona(zona), razao, ...naGrade }, impedido ? `${tm(1 - i)} cobra a falta rápido e sai em contra-ataque.` : roubadaFacil ? `${tm(1 - i)} toma a bola com facilidade e dispara no contra-ataque${costas}.` : `${tm(1 - i)} recupera a bola e sai em contra-ataque${costas}.`); }
       };
       e.ataques++; trilha = []; rota = []; portador = null; bola = null; aposFalta = false; superados.clear();
-      if (cobranca && cobranca.time === i && !contra) { portador = cobranca.jog; aposFalta = true; } // recomeço depois de falta: quem sofreu cobra
+      // recomeço depois de falta: quem sofreu cobra, se ainda estiver em campo (substituído, expulso ou lesionado entre a falta e a cobrança: o time recomeça sem ele; partida 16118, Bolaño)
+      if (cobranca && cobranca.time === i && !contra && times[i].emCampo.includes(cobranca.jog)) { portador = cobranca.jog; aposFalta = true; }
       cobranca = null;
       const recomecar = (zona, d) => { if (d.pivo) passo(i, zona, d); cobranca = { time: i, jog: d.pivo }; proximo = { time: i, zona: ehGrade(zona) ? zona : zona[0] }; };
 
@@ -4285,6 +4286,7 @@ const __treino = (() => {
     teto: TETO_DO_TALENTO,      // teto da nota = 23 + 0,20 × talento (1 a 100): de 23 a 43 (liga madura: titulares em 37–38 / 36–37 / 33–34 em A / B / países)
     // caminho: os pontos da sessão são multiplicados por (teto − partida) / divisor. Sem saber o teto (tela sem olheiro), vale o teto típico.
     caminho: { partida: 15, divisor: 26, minimo: 6, tetoTipico: 36 },
+    margemDoLimite: 0.1,        // a marca do limite segue acesa até essa distância abaixo do teto (o rebalanço deixa no máximo 0,06; medido 14/12)
     folga: [1 / 3, 1 / 18],     // teto que cede: fração dos jogadores que passa do teto em 1 ponto ou mais, e em 2
     // treinadores: a qualidade da área (0 a 50) vira um multiplicador dos pontos dos atributos dela
     treinador: [0.9, 0.25],     // área sem treinador, 90%; qualidade 50, 115%
@@ -4464,8 +4466,19 @@ const __treino = (() => {
       while (pts[i] >= C.pontosPorNivel && at[i] < ATR_MAX) { pts[i] -= C.pontosPorNivel; at[i]++; subiu.push(+i); }
       if (at[i] >= ATR_MAX) pts[i] = 0;
     }
-    const desceu = noTeto && subiu.length ? rebalancear(j, at, pts, subiu.length, Math.max(tetoDaNota(tal) + folgaDoTeto(j.id, tal), notaDeTeto(j))) : []; // quem já passou um pouco não é puxado para baixo
-    return { at, pts, subiu, desceu, noTeto };
+    const lim = tetoDaNota(tal) + folgaDoTeto(j.id, tal);
+    // no teto: o foco sobe e outro paga (quem já passou um pouco não é puxado para baixo). Chegando agora: a sessão que cruza o limite
+    // paga o excesso, senão todo o foco subia junto e o jogador ficava acima do teto para sempre (Orides, 14/12)
+    const limite = noTeto ? Math.max(lim, notaDeTeto(j)) : lim;
+    let desceu = [];
+    if (tal != null && (noTeto ? subiu.length : notaDeTeto({ ...j, at }) > lim)) {
+      desceu = rebalancear(j, at, pts, noTeto ? subiu.length : 0, limite);
+      // ninguém para pagar (o foco já está no máximo e o treino passou a subir tudo o que pesa): a sessão não rende, ele parou no teto
+      if (notaDeTeto({ ...j, at }) > limite + 1e-9) return { at: j.at.slice(), pts: j.at.map((_, i) => (j.pts && j.pts[i]) || 0), subiu: [], desceu: [], noTeto: true };
+    }
+    // a marca do limite (o "sim" do LIM) fica acesa enquanto a nota estiver colada no teto: o rebalanço pode deixar a nota um pouco abaixo,
+    // e a marca piscava de uma rodada para a outra (14/12)
+    return { at, pts, subiu, desceu, noTeto: noTeto || (tal != null && notaDeTeto({ ...j, at }) >= lim - CONFIG_TREINO.margemDoLimite) };
   }
   // Paga o que o foco subiu no teto: cada nível ganho custa um nível de outro atributo que pesa na posição (fora do foco), e desce mais se a
   // nota ainda passar do limite. Desce o de maior peso × valor, então a perda se espalha em vez de esvaziar sempre o mesmo.
