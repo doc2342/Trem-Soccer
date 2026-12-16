@@ -2212,7 +2212,7 @@ async function telaClube(liga, clube) {
       const pos = rodadas.filter(r => baseJogos.some(p => p.rodada === r && feito(p))).map(r => tabelaDaBase(baseJogos.filter(p => p.rodada <= r)).findIndex(t => t.id === clube.id) + 1);
       lado = (pos.length > 1 ? `<div class="t-numero-rotulo">Sua posição rodada a rodada</div>${graficoDePosicoes(pos, tab.length, 1)}` : "")
         + (!faltam && !iE ? `<div class="t-carimbo t-carimbo-lado">Campeão<small>temporada ${liga.temporada}</small></div>` : ""); }
-    const cop = statusDoMataMata(copinha, liga.copa && liga.copa.copinha_diretos, dia), lj = statusDoMataMata(libJuvenil, [], dia);
+    const cop = statusDoMataMata(copinha, liga.copa && liga.copa.copinha_diretos, hora), lj = statusDoMataMata(libJuvenil, [], hora); // dia e hora do próximo jogo (pedido de um amigo do dono, 12/12)
     const numeros = `<div class="t-elenco-numeros">${eu ? numero({ rotulo: "Pontos", valor: String(eu.pts), legenda: `${eu.v}V · ${eu.e}E · ${eu.d}D` })
       + numero({ rotulo: "Saldo", valor: sgn(eu), legenda: `${eu.gp} pró · ${eu.gc} contra`, tom: eu.gp > eu.gc ? "ok" : eu.gp < eu.gc ? "bad" : "" }) : ""}
       ${cop ? numero({ rotulo: "Copinha", ...cop }) : ""}${lj ? numero({ rotulo: "Lib. Juvenil", ...lj }) : ""}</div>`;
