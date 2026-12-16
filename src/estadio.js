@@ -418,7 +418,7 @@ function construir() {
     alm.forEach((p, i) => { dm.position.set(p.x, p.y, p.z); dm.rotation.set(0, -p.ang, Math.PI / 4); dm.scale.set(ta, ta, 0.7); dm.updateMatrix(); im.setMatrixAt(i, dm.matrix); im.setColorAt(i, p.c); });
     dm.rotation.order = "XYZ"; im.castShadow = im.receiveShadow = true; grp.add(im);
     anel(contorno(m, aM + of(Hs) + 0.6, bM + of(Hs) + 0.6), contorno(m, aM + 0.5, bM + 0.5), lam("#eeece6"), Hs - 0.2, 0.4);
-    if (nomeE) { const { r } = nomeTex(nomeE, "#000"), y0 = Hs * 0.45, hN = Math.min(7, Hs * 0.22), o = of(y0) + 1.1, w = Math.min(r * hN, 2 * (m.a0 - m.R) * 0.95), hh = w / r;
+    if (nomeE) { const { r } = nomeTex(nomeE, "#000"), y0 = Hs * 0.5, hN = Math.min(11, Hs * 0.6), o = of(y0) + 1.1, w = Math.min(r * hN, 2 * (m.a0 - m.R) * 0.95), hh = w / r;
       for (const sul of [true, false]) { const pts = walk(contorno(m, aM + o, bM + o), 1).filter(p => (sul ? p.z > 0 : p.z < 0) && Math.abs(p.x) <= w / 2).sort((a, b) => sul ? a.x - b.x : b.x - a.x);
         nome3D(nomeE, pts.map(p => [p.x, y0 - hh / 2, p.z]), pts.map(p => [p.x, y0 + hh / 2, p.z]), pts.map(p => sul ? (p.x + w / 2) / w : (w / 2 - p.x) / w), hx[0]); } } }
   if (m.torres) { // San Siro: torres listradas (a rampa em espiral vista de fora: faixa clara a cada 3,2 m sobre o núcleo escuro); as de canto passam do teto, lisas
