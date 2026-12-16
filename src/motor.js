@@ -416,7 +416,7 @@ export const INSTRUCOES_PADRAO = {
   substituicoes: [], // { min, sai, entra, pos?, cond }
   ordens: [], // { min, cond, muda: { mentalidade: 1, … } }
 };
-// Condições de substituições e ordens: sempre, ganhando, empatando, perdendo, cansado, amarelo (as duas últimas olham o jogador que sai).
+// Condições de substituições e ordens: sempre, ganhando, empatando, perdendo (e ganhando2/3, perdendo2/3: por 2 ou 3 gols ou mais), cansado, amarelo (as duas últimas olham o jogador que sai).
 
 const LADOS = ["E", "C", "D"];
 const NA_ZONA = {}; // nome da zona da grade com a preposição, montado uma vez
@@ -1366,6 +1366,8 @@ function jogarPartida(rng, casa, fora, opcoes) {
     if (cond === "ganhando") return saldo > 0;
     if (cond === "empatando") return saldo === 0;
     if (cond === "perdendo") return saldo < 0;
+    if (cond === "ganhando2" || cond === "ganhando3") return saldo >= +cond.slice(-1); // por 2 ou mais, por 3 ou mais (pedido de um amigo do dono, 12/12)
+    if (cond === "perdendo2" || cond === "perdendo3") return -saldo >= +cond.slice(-1);
     if (cond === "umAMenos") return estat[i].vermelhos > estat[1 - i].vermelhos; // pelas expulsões: lesão sem troca não conta
     if (cond === "umAMais") return estat[i].vermelhos < estat[1 - i].vermelhos;
     if (cond === "cansado") return !!jog && jog.energia < CONFIG.limiarCansado;

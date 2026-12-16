@@ -1585,7 +1585,7 @@ const __motor = (() => {
     substituicoes: [], // { min, sai, entra, pos?, cond }
     ordens: [], // { min, cond, muda: { mentalidade: 1, … } }
   };
-  // Condições de substituições e ordens: sempre, ganhando, empatando, perdendo, cansado, amarelo (as duas últimas olham o jogador que sai).
+  // Condições de substituições e ordens: sempre, ganhando, empatando, perdendo (e ganhando2/3, perdendo2/3: por 2 ou 3 gols ou mais), cansado, amarelo (as duas últimas olham o jogador que sai).
 
   const LADOS = ["E", "C", "D"];
   const NA_ZONA = {}; // nome da zona da grade com a preposição, montado uma vez
@@ -2535,6 +2535,8 @@ const __motor = (() => {
       if (cond === "ganhando") return saldo > 0;
       if (cond === "empatando") return saldo === 0;
       if (cond === "perdendo") return saldo < 0;
+      if (cond === "ganhando2" || cond === "ganhando3") return saldo >= +cond.slice(-1); // por 2 ou mais, por 3 ou mais (pedido de um amigo do dono, 12/12)
+      if (cond === "perdendo2" || cond === "perdendo3") return -saldo >= +cond.slice(-1);
       if (cond === "umAMenos") return estat[i].vermelhos > estat[1 - i].vermelhos; // pelas expulsões: lesão sem troca não conta
       if (cond === "umAMais") return estat[i].vermelhos < estat[1 - i].vermelhos;
       if (cond === "cansado") return !!jog && jog.energia < CONFIG.limiarCansado;
@@ -3846,7 +3848,8 @@ const __rodada = (() => {
       const titular = id => emCampo.has(id) ? id : null;
       const lista = (l, n) => (Array.isArray(l) ? l : []).filter(id => emCampo.has(id)).slice(0, n);
       const conv = v => v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v;
-      const condicoes = ["sempre", "ganhando", "empatando", "perdendo", "umAMenos", "umAMais", "cansado", "amarelo", "mal", "naoBem"];
+      const doTime = ["sempre", "ganhando", "empatando", "perdendo", "ganhando2", "ganhando3", "perdendo2", "perdendo3", "umAMenos", "umAMais"]; // valem para ordens e trocas
+      const condicoes = [...doTime, "cansado", "amarelo", "mal", "naoBem"]; // as quatro últimas olham o jogador que sai: só nas trocas
       const instrucoes = {
         mentalidade: num(I.mentalidade, -2, 2), agressividade: num(I.agressividade, -2, 2), pressao: num(I.pressao, 0, 2),
         passe: um(I.passe, ["misto", "curto", "longo"], "misto"), lado: um(I.lado, ["misto", "E", "C", "D", "lados"], "misto"), finalizar: um(I.finalizar, ["misto", "longe", "area"], "misto"), cruzamento: um(I.cruzamento, ["misto", "alto", "rasteiro"], "misto"),
@@ -3858,7 +3861,7 @@ const __rodada = (() => {
         ordens: (dados.ordens || []).slice(0, 30).map(o => { // sem limite na tela; o 30 só protege a função de uma tática adulterada
           const [k, v] = String(o.muda || "").split(":");
           if (!["mentalidade", "pressao", "contraAtaque", "passe", "finalizar", "cruzamento", "cera"].includes(k)) return null;
-          return { min: num(o.min, 0, 89), cond: um(o.cond, condicoes.slice(0, 6), "sempre"), muda: { [k]: conv(v) } };
+          return { min: num(o.min, 0, 89), cond: um(o.cond, doTime, "sempre"), muda: { [k]: conv(v) } };
         }).filter(Boolean),
       };
       const papeis = Array.isArray(dados.papeis) ? dados.papeis : []; // papel de cada vaga (src/papeis.js); o que não vale na posição cai

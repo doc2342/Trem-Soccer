@@ -1864,7 +1864,7 @@ async function telaClube(liga, clube) {
   let prevBase = null; // a escalação que o rascunho dá: o que o arrasto usa para saber quem está em cada vaga
   // substituições da base, livres como na tática principal (quem sai é a vaga: o rodízio muda quem começa); embaixo, as sugeridas pelo rodízio,
   // que valem enquanto o dirigente não montar as dele
-  const CONDICOES_DA_BASE = [["sempre", "sempre"], ["ganhando", "se estiver ganhando"], ["empatando", "se estiver empatando"], ["perdendo", "se estiver perdendo"], ["cansado", "se ele estiver cansado"], ["mal", "só se ele estiver jogando mal"], ["naoBem", "a não ser que ele esteja jogando bem"]];
+  const CONDICOES_DA_BASE = [["sempre", "sempre"], ["ganhando", "se estiver ganhando"], ["empatando", "se estiver empatando"], ["perdendo", "se estiver perdendo"], ["ganhando2", "se estiver ganhando por 2 ou mais"], ["ganhando3", "se estiver ganhando por 3 ou mais"], ["perdendo2", "se estiver perdendo por 2 ou mais"], ["perdendo3", "se estiver perdendo por 3 ou mais"], ["cansado", "se ele estiver cansado"], ["mal", "só se ele estiver jogando mal"], ["naoBem", "a não ser que ele esteja jogando bem"]];
   const subsDaBase = (R, P, editavel) => {
     const sele = (attr, ops, atual) => `<select ${attr}${editavel ? "" : " disabled"}>${ops.map(([v, t]) => `<option value="${v}" ${String(v) === String(atual) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
     const quemSai = i => `${sg(P.vagas[i].pos)} · ${P.vagas[i].j ? curtoB(P.vagas[i].j) : "garoto"}`;
