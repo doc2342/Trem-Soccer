@@ -55,3 +55,13 @@ Proposta (atributos com saldo ≥ 0,03, proporcional, soma 100), esperando o don
 - Combativo: dec 14, pos 13, vel 12, mar 11, dom 9, pas 8, agr 6, inf 5, cri 4, exc 4, cab 4, des 4, dri 3, equ 3.
 - Líbero: vel 15, dri 11, pos 11, dom 10, mar 10, pas 9, dec 9, cri 8, inf 7, cab 6, for 4.
 - SW (posição, PESOS_T1 em modelo.js): pos 15, vel 14, pas 12, mar 11, dec 11, dom 11, inf 10, des 9, res 7.
+
+## Para a virada (dono, 16/12): pesos medidos da zaga + mecânica do bote
+
+Os pesos medidos de Combativo, Líbero e SW foram publicados (44acb58) e voltados no mesmo dia: o dono não quer
+mudar regras no meio da temporada (pesos mexem em nota, valor e treino). Entram na virada, junto com:
+- **Mecânica do bote (Combativo):** quando marca, Desarme e Agressividade pesam mais (hoje o miolo da defesa é
+  mar×1,5 + pos×1,5 + des×1 para qualquer papel, motor.js habilidadeDefesa), com mais risco de falta e de ser driblado.
+  Depois medir o Combativo de novo; o Desarme dele saiu 4 porque o motor não diferencia o papel.
+- **Técnico:** medição com 6000 jogos (16/12, logs-testes/pesos_zaga/tec6k_*.txt) — sinal fraco com 2000.
+- Para reaplicar os medidos: `git show 44acb58 -- src/papeis.js src/modelo.js`.

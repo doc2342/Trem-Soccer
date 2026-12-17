@@ -152,12 +152,12 @@ export const PAPEIS = {
   },
   combativo: {
     nome: "Combativo", faz: "Sobe para o bote no meio, rouba e conduz para a frente.", custa: "Deixa espaço atrás para a bola em profundidade; mais faltas e cartões.",
-    pesos: { des: 15, pos: 14, agr: 12, mar: 10, vel: 10, for: 10, pas: 8, dom: 7, res: 6, cab: 5, dri: 3 }, pesosT1: { dec: 14, pos: 13, vel: 12, mar: 11, dom: 9, pas: 8, agr: 6, inf: 5, cri: 4, exc: 4, cab: 4, des: 4, dri: 3, equ: 3 } /* T1 medido 15/12 */,
+    pesos: { des: 15, pos: 14, agr: 12, mar: 10, vel: 10, for: 10, pas: 8, dom: 7, res: 6, cab: 5, dri: 3 }, pesosT1: { des: 14, pos: 13, agr: 11, mar: 10, vel: 10, for: 10, pas: 8, dom: 7, res: 6, cab: 5, dri: 3, dec: 3 },
     desloca: { DC: { com: { avanca: 0.3 }, sem: { avanca: 0.3 } } }, gasto: { DC: 1.05 },
   },
   libero: {
     nome: "Líbero", faz: "Sobra atrás, cobre os lados e corta a bola em profundidade; com a bola, conduz para o meio.", custa: "Quebra a linha de impedimento e deixa menos gente no centro da área.",
-    pesos: { pos: 19, pas: 14, des: 13, vel: 12, mar: 10, com: 9, dom: 7, cab: 5, equ: 5, cri: 3, dri: 3 }, pesosT1: { vel: 15, dri: 11, pos: 11, dom: 10, mar: 10, pas: 9, dec: 9, cri: 8, inf: 7, cab: 6, for: 4 } /* T1 medido 15/12 */,
+    pesos: { pos: 19, pas: 14, des: 13, vel: 12, mar: 10, com: 9, dom: 7, cab: 5, equ: 5, cri: 3, dri: 3 }, pesosT1: { pos: 16, pas: 16, des: 11, vel: 10, mar: 9, com: 8, dom: 6, dec: 10, cab: 4, equ: 4, cri: 3, dri: 3 },
     desloca: { DC: { com: { avanca: 0.25 }, sem: { espalha: 0.3 } } }, gasto: { DC: 1 },
   },
   // Volantes (passo 3 da revisão; fichas de 28 e 29/10). A mancha do volante (um ou dupla) deslocada entre faixas (faixas: [de, para, parte], no mesmo
