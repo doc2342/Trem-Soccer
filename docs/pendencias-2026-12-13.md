@@ -65,3 +65,26 @@ mudar regras no meio da temporada (pesos mexem em nota, valor e treino). Entram 
   Depois medir o Combativo de novo; o Desarme dele saiu 4 porque o motor não diferencia o papel.
 - **Técnico:** medição com 6000 jogos (16/12, logs-testes/pesos_zaga/tec6k_*.txt) — sinal fraco com 2000.
 - Para reaplicar os medidos: `git show 44acb58 -- src/papeis.js src/modelo.js`.
+
+## Lesões do Candal FC (verificado 20/12)
+
+7 lesões em 12 jogos (7º de 68 em lesões por jogo); a liga tem 0,25 por jogo. O Candal tem preparador de prevenção
+habilidade 46 (−38% de chance), e a prevenção funciona: os outros 8 clubes com prevenção tiveram 8 lesões, para ~19,6
+esperadas sem ela. Para o Candal o esperado era ~2 a 2,6: ter 7 é azar raro (1% a 2%).
+Achado para a VIRADA (motor): a lesão sorteia em cada lance para quem está com a bola, até num recuo de passe
+("Guerreiro recua para Rafael. Ele se machuca"). Quem fica mais com a bola se machuca mais: clubes humanos 0,35 por jogo,
+bots 0,25. No futebol real a lesão vem de contato (dividida, falta) e cansaço, não de posse. Proposta: sortear no
+contato e pesar a energia baixa; medir com sim antes.
+
+### Medição lesão x estilo (20/12, 3000 jogos por estilo, `ferramentas/sim_lesao_e_posse.mjs`)
+
+| estilo de A | posse A | lesões A/jogo | lesões B/jogo | A÷B |
+|---|---|---|---|---|
+| padrão | 49,8% | 0,320 | 0,292 | 1,10 |
+| posse | 51,0% | 0,321 | 0,292 | 1,10 |
+| ofensivo | 54,3% | 0,351 | 0,307 | 1,14 |
+| pressão | 60,3% | 0,353 | 0,245 | 1,44 |
+| direto | 41,9% | 0,245 | 0,349 | 0,70 |
+| retranca | 42,0% | 0,224 | 0,310 | 0,72 |
+
+Conclusão: o time que fica mais com a bola se machuca mais (pressão +44%, retranca/direto −30%), porque o sorteio é só para quem tem a bola. Para a virada: sortear no contato (os dois jogadores, mais no carrinho/falta) e pesar a energia baixa.
