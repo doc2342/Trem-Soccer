@@ -1074,6 +1074,18 @@ const novaEstatistica = () => ({
     perdasAtras: 0, perdasAtrasChute: 0, reciclagens: 0, contraInicio: {}, contraPorCorredor: { E: 0, e: 0, C: 0, d: 0, D: 0 } } } : {}),
 });
 
+// o que houve na lesão, depois do nome do jogador: [leve ou média, grave (mais de 10 dias)]; as telas acham o lesionado pelo último nome do texto, então nenhuma frase cita outro jogador
+const LESAO = {
+  sozinho: [
+    ["sente a coxa e pede para sair", "leva a mão à parte de trás da coxa e não consegue seguir", "sente a panturrilha e pede substituição", "torce o tornozelo na disputa e não continua", "sente a virilha ao esticar a perna e deixa o campo"],
+    ["sente uma fisgada forte na coxa, cai no gramado e sai de maca", "prende o pé no gramado, torce o joelho e sai de maca", "torce feio o tornozelo na disputa e sai carregado"],
+  ],
+  falta: [
+    ["leva a pior na pancada e não continua", "sai mancando e não consegue voltar", "tenta seguir, mas sente o tornozelo e pede para sair"],
+    ["fica no chão com muita dor e sai de maca", "leva a pior no joelho e sai carregado"],
+  ],
+};
+
 // Simula uma partida inteira. O mesmo rng (mesma semente) dá sempre o mesmo jogo.
 // minutos em que a bola volta ao centro: segundo tempo e os dois tempos da prorrogação
 const reinicio = min => min === 46 || min === 91 || min === 106;
@@ -1467,7 +1479,8 @@ function jogarPartida(rng, casa, fora, opcoes) {
     if (pivo && !faltaAtaque && rng.chance(CONFIG.lesao * (1 + 0.2 * def.instr.agressividade) * (1 - (times[i].prevencao || 0)) * contato)) {
       const r = rng.n(), dias = r < 0.5 ? rng.int(1, 3) : r < 0.8 ? rng.int(4, 10) : rng.int(11, 30);
       jogadores[pivo.j.id].lesionado = true; lesoes.push({ id: pivo.j.id, time: i, dias });
-      sair(i, pivo); recebe(pivo); evento(i, "lesao", comTrilha(comFalta ? `Falta de ${nm(marcador)} em ${nm(pivo)}, que se machuca e não continua.` : `${nm(pivo)} se machuca e não continua.`)); reporLesionado(i, pivo);
+      const frases = LESAO[comFalta ? "falta" : "sozinho"][dias > 10 ? 1 : 0]; // sem sorteio: não mexe na sequência do rng
+      sair(i, pivo); recebe(pivo); evento(i, "lesao", comTrilha((comFalta ? `Falta de ${nm(marcador)} em ${nm(pivo)}, que ` : `${nm(pivo)} `) + frases[seq % frases.length] + ".")); reporLesionado(i, pivo);
       // o time de quem se machucou fica com a bola: bola parada se foi falta no ataque; senão recomeça dali (falta, ou bola ao chão para quem a tinha, Regra 8)
       return { venceu: false, pivo: null, marcador, parada, falta: comFalta, recomeca: !parada };
     }

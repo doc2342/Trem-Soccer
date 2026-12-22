@@ -13,10 +13,11 @@ import { prepararTime, simularPartida, CONFIG } from "../src/motor.js";
 // 06/11/2026: só a narração mudou (cartão com a falta, quem afasta, chute para fora variado, "Ele", atq no evento); sem p.narracao, o hash é o mesmo de antes (bf1409…, 4ba4ca…)
 // 09/11/2026: só a narração do pênalti e da falta direta (fases, frases de gol); sem p.narracao, os hashes são os mesmos (bf1409…, 9d69c5…)
 // 10/11/2026: só a narração (pênalti diz "pênalti", rebote depois de defesa); sem p.narracao, os hashes são os mesmos (bf1409…, 9d69c5…)
-const HASH_T0 = "0269e135e84fc5932fbe124717ee5a08352a99ba91afc8d8463fde096924f67c";
+// 22/12/2026: só a narração da lesão (diz o que houve); sem p.narracao, os hashes são os mesmos (bf1409…, 9d69c5…)
+const HASH_T0 = "4d411817fe3b2de21eb94667e32babec9cd712fe73a028c24147f98d9a036d08";
 // 07/11/2026: as faltas de quem tem a posse e o faltaDomina entram na T1 (muda de propósito; antes e721fe…)
 // 10/11/2026: só a narração do pênalti (antes e10028…; sem p.narracao, 9d69c5… de sempre)
-const HASH_T1_SEM_GRADE = "64a043a86a13e83f0b11b52649ca3d77ef8b2314d1a414fbb7f162a7d5b9d6a4";
+const HASH_T1_SEM_GRADE = "aa2a517e1b4977bbba614255965bcf6ab0adddefa9792b1493d2010839f2e86f";
 
 const nomes = JSON.parse(readFileSync(new URL("../dados/nomes.json", import.meta.url)));
 const formacoes = Object.keys(FORMACOES);

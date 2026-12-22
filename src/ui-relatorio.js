@@ -115,8 +115,8 @@ export function eventosDoResumo(narracao, nomePorId = {}) {
     if (l.resultado === "gol") {
       const assist = l.assist !== undefined ? l.assist : (l.criador !== l.finalizador ? nomePorId[l.criador] : null);
       lados[l.time].push({ tipo: "gol", min, quem: l.quem || nomePorId[l.finalizador] || "", extra: l.tipo === "penalti" ? "pênalti" : assist || "" });
-    } else if (l.tipo === "lesao") { // o texto traz a jogada antes ("Fulano toca para Beltrano. Beltrano se machuca"): o lesionado é o nome logo antes de "se machuca"
-      const m = /\{[01?]:([^{}]+)\}(?:, que)? se machuca/.exec(l.texto || ""); // "Falta de X em Y, que se machuca" também (sem o ", que" o nome sumia, 10/11)
+    } else if (l.tipo === "lesao") { // o texto traz a jogada antes ("Fulano toca para Beltrano. Beltrano sente a coxa"): o lesionado é o último nome
+      const m = /\{[01?]:([^{}]+)\}[^{}]*$/.exec(l.texto || "");
       lados[l.time].push({ tipo: "lesao", min, quem: m ? m[1] : "" });
     } else if (l.tipo === "amarelo" || l.tipo === "vermelho") {
       const m = /\{[01?]:([^{}]+)\}/.exec(l.texto || "");
