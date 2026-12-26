@@ -103,4 +103,4 @@ Loja do bnetto (torcida 23,4 mil, 22 rodadas): cada nível se paga em 0,4 / 1,1 
 
 ## Playoff único da Série B (dono, 28/11 e 26/12): FEITO no código
 Com a B em dois grupos, o 1º de cada um sobe direto e os de 2º a 6º jogam um playoff só pela terceira vaga (3 sobem, 3 caem). Preliminar 01/01, quartas 03/01, semifinal 04 e 06/01, final 10 e 11/01.
-Precisa da função `rodada` colada ANTES da última rodada da B (30/12, 8h): é ela que cria os jogos.
+A função `rodada` já está no ar (v126, 26/12, conferida). Estado geral e próximas conferências: `docs/passagem-2026-12-26.md`.
