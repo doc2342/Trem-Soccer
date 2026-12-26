@@ -243,7 +243,7 @@ const prazoEmTexto = h => h >= 48 ? Math.round(h / 24) + " dias" : h >= 1 ? Math
 // "sáb., 15/11, 20:00": quando termina uma obra, quando sai a próxima lista de candidatos
 const quando = t => new Date(t).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const fimDaObra = o => o && o.termina_em ? ` (termina ${quando(o.termina_em)})` : "";
-import { escalacaoDaBase, esquemaDaBase, contratadoNaBase, CONFIG_LIGA_DE_BASE, INSTRUCOES_DA_BASE } from "./src/ligabase.js";
+import { escalacaoDaBase, esquemaDaBase, contratadoNaBase, limiteDeContratados, CONFIG_LIGA_DE_BASE, INSTRUCOES_DA_BASE } from "./src/ligabase.js";
 import { FORMACOES, TAMANHO_DO_BANCO } from "./src/escalacao.js";
 import { AREA_DO_ATRIBUTO } from "./src/treino.js";
 import { notaDeTeto } from "./src/modelo.js";
@@ -721,6 +721,7 @@ async function telaClube(liga, clube) {
   // comissão técnica: treinadores (T2) e profissionais de saúde (T3). Nula: ainda não ligada (treino a 100%, sem médico).
   const IDADE_DE_APOSENTAR_DA_COMISSAO = 65; // 65_aposentadoria_da_comissao.sql: na virada todos envelhecem um ano e quem chega aos 65 se aposenta
   const comissao = comissaoToda && comissaoToda.filter(t => (t.funcao || "treinador") === "treinador"), equipeDeSaude = (comissaoToda || []).filter(t => t.funcao && t.funcao !== "treinador");
+  const maxContratados = limiteDeContratados(liga.temporada);
   const rodadaPeneira = rodadaDaPeneira(liga.temporada), quandoPeneira = rodadaPeneira ? `a partir da rodada ${rodadaPeneira}` : "liberada desde o começo da temporada";
   const saude = saudeDoClube(equipeDeSaude, clube, liga.temporada);
   // prevenção do departamento médico na próxima temporada também aparece, com o aviso (vale da temporada 2 em diante)
@@ -1788,7 +1789,7 @@ async function telaClube(liga, clube) {
   const formacaoDaBase = tatica && tatica.dados && Array.isArray(tatica.dados.vagas) && tatica.dados.vagas.length === 11 ? tatica.dados.vagas : null;
   // esquema próprio da base (taticas_base.dados.esquema); sem ele, o do time principal
   const vagasDaBase = esquemaDaBase(taticaBase && taticaBase.dados, formacaoDaBase);
-  const prevista = meusJuvenis.length || meusProfs.length ? escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { ...((taticaBase && taticaBase.dados) || {}), formacao: vagasDaBase }) : null;
+  const prevista = meusJuvenis.length || meusProfs.length ? escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { ...((taticaBase && taticaBase.dados) || {}), formacao: vagasDaBase, temporada: liga.temporada }) : null;
   // quem é titular e quem fica no banco na escalação prevista da base (a borda da linha nas listas de juvenis, como a da tática no Elenco)
   let escDaBase = null;
   const naEscalacaoDaBase = () => escDaBase || (escDaBase = !prevista ? {} : Object.fromEntries([...prevista.banco.map(j => [j.id, { titular: false }]), ...prevista.vagas.filter(v => v.j).map(v => [v.j.id, { titular: true, pos: v.pos }])]));
@@ -1825,7 +1826,7 @@ async function telaClube(liga, clube) {
     const nomes = l => l.map(j => j.nome).join(", "), prontos = listaDosJovens.filter(j => (r => r && r.dif >= 0)(rivalDoJovem(j)));
     const livres = meusJuvenis.filter(j => !j.escolinha && j.idade >= CONFIG_BASE.idadeDeJuvenil), melhor = listaDosJovens.slice().sort((a, b) => notaNaPosicao(b, b.pos) - notaNaPosicao(a, a.pos))[0];
     const lado = `<div class="t-elenco-numeros">${numero({ rotulo: "Juvenis", valor: String(meusJuvenis.length), sufixo: ` de ${LIMITE_DE_JUVENIS}`, legenda: "sem contrato nem salário" })}
-      ${numero({ rotulo: "Profissionais", valor: String(meusProfs.length), legenda: `até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos jogam a base (contratados: ${CONFIG_LIGA_DE_BASE.contratados} por jogo)` })}
+      ${numero({ rotulo: "Profissionais", valor: String(meusProfs.length), legenda: `até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos jogam a base (contratados: ${maxContratados} por jogo)` })}
       ${numero({ rotulo: "Ficam livres", valor: String(livres.length), legenda: livres.length ? "na virada, sem contrato" : "ninguém na virada", tom: livres.length ? "bad" : "" })}
       ${numero({ rotulo: "Promessas", valor: revelados == null ? "—" : String(revelados.length), legenda: revelados == null ? "" : `reveladas · ${revelados.filter(r => !(j => j && j.juvenil)(elenco.find(x => String(x.id).replace(/[^0-9]/g, "") === String(r.jogador_id)))).length} já formadas` })}</div>`;
     const topo = faixaFoco({ rotulo: "Base · juvenis", titulo: String(listaDosJovens.length), apagado: listaDosJovens.length === 1 ? "jovem no clube" : "jovens no clube",
@@ -1838,7 +1839,7 @@ async function telaClube(liga, clube) {
     const revDe = new Map((revelados || []).map(r => [String(r.jogador_id), r]));
     const linha = j => { const n = naBase[j.id], r = rivalDoJovem(j), livre = j.juvenil && !j.escolinha && j.idade >= CONFIG_BASE.idadeDeJuvenil, rv = revDe.get(String(j.id).replace(/[^0-9]/g, ""));
       const marcas = (rv && (rv.origem === "virada" || rv.origem === "peneira") ? marcaDe(`T${rv.temporada} · ${rv.origem}`, rv.origem === "virada" ? `Subiu na virada da temporada ${rv.temporada}` : `Veio na peneira da temporada ${rv.temporada}`) : "")
-        + (j.escolinha ? marcaDe("escolinha", `Da escolinha: joga só a liga de base, não assina contrato nem é vendido, e sai da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos`) : j.juvenil ? "" : marcaDe("profissional", `Tem contrato: joga a base nas vagas que os juvenis deixarem, até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos${j.contratado ? ` (contratado: no máximo ${CONFIG_LIGA_DE_BASE.contratados} por jogo)` : ""}`))
+        + (j.escolinha ? marcaDe("escolinha", `Da escolinha: joga só a liga de base, não assina contrato nem é vendido, e sai da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos`) : j.juvenil ? "" : marcaDe("profissional", `Tem contrato: joga a base nas vagas que os juvenis deixarem, até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos${j.contratado ? ` (contratado: no máximo ${maxContratados} por jogo)` : ""}`))
         + (livre ? marcaDe("fica livre", "Se não for profissionalizado até a virada, fica livre", "t-atencao") : "")
         + (jogaABase.has(j.id) ? "" : marcaDe("não joga a base", "Lesionado, mais velho que o limite da base ou formado em outro clube"))
         + (j.aprende ? marcaDe(`estuda ${sg(j.aprende.pos)}`, "Posição que está aprendendo") : "");
@@ -1885,7 +1886,7 @@ async function telaClube(liga, clube) {
       <p class="t-fajuda">Quem jogou menos entra no intervalo. Quem joga ${CONFIG_LIGA_DE_BASE.minutos} minutos ganha o bônus de treino.</p></section>`;
   };
   const corpoDaBase = (mapa = null) => {
-    const R = rascunhoBase || baseInicial(), editavel = taticaBase !== undefined, P = prevBase = escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { formacao: R.vagas, fixos: R.fixos, trocas: R.trocas, banco: R.banco, fora: R.fora, subs: R.subs });
+    const R = rascunhoBase || baseInicial(), editavel = taticaBase !== undefined, P = prevBase = escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { formacao: R.vagas, fixos: R.fixos, trocas: R.trocas, banco: R.banco, fora: R.fora, subs: R.subs, temporada: liga.temporada });
     const vaga = (i, col) => { const v = P.vagas[i], pos = v.pos, c = v.j ? conheceBase(v.j, pos) : "", arrasta = editavel && pos !== "GK";
       const escolha = editavel ? `<select data-tbvaga="${i}" style="max-width:100%;margin-top:4px"><option value="">automático</option>${candidatosBase.filter(j => (j.pos === "GK") === (pos === "GK")).map(j => { const k = conheceBase(j, pos);
         return `<option value="${semJ(j.id)}" ${String(R.fixos[i]) === semJ(j.id) ? "selected" : ""}>${esc(j.nome)} ${f1(notaNaPosicao(j, pos))}${k === "improvisado" ? " (improvisado)" : k === "competente" ? " (comp.)" : ""}</option>`; }).join("")}</select>` : "";
@@ -1928,10 +1929,10 @@ async function telaClube(liga, clube) {
   const avisoDosContratados = (R, P) => {
     const usados = [...P.vagas.map(v => v.j), ...P.subs.map(x => x.entra)].filter(j => j && j.contratado), usa = id => usados.some(j => semJ(j.id) === String(id));
     const barrados = [...new Set([...Object.values(R.fixos), ...(R.subs || []).map(x => x.entra)].map(String))].filter(id => !usa(id)).map(id => meusProfs.find(j => j.contratado && semJ(j.id) === id)).filter(Boolean);
-    return barrados.length && usados.length >= CONFIG_LIGA_DE_BASE.contratados ? [`${barrados.map(j => esc(j.nome)).join(", ")} não entra: a base aceita ${CONFIG_LIGA_DE_BASE.contratados} contratados por partida, e já estão ${usados.map(j => esc(j.nome)).join(", ")}. Tire um deles da vaga.`] : [];
+    return barrados.length && usados.length >= maxContratados ? [`${barrados.map(j => esc(j.nome)).join(", ")} não entra: a base aceita ${maxContratados} contratados por partida, e já estão ${usados.map(j => esc(j.nome)).join(", ")}. Tire um deles da vaga.`] : [];
   };
   const corpoDaBaseNovo = (mapa = null) => {
-    const R = rascunhoBase || baseInicial(), editavel = taticaBase !== undefined, P = prevBase = escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { formacao: R.vagas, fixos: R.fixos, trocas: R.trocas, banco: R.banco, fora: R.fora, subs: R.subs });
+    const R = rascunhoBase || baseInicial(), editavel = taticaBase !== undefined, P = prevBase = escalacaoDaBase(meusJuvenis, meusProfs, jaJogou, { formacao: R.vagas, fixos: R.fixos, trocas: R.trocas, banco: R.banco, fora: R.fora, subs: R.subs, temporada: liga.temporada });
     const sel = selBase != null && P.vagas[selBase] ? selBase : null;
     if (mapa === null && sel !== null && P.vagas[sel].pos !== "GK") mapa = sel;
     const numeros = numerosDaCamisa({ titulares: P.vagas.filter(v => v.j).map(v => ({ nome: v.j.nome, pos: v.pos, numero: v.j.numero })), banco: P.banco.map(j => ({ nome: j.nome, pos: j.pos, numero: j.numero })) });
@@ -1966,7 +1967,7 @@ async function telaClube(liga, clube) {
       return i >= 0 ? [" titular", sg(P.vagas[i].pos) + (P.vagas[i].fixo ? " · fixo" : "")] : P.banco.some(x => semJ(x.id) === id) ? [" reserva", P.subs.some(x => semJ(x.entra.id) === id) ? "entra" : "banco"] : ["", "fora"]; };
     const linha = (j, pos) => { const [cls, onde] = status(j), n = naBase[j.id], f = fam(j, pos);
       return `<div class="t-esc${cls}"${editavel ? ` data-tbescolhe="${semJ(j.id)}" data-barrasta="j${semJ(j.id)}" data-brotulo="${esc(sg(j.pos))} ${esc(j.nome)}"` : ""}><span class="t-bola ${corDoSetor(j.pos)}">${sg(j.pos)}</span>
-        <span class="t-esc-nome" title="${esc(j.nome)}, ${j.idade} anos${j.juvenil ? ", juvenil" : j.contratado ? `, contratado (até ${CONFIG_LIGA_DE_BASE.contratados} por partida da base)` : ", profissional do clube"}">${esc(j.nome)}${j.juvenil ? "" : ` <small>${j.contratado ? "contr." : "prof."}</small>`}</span><span class="t-esc-onde">${onde}</span>
+        <span class="t-esc-nome" title="${esc(j.nome)}, ${j.idade} anos${j.juvenil ? ", juvenil" : j.contratado ? `, contratado (até ${maxContratados} por partida da base)` : ", profissional do clube"}">${esc(j.nome)}${j.juvenil ? "" : ` <small>${j.contratado ? "contr." : "prof."}</small>`}</span><span class="t-esc-onde">${onde}</span>
         <span class="t-esc-mo">${n ? n.j : 0}</span><span class="t-esc-mo">${n ? n.min : 0}</span><span class="t-esc-nota${f === "I" ? " bad" : f === "C" ? " aviso" : ""}"${f !== "N" ? ` title="${f === "I" ? "Improvisado" : "Competente"} de ${sg(pos)}"` : ""}>${f1(notaNaPosicao(j, pos))}</span><span></span></div>`; };
     const posSel = sel === null ? null : P.vagas[sel].pos;
     // um setor por vez, como na Tática; com uma vaga escolhida, o setor dela, ordenado pela nota ali (vaga de linha não mostra goleiros)
@@ -1999,7 +2000,7 @@ async function telaClube(liga, clube) {
     if (baseJogos == null) return "";
     if (!prevista) return `<div class="t-calendario t-base"><section class="t-secao">${rotulo("Escalação da base")}<p class="t-fajuda">Nenhum juvenil nem profissional de até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos: o time da base é todo de garotos da escolinha.</p></section></div>`;
     return `<section class="t-faixa t-tatica t-besc" id="baseEsc">${corpoDaBaseNovo()}</section>
-      <div class="t-base-pe">${comoFunciona(`<div class="mut" style="font-size:12px">Clique numa vaga para escolher quem joga nela (fixado, ele começa jogando) e, no campo, para onde ela vai: dá para treinar posições que o time principal não usa. Em "Automático" a vaga é preenchida sozinha, com juvenis, profissionais formados no clube e, por fim, garotos da escolinha, e o rodízio dá a vez a quem jogou menos. Contratados (marcados com contr.) são no máximo ${CONFIG_LIGA_DE_BASE.contratados} por partida, contando quem entra do banco. No banco cabem ${TAMANHO_DO_BANCO}: os que você puser e, no resto, quem jogou menos. As substituições são suas, como na tática principal; sem nenhuma montada, valem as sugeridas pelo rodízio (até ${CONFIG_LIGA_DE_BASE.trocas} no intervalo). No estilo, "Auto" deixa o que o bot escolheria.</div>`)}</div>`;
+      <div class="t-base-pe">${comoFunciona(`<div class="mut" style="font-size:12px">Clique numa vaga para escolher quem joga nela (fixado, ele começa jogando) e, no campo, para onde ela vai: dá para treinar posições que o time principal não usa. Em "Automático" a vaga é preenchida sozinha, com juvenis, profissionais formados no clube e, por fim, garotos da escolinha, e o rodízio dá a vez a quem jogou menos. Contratados (marcados com contr.) são no máximo ${maxContratados} por partida, contando quem entra do banco. No banco cabem ${TAMANHO_DO_BANCO}: os que você puser e, no resto, quem jogou menos. As substituições são suas, como na tática principal; sem nenhuma montada, valem as sugeridas pelo rodízio (até ${CONFIG_LIGA_DE_BASE.trocas} no intervalo). No estilo, "Auto" deixa o que o bot escolheria.</div>`)}</div>`;
   };
   const kpi = (rot, v, d) => `<div class="kpi"><div class="kl">${rot}</div><div class="kv">${v}</div>${d ? `<div class="kd">${d}</div>` : ""}</div>`;
   // Base: os números do alto da página
@@ -2252,7 +2253,7 @@ async function telaClube(liga, clube) {
       return `<div class="t-bc-art${a.c === clube.id ? " t-eu" : ""}"><span>${esc(a.n)}</span>${svgEscudo(c.escudo, c.sigla, 20)}<span class="t-bc-clube">${esc(c.nome || "—")}</span><b>${a.g}</b></div>`; }).join("")
       : `<p class="t-fajuda">Nenhum gol de juvenil ainda (gol de garoto da escolinha não entra na lista).</p>`}</section>` : "";
     // os dois mata-matas da base
-    const regras = `Jogo único; empate vai direto aos pênaltis. Joga o time da base: juvenis, profissionais de até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos (contratados, no máximo ${CONFIG_LIGA_DE_BASE.contratados}) e garotos da escolinha. Sem lesão nem cartão; quem joga 45 minutos ganha o bônus de treino.`;
+    const regras = `Jogo único; empate vai direto aos pênaltis. Joga o time da base: juvenis, profissionais de até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos (contratados, no máximo ${maxContratados}) e garotos da escolinha. Sem lesão nem cartão; quem joga 45 minutos ganha o bônus de treino.`;
     // marca: o nome da competição grande, em cima do campeão (só na Copinha: na chave da Lib. Juvenil não há altura para ele)
     // com campeão, a marca entra no bloco dele (não encavala quando o nome quebra em duas linhas no celular)
     const comMarca = (h, marca) => !marca ? h : h.includes(`<div class="ch-campeao">`) ? h.replace(`<div class="ch-campeao">`, `<div class="ch-campeao"><div class="t-bc-marca">${marca}</div>`)

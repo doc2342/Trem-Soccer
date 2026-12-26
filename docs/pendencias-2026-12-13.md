@@ -99,3 +99,4 @@ Regra, a decidir pelo dono (para a virada):
 - Base em dias próprios: já decidido, começa na temporada 2 (SQL 198).
 
 Loja do bnetto (torcida 23,4 mil, 22 rodadas): cada nível se paga em 0,4 / 1,1 / 2,3 / 3,9 / 7,5 temporadas; a manutenção do nível 4 é ~8,5 mil por rodada, não 34 mil.
+- Contratados por partida da base: DECIDIDO em 26/12: sobe de 3 para 5 da temporada 2 em diante (código pronto com trava em limiteDeContratados; colar a rodada até a virada).

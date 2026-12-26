@@ -35,7 +35,7 @@ import { PREMIOS } from "./src/virada.js";
 import { DIAS_PARA_BOT, AMARELOS_PARA_SUSPENSAO, COPA, DESCENSO_DA_PRIMEIRA } from "./src/rodada.js";
 import { CONFIG_BASE, rodadaDaPeneira, LIMITE_DE_CONTRATADOS, LIMITE_DE_JUVENIS } from "./src/base.js";
 import { CONFIG_DIRETORIA } from "./src/diretoria.js";
-import { CONFIG_LIGA_DE_BASE } from "./src/ligabase.js";
+import { CONFIG_LIGA_DE_BASE, limiteDeContratados } from "./src/ligabase.js";
 import { ATRIBUTOS, POSICOES, PESOS_T1 } from "./src/modelo.js";
 
 const pct = x => Math.round(x * 100) + "%";
@@ -196,7 +196,7 @@ const secoes = [
   </ul>
   <h3>Liga de base, Copinha e Libertadores Juvenil</h3>
   <ul>
-    <li>Os juvenis (e os profissionais com até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos; contratados, no máximo ${CONFIG_LIGA_DE_BASE.contratados} por jogo) disputam a liga de base contra os clubes do seu grupo. A escalação e a tática da base são suas, em Base › Escalação; sem elas o jogo monta o time. Se faltar gente, garotos da escolinha completam. No reinício, cada clube começa com 11 juvenis da escolinha, de 16 anos e teto baixo: eles jogam só a base, não assinam contrato nem são vendidos, e saem da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos (dá para dispensá-los antes). Se o clube estiver com os ${LIMITE_DE_JUVENIS} juvenis, cada jovem que chega da base toma a vaga do mais fraco da escolinha. Também chegam 2 juvenis comuns, de talento acima da média.</li>
+    <li>Os juvenis (e os profissionais com até ${CONFIG_LIGA_DE_BASE.idadeMaxima} anos; contratados, no máximo ${limiteDeContratados(1)} por jogo na temporada 1 e ${limiteDeContratados(2)} da temporada 2 em diante) disputam a liga de base contra os clubes do seu grupo. A escalação e a tática da base são suas, em Base › Escalação; sem elas o jogo monta o time. Se faltar gente, garotos da escolinha completam. No reinício, cada clube começa com 11 juvenis da escolinha, de 16 anos e teto baixo: eles jogam só a base, não assinam contrato nem são vendidos, e saem da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos (dá para dispensá-los antes). Se o clube estiver com os ${LIMITE_DE_JUVENIS} juvenis, cada jovem que chega da base toma a vaga do mais fraco da escolinha. Também chegam 2 juvenis comuns, de talento acima da média.</li>
     <li>Não há lesão nem cartão; quem joga ganha um bônus de treino e o campeão do grupo recebe ${dinheiro(CONFIG_LIGA_DE_BASE.premio)} do fundo da liga, e o artilheiro, o garçom e o melhor jogador (nota média, com pelo menos metade das rodadas) de cada grupo, ${dinheiro(50)} cada ao clube deles.</li>
     <li>A Copinha corre nas datas da Copa do Brasil, e a Libertadores Juvenil nas datas da Libertadores.</li>
   </ul>

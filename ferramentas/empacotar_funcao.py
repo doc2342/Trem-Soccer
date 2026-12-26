@@ -197,7 +197,7 @@ async function jogarBase(sb) {
   if (r.error || !r.data || !r.data.length) return 0;
   const jogos = r.data, ids = [...new Set(jogos.flatMap(p => [p.casa, p.fora]))];
   const clubes = Object.fromEntries(((await sb.from("clubes").select("id, nome, perfil, dono, base_nivel, ct_nivel, pais").in("id", ids)).data || []).map(c => [c.id, c]));
-  // jogam a base: os juvenis e, nos clubes com dirigente, o profissional de até 21 anos que não esteja lesionado (o contratado, até CONFIG_LIGA_DE_BASE.contratados por partida)
+  // jogam a base: os juvenis e, nos clubes com dirigente, o profissional de até 21 anos que não esteja lesionado (o contratado, até limiteDeContratados por partida)
   const juvenis = {}, profs = {};
   for (const l of (await sb.from("jogadores").select("*").in("clube_id", ids).lte("idade", CONFIG_LIGA_DE_BASE.idadeMaxima).order("id")).data || [])
     if (l.juvenil || ((clubes[l.clube_id] || {}).dono && !(l.fora_jogos > 0 && l.fora_motivo === "lesão")))
@@ -232,7 +232,7 @@ async function jogarBase(sb) {
       const semente = Math.floor(Math.random() * 2147483647), rng = __rng.criarRng(semente);
       const jaJogou = minutosNaBase[chave(p.liga_id, p.temporada)];
       const lado = id => { const c = clubes[id] || {};
-        const t = timeDaBase(rng, { juvenis: juvenis[id] || [], profissionais: profs[id] || [], nivel: c.dono ? (c.base_nivel || 0) : p.fase === "libjuv" && c.pais && c.pais !== "Brasil" ? CONFIG_LIGA_DE_BASE.nivelDeFora : CONFIG_LIGA_DE_BASE.nivelDoBot, prefixo: id, minutos: jaJogou, perfil: c.perfil, formacao: formacoes[id], tatica: taticasDaBase[id] });
+        const t = timeDaBase(rng, { juvenis: juvenis[id] || [], profissionais: profs[id] || [], nivel: c.dono ? (c.base_nivel || 0) : p.fase === "libjuv" && c.pais && c.pais !== "Brasil" ? CONFIG_LIGA_DE_BASE.nivelDeFora : CONFIG_LIGA_DE_BASE.nivelDoBot, prefixo: id, minutos: jaJogou, perfil: c.perfil, formacao: formacoes[id], tatica: taticasDaBase[id], temporada: p.temporada });
         return { clube: { id, nome: c.nome || "", dono: null, perfil: c.perfil }, elenco: [...t.escalacao.map(x => x.j), ...t.banco], tatica: null, pronta: t }; };
       const { resultado, minutos, lances } = calcularPartida({ partida: { id: p.id, inicio: p.inicio, fase: "base", casa: p.casa, fora: p.fora }, casa: lado(p.casa), fora: lado(p.fora), semente, temporada: p.temporada });
       const dados = { jogadores: resultado.relatorio.jogadores.filter(x => x.minutos > 0).map(x => ({ id: x.id, n: x.nome, t: x.time, p: x.pos, g: x.gols || 0, a: x.assistencias || 0, nota: x.nota, min: x.minutos })) };

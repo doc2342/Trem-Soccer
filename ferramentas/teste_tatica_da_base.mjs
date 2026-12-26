@@ -54,13 +54,14 @@ assert.deepEqual(timeDaBase(criarRng(1), { juvenis, formacao, tatica: { vagas: l
 assert.deepEqual(timeDaBase(criarRng(1), { juvenis, formacao, tatica: { vagas: ["GK", "GK"] } }).escalacao.map(x => x.pos), formacao);
 console.log("vagas livres ok");
 
-// contratados: no máximo CONFIG_LIGA_DE_BASE.contratados em campo, mesmo fixados; o elenco inicial (chegou vazio) e o formado não contam
+// contratados: no máximo limiteDeContratados em campo (3 até a temporada 1, 5 depois), mesmo fixados; o elenco inicial (chegou vazio) e o formado não contam
 assert.ok(!contratadoNaBase(null, null, 5) && !contratadoNaBase(5, 0, 5) && contratadoNaBase(null, 0, 5) && contratadoNaBase(9, 2, 5));
 const pros = linha.map(j => ({ ...j, juvenil: false, contratado: true }));
-const k = escalacaoDaBase([goleiro].map(j => ({ ...j, juvenil: true })), pros, {}, { formacao, fixos: Object.fromEntries(pros.slice(0, 5).map((j, i) => [i + 1, String(j.id).replace(/^j/, "")])) });
-assert.equal(k.vagas.filter(v => v.j && v.j.contratado).length, CONFIG_LIGA_DE_BASE.contratados, "só 3 contratados entram");
+const comContratados = temporada => escalacaoDaBase([goleiro].map(j => ({ ...j, juvenil: true })), pros, {}, { formacao, temporada, fixos: Object.fromEntries(pros.slice(0, 6).map((j, i) => [i + 1, String(j.id).replace(/^j/, "")])) });
+for (const [t, max] of [[0, 3], [1, 3], [2, 5], [3, 5]]) assert.equal(comContratados(t).vagas.filter(v => v.j && v.j.contratado).length, max, `temporada ${t}: só ${max} contratados entram`);
+for (const [t, max] of [[1, 3], [2, 5]]) { const ids = new Set(pros.map(j => j.id)); assert.equal(timeDaBase(criarRng(1), { juvenis: [goleiro], profissionais: pros, formacao, temporada: t }).escalacao.filter(x => ids.has(x.j.id)).length, max, "a partida respeita o limite da temporada"); }
 const casa = linha.map(j => ({ ...j, juvenil: false }));
-assert.ok(escalacaoDaBase([], casa, {}, { formacao }).vagas.filter(v => v.j).length > CONFIG_LIGA_DE_BASE.contratados, "elenco inicial e formados não têm limite");
+assert.ok(escalacaoDaBase([], casa, {}, { formacao }).vagas.filter(v => v.j).length > 5, "elenco inicial e formados não têm limite");
 console.log("limite de contratados ok");
 
 // trocas do intervalo escolhidas pelo dirigente: valem antes das automáticas, que completam as cinco

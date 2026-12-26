@@ -4542,12 +4542,13 @@ const __ligabase = (() => {
     turnoUnico: 9,        // rodadas da base com turno único: a referência do bônus (a temporada rende o mesmo com 9 ou 18 rodadas)
     minutos: 45,
     idadeMaxima: 21,      // profissional joga a base até esta idade (só em clube com dirigente)
-    contratados: 3,       // contratados (nem formados no clube nem do elenco inicial) que entram por partida da base
     premio: 200,          // mil, ao campeão de cada grupo, pagos pelo fundo da liga
     trocas: 5,            // juvenis que entram no intervalo (as cinco substituições do motor)
     estudo: 10,           // pontos de nota a mais, na escolha da vaga, para a posição que o jogador está aprendendo (jogar nela acelera o estudo)
     rodizio: 10,          // pontos de nota a menos, na escolha de quem começa, por partida inteira (90 minutos) já jogada na base
   };
+  // contratados (nem formados no clube nem do elenco inicial) que entram por partida da base: 3 até a temporada 1, 5 da 2 em diante (dono, 26/12)
+  const limiteDeContratados = temporada => temporada >= 2 ? 5 : 3;
   const FORMACOES_DA_BASE = FORMACOES_BOT; // as mesmas que o bot usa
   // Profissional contratado, para a base: chegou por contratação (chegou_temporada preenchido) e não é formado no clube.
   // O elenco inicial nunca passou por contratação (chegou_temporada vazio) e joga a base como o formado.
@@ -4575,8 +4576,8 @@ const __ligabase = (() => {
   // Só vale quem está no banco, uma vez cada, até cinco, e o contratado dentro do limite.
   // Devolve { nome, vagas: [{ pos, j, fixo }] (j nulo = vaga de garoto), trocas: [{ vaga (índice), entra, manual }] no intervalo, semTroca: [vagas sem troca], fora: [juvenis sem jogo],
   // banco: [jogador], sugeridas e subs: [{ min, vaga, entra: jogador, pos, cond }] (subs = as que valem), propria: o dirigente montou as subs }.
-  function escalacaoDaBase(juvenis, profissionais = [], minutos = {}, { formacao = null, fixos = null, trocas: manuais = null, banco: escolhidos = null, fora: tirados = null, subs: minhas = null } = {}) {
-    const C = CONFIG_LIGA_DE_BASE, jogou = j => minutos[j.id] || 0;
+  function escalacaoDaBase(juvenis, profissionais = [], minutos = {}, { formacao = null, fixos = null, trocas: manuais = null, banco: escolhidos = null, fora: tirados = null, subs: minhas = null, temporada = 0 } = {}) {
+    const C = CONFIG_LIGA_DE_BASE, jogou = j => minutos[j.id] || 0, limite = limiteDeContratados(temporada);
     const estuda = (j, pos) => !!j.aprende && j.aprende.pos === pos && (j.fam || {})[pos] !== "N";
     const valor = (j, pos) => notaNaPosicao(j, pos) + (estuda(j, pos) ? C.estudo : 0) - (j.juvenil === false ? 0 : C.rodizio * jogou(j) / 90);
     const encaixar = (vagas, lista, contratados = 0) => { // cada jogador na vaga conhecida de maior valor; devolve [quantos entraram, soma dos valores, quem sobrou]
@@ -4584,7 +4585,7 @@ const __ligabase = (() => {
       for (;;) {
         let m = null;
         for (const v of vagas) if (!v.j) for (const j of livres) {
-          if (j.contratado && contratados >= C.contratados) continue;
+          if (j.contratado && contratados >= limite) continue;
           const f = (j.fam || {})[v.pos]; if (f !== "N" && f !== "C" && !estuda(j, v.pos)) continue;
           const nota = valor(j, v.pos); if (!m || nota > m.nota) m = { v, j, nota };
         }
@@ -4603,7 +4604,7 @@ const __ligabase = (() => {
       let contratados = 0;
       for (const [i, id] of Object.entries(fixos || {})) {
         const v = vagas[i], j = [...juvenis, ...profissionais].find(x => mesmoId(x, id));
-        if (j && j.contratado && contratados >= C.contratados) continue;
+        if (j && j.contratado && contratados >= limite) continue;
         if (v && !v.j && j && !fixados.has(j) && (v.pos === "GK") === (j.pos === "GK")) { v.j = j; v.fixo = true; fixados.add(j); if (j.contratado) contratados++; }
       }
       const [nJ, somaJ, fora] = encaixar(vagas, juvenis.filter(j => !fixados.has(j) && !reserva(j)));
@@ -4633,13 +4634,13 @@ const __ligabase = (() => {
     for (const { entra: id, vaga } of Array.isArray(manuais) ? manuais : []) {
       if (id == null) { const v = melhor.vagas[vaga]; if (vaga != null && v && !v.fixo && !usadas.has(+vaga) && !cheio()) { usadas.add(+vaga); semTroca.push(+vaga); } continue; }
       const j = [...juvenis, ...profissionais].find(x => mesmoId(x, id));
-      if (cheio() || !j || emCampo.has(j) || entram.has(j) || (j.contratado && contratados >= C.contratados)) continue;
+      if (cheio() || !j || emCampo.has(j) || entram.has(j) || (j.contratado && contratados >= limite)) continue;
       const i = vaga == null ? melhorVaga(j) : +vaga;
       if (i != null && podeEm(j, i)) entrar(j, i, true);
     }
     for (const j of reservas) {
       if (cheio()) break;
-      if (entram.has(j) || (j.contratado && contratados >= C.contratados)) continue;
+      if (entram.has(j) || (j.contratado && contratados >= limite)) continue;
       const i = melhorVaga(j); if (i != null) entrar(j, i, false);
     }
     const todos = [...juvenis, ...profissionais], porId = id => todos.find(x => mesmoId(x, id)), banco = [];
@@ -4653,7 +4654,7 @@ const __ligabase = (() => {
     let nContratados = melhor.vagas.filter(v => v.j && v.j.contratado).length;
     for (const s of propria ? minhas : sugeridas) {
       const j = propria ? porId(s.entra) : s.entra, vaga = +s.vaga;
-      if (subs.length >= C.trocas || !j || !banco.includes(j) || !melhor.vagas[vaga] || subs.some(x => x.entra === j) || (j.contratado && nContratados >= C.contratados)) continue;
+      if (subs.length >= C.trocas || !j || !banco.includes(j) || !melhor.vagas[vaga] || subs.some(x => x.entra === j) || (j.contratado && nContratados >= limite)) continue;
       if (j.contratado) nContratados++;
       subs.push({ min: Math.max(0, Math.min(89, +s.min || 0)), vaga, entra: j, pos: s.pos || melhor.vagas[vaga].pos, cond: s.cond || "sempre" });
     }
@@ -4668,9 +4669,9 @@ const __ligabase = (() => {
   // nome de FORMACOES, das versões antigas) ou, sem nada, o do time principal.
   const esquemaDaBase = (tatica, principal) => (tatica && vagasValidas(tatica.vagas) ? tatica.vagas : tatica && FORMACOES[tatica.esquema]) || principal || null;
 
-  function timeDaBase(rng, { juvenis = [], profissionais = [], nivel: nivelDaBase = 0, prefixo = "", minutos = {}, perfil = null, formacao = null, tatica = null } = {}) {
+  function timeDaBase(rng, { juvenis = [], profissionais = [], nivel: nivelDaBase = 0, prefixo = "", minutos = {}, perfil = null, formacao = null, tatica = null, temporada = 0 } = {}) {
     const nivel = CONFIG_LIGA_DE_BASE.escolinha[0] + CONFIG_LIGA_DE_BASE.escolinha[1] * (nivelDaBase || 0);
-    const e = escalacaoDaBase(juvenis.map(j => ({ ...j, juvenil: true })), profissionais.map(j => ({ ...j, juvenil: false })), minutos, { formacao: esquemaDaBase(tatica, formacao), fixos: tatica && tatica.fixos, trocas: tatica && tatica.trocas, banco: tatica && tatica.banco, fora: tatica && tatica.fora, subs: tatica && tatica.subs });
+    const e = escalacaoDaBase(juvenis.map(j => ({ ...j, juvenil: true })), profissionais.map(j => ({ ...j, juvenil: false })), minutos, { formacao: esquemaDaBase(tatica, formacao), fixos: tatica && tatica.fixos, trocas: tatica && tatica.trocas, banco: tatica && tatica.banco, fora: tatica && tatica.fora, subs: tatica && tatica.subs, temporada });
     const escalacao = e.vagas.map((v, i) => ({ j: v.j || garotoDaEscolinha(rng, v.pos, nivel, "e" + prefixo + "_" + i), pos: v.pos }));
     const instrucoes = { ...taticaBot(escalacao.map(x => x.j), { perfil }).instrucoes, ...instrucoesDaBase(tatica && tatica.instr) }; // capitão, cobradores e estilo, como o bot faria com estes onze; o estilo escolhido pelo dirigente vale por cima
     instrucoes.substituicoes = e.subs.map(s => ({ min: s.min, sai: escalacao[s.vaga].j.id, entra: s.entra.id, pos: s.pos, cond: s.cond }));
@@ -4689,7 +4690,7 @@ const __ligabase = (() => {
     for (const [k, opcoes] of Object.entries(INSTRUCOES_DA_BASE)) if (instr && opcoes.includes(instr[k])) r[k] = instr[k];
     return r;
   }
-  return { CONFIG_LIGA_DE_BASE, contratadoNaBase, garotoDaEscolinha, escalacaoDaBase, vagasValidas, esquemaDaBase, timeDaBase, INSTRUCOES_DA_BASE, instrucoesDaBase };
+  return { CONFIG_LIGA_DE_BASE, limiteDeContratados, contratadoNaBase, garotoDaEscolinha, escalacaoDaBase, vagasValidas, esquemaDaBase, timeDaBase, INSTRUCOES_DA_BASE, instrucoesDaBase };
 })();
 
 const __economia = (() => {
@@ -5081,7 +5082,7 @@ async function jogarBase(sb) {
   if (r.error || !r.data || !r.data.length) return 0;
   const jogos = r.data, ids = [...new Set(jogos.flatMap(p => [p.casa, p.fora]))];
   const clubes = Object.fromEntries(((await sb.from("clubes").select("id, nome, perfil, dono, base_nivel, ct_nivel, pais").in("id", ids)).data || []).map(c => [c.id, c]));
-  // jogam a base: os juvenis e, nos clubes com dirigente, o profissional de até 21 anos que não esteja lesionado (o contratado, até CONFIG_LIGA_DE_BASE.contratados por partida)
+  // jogam a base: os juvenis e, nos clubes com dirigente, o profissional de até 21 anos que não esteja lesionado (o contratado, até limiteDeContratados por partida)
   const juvenis = {}, profs = {};
   for (const l of (await sb.from("jogadores").select("*").in("clube_id", ids).lte("idade", CONFIG_LIGA_DE_BASE.idadeMaxima).order("id")).data || [])
     if (l.juvenil || ((clubes[l.clube_id] || {}).dono && !(l.fora_jogos > 0 && l.fora_motivo === "lesão")))
@@ -5116,7 +5117,7 @@ async function jogarBase(sb) {
       const semente = Math.floor(Math.random() * 2147483647), rng = __rng.criarRng(semente);
       const jaJogou = minutosNaBase[chave(p.liga_id, p.temporada)];
       const lado = id => { const c = clubes[id] || {};
-        const t = timeDaBase(rng, { juvenis: juvenis[id] || [], profissionais: profs[id] || [], nivel: c.dono ? (c.base_nivel || 0) : p.fase === "libjuv" && c.pais && c.pais !== "Brasil" ? CONFIG_LIGA_DE_BASE.nivelDeFora : CONFIG_LIGA_DE_BASE.nivelDoBot, prefixo: id, minutos: jaJogou, perfil: c.perfil, formacao: formacoes[id], tatica: taticasDaBase[id] });
+        const t = timeDaBase(rng, { juvenis: juvenis[id] || [], profissionais: profs[id] || [], nivel: c.dono ? (c.base_nivel || 0) : p.fase === "libjuv" && c.pais && c.pais !== "Brasil" ? CONFIG_LIGA_DE_BASE.nivelDeFora : CONFIG_LIGA_DE_BASE.nivelDoBot, prefixo: id, minutos: jaJogou, perfil: c.perfil, formacao: formacoes[id], tatica: taticasDaBase[id], temporada: p.temporada });
         return { clube: { id, nome: c.nome || "", dono: null, perfil: c.perfil }, elenco: [...t.escalacao.map(x => x.j), ...t.banco], tatica: null, pronta: t }; };
       const { resultado, minutos, lances } = calcularPartida({ partida: { id: p.id, inicio: p.inicio, fase: "base", casa: p.casa, fora: p.fora }, casa: lado(p.casa), fora: lado(p.fora), semente, temporada: p.temporada });
       const dados = { jogadores: resultado.relatorio.jogadores.filter(x => x.minutos > 0).map(x => ({ id: x.id, n: x.nome, t: x.time, p: x.pos, g: x.gols || 0, a: x.assistencias || 0, nota: x.nota, min: x.minutos })) };
