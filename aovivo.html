@@ -621,7 +621,7 @@ async function carregarRodada() {
   const r = `${partida.liga_id}:${partida.grupo}:${partida.rodada}`;
   const [ps, cls, est] = await Promise.all([daAba("grupo:" + r, () => partidasDoGrupo(partida.liga_id, partida.grupo)), clubesDaLigaNaAba(partida.liga_id), daAba("estat:" + r, () => estatisticasDaLiga(partida.liga_id, partida.grupo)).catch(() => null)]);
   const doGrupo = ps.filter(p => !p.fase || p.fase === "liga");
-  rodada = { ps: doGrupo, clubes: cls.filter(c => c.grupo === partida.grupo), daRodada: doGrupo.filter(p => p.rodada === partida.rodada), res: [], gols: [], art: (est && est.artilheiros) || [] };
+  rodada = { bConjunta: new Set(cls.filter(c => divisaoDoGrupo(c.grupo) === 2 && c.grupo !== "X").map(c => c.grupo)).size === 2, ps: doGrupo, clubes: cls.filter(c => c.grupo === partida.grupo), daRodada: doGrupo.filter(p => p.rodada === partida.rodada), res: [], gols: [], art: (est && est.artilheiros) || [] };
   outros = { ps: rodada.daRodada.filter(p => p.id !== id), clubes: rodada.clubes, gols: rodada.gols }; // o mesmo array: os gols chegam com os lances
   await atualizarRodada();
 }
@@ -665,7 +665,7 @@ function estadoDaRodada(T, meu) {
 // zona da tabela pela posição (0 = líder): A cai 3; nas outras sobe o campeão, do 2º ao 4º é playoff, e na B caem 2
 const divisaoDoGrupo = g => PAISES[g] ? 0 : g === "A" ? 1 : 2; // 0: país de uma divisão só; desde a T14 só há A e B (grupos B, C, D...)
 function zonaDaPosicao(i, n) { const d = divisaoDoGrupo(partida.grupo);
-  return !d ? (i === 0 ? "lider" : i <= 2 ? "lib" : i <= 5 ? "sul" : "") : d === 1 ? (i === 0 ? "lider" : i <= 2 ? "lib" : i >= n - 3 ? "cai" : i <= 5 ? "sul" : "") : n <= 8 ? (i <= 1 ? "semi" : i <= 5 ? "playoff" : "") // Série B desde a T14 (grupos de 8): 1º e 2º direto na semifinal, 3º a 6º na preliminar
+  return !d ? (i === 0 ? "lider" : i <= 2 ? "lib" : i <= 5 ? "sul" : "") : d === 1 ? (i === 0 ? "lider" : i <= 2 ? "lib" : i >= n - 3 ? "cai" : i <= 5 ? "sul" : "") : n <= 8 ? (rodada.bConjunta && !i ? "sobe" : i <= 1 ? "semi" : i <= 5 ? "playoff" : "") // Série B desde a T14 (grupos de 8): 1º e 2º direto na semifinal, 3º a 6º na preliminar; com dois grupos, o 1º sobe direto
     : i === 0 ? "sobe" : i <= 3 ? "playoff" : d === 2 && i >= n - 2 ? "cai" : ""; }
 const NOME_DA_ZONA = { lider: "a liderança", lib: "a zona da Libertadores", sul: "a zona da Sul-Americana", sobe: "a vaga de acesso direto", semi: "a vaga direta na semifinal do playoff", playoff: "a zona de playoff", cai: "a zona de descenso" };
 function htmlRodada(meu, T = Date.now()) {
@@ -681,7 +681,7 @@ function htmlRodada(meu, T = Date.now()) {
     <div class="mut" style="margin-top:6px;font-size:12px">Classificação como ficaria com os placares deste momento. As setas comparam com o início da rodada.</div></div>`;
 }
 // a mesma rodada no visual novo: a tabela com as zonas (como na aba Liga) e os jogos da rodada ao lado
-const CLASSE_DA_ZONA = { lider: "camp", lib: "lib", sul: "sul", sobe: "sobe", semi: "sobe", playoff: "playoff", cai: "cai" };
+const CLASSE_DA_ZONA = { lider: "camp", lib: "lib", sul: "sul", sobe: "acesso", semi: "sobe", playoff: "playoff", cai: "cai" };
 function htmlRodadaNova(meu) {
   if (!rodada) return "";
   const e = estadoDaRodada(Date.now(), meu), cl = c => rodada.clubes.find(x => x.id === c) || { nome: "—" }, posAntes = Object.fromEntries(e.antes.map((t, i) => [t.clube.id, i])), n = e.agora.length;

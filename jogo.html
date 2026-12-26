@@ -149,7 +149,7 @@
   .mural > div.rot:first-child { padding-top:0; }
   .mural summary .ic { display:inline-block; margin-right:4px; }
   .mini td, .mini th { padding:4px 6px; }
-  .mini tr.lib td:first-child { box-shadow:inset 3px 0 0 var(--lib); } .mini tr.sul td:first-child { box-shadow:inset 3px 0 0 var(--sul); } .mini tr.sobe td:first-child { box-shadow:inset 3px 0 0 var(--ok); } .mini tr.playoff td:first-child { box-shadow:inset 3px 0 0 var(--casa); } .mini tr.cai td:first-child { box-shadow:inset 3px 0 0 var(--bad); } .mini tr.camp td:first-child { box-shadow:inset 3px 0 0 var(--ok); } .mini tr.cai.lib td:first-child { box-shadow:inset 3px 0 0 var(--bad), inset 6px 0 0 var(--ac); } .mini tr.cai.sul td:first-child { box-shadow:inset 3px 0 0 var(--bad), inset 6px 0 0 var(--sul); }
+  .mini tr.lib td:first-child { box-shadow:inset 3px 0 0 var(--lib); } .mini tr.sul td:first-child { box-shadow:inset 3px 0 0 var(--sul); } .mini tr.acesso td:first-child { box-shadow:inset 3px 0 0 var(--ok); } .mini tr.sobe td:first-child { box-shadow:inset 3px 0 0 var(--sul); } .mini tr.playoff td:first-child { box-shadow:inset 3px 0 0 var(--casa); } .mini tr.cai td:first-child { box-shadow:inset 3px 0 0 var(--bad); } .mini tr.camp td:first-child { box-shadow:inset 3px 0 0 var(--ok); } .mini tr.cai.lib td:first-child { box-shadow:inset 3px 0 0 var(--bad), inset 6px 0 0 var(--ac); } .mini tr.cai.sul td:first-child { box-shadow:inset 3px 0 0 var(--bad), inset 6px 0 0 var(--sul); }
   .rod-bloco + .rod-bloco { margin-top:14px; padding-top:10px; border-top:1px solid var(--line); }
   .rod-tit { margin-bottom:4px; }
   @media (max-width:900px) and (pointer:coarse) { #compQuadros .comp-esq { display:contents; } #compHist { order:1; } }
@@ -286,7 +286,7 @@ const rodadasCompletas = daLiga("rodadasCompletas", B.rodadasCompletas);
 const partidasDoClube = daLiga("partidasDoClube", B.partidasDoClube);
 const recordesDaLiga = daLiga("recordesDaLiga", B.recordesDaLiga);
 const divisoesDaLiga = daLiga("divisoesDaLiga", B.divisoesDaLiga);
-import { classificacao, taticaDoDirigente, taticaDoAmistoso, climaDaPartida, efeitoDoClima, jogoGrande, vencedorDoConfronto, DIAS_PARA_BOT } from "./src/rodada.js";
+import { classificacao, taticaDoDirigente, taticaDoAmistoso, climaDaPartida, efeitoDoClima, jogoGrande, vencedorDoConfronto, chavesDoPlayoff, DIAS_PARA_BOT } from "./src/rodada.js";
 import { fraseDoPresidente, variacaoDaConfianca, posicaoPelosEsperados, CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { metasDaTemporada, confiancaDaTemporada, meusDireitos, meuPedidoExtra, pedirClubeExtra, ativarClube, minhasPendencias, entregarClubeExtra, marcarNaoRenovar, ultimaNovidade } from "./src/banco.js";
 import { salarioDeMercado, clausula, multaDe, valorDeHoje, dinheiro, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, PREMIO_MINIMO, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, valorNoBanco, valorNoAgente, extraDoAgente, VENDAS_PELO_AGENTE, faixaDaNegociacao, minimoPelaDuracao, LUVAS, salarioMinimoComLuvas, luvasDaRenovacao, MANUTENCAO, lugaresDoEstadio, NIVEL_MAXIMO_DO_ESTADIO, PRESTIGIO_MAXIMO, EXTRAS_DO_ESTADIO, temRefletores, estacionamentoDoEstadio, bonusDoEstadio, manutencaoExtraDoEstadio, COMIDA, comidaPorTorcedor, custoDeOperacao, FAIXAS_DO_IMPOSTO, AJUSTES_DO_INGRESSO, fatorDoIngresso } from "./src/economia.js";
@@ -703,7 +703,8 @@ async function telaClube(liga, clube) {
   const pedidosAdm = admin ? (await Promise.all([B.pedidosPendentes(), B.pedidosExtraPendentes()]).catch(() => [])).flat().length : 0;
   // o que a carga trouxe para a Central (tabela do grupo, notícias) fica guardado como se tivesse sido lido sozinho
   if (carga) {
-    if (carga.partidasDoGrupo) { guardar("partidasDoGrupo", [liga.id, clube.grupo], carga.partidasDoGrupo);
+    // com a liga acabada, a carga não traz o playoff único da B gravado no B1: aí o grupo é lido de novo
+    if (carga.partidasDoGrupo && !(/^[CDE]$/.test(clube.grupo) && carga.partidasDoGrupo.every(p => p.processada))) { guardar("partidasDoGrupo", [liga.id, clube.grupo], carga.partidasDoGrupo);
       if (carga.resultados) { const ids = carga.partidasDoGrupo.map(p => p.id), doGrupo = new Set(ids); guardar("resultadosDe", [ids], liberados(carga.resultados).filter(r => doGrupo.has(r.partida_id))); } }
     if ("estatisticas" in carga) guardar("estatisticasDaLiga", [liga.id, "TODOS"], carga.estatisticas);
     if (carga.campanhas && liga.temporada > 1) guardar("campanhasDaTemporada", [liga.id, liga.temporada - 1], carga.campanhas);
@@ -935,20 +936,22 @@ async function telaClube(liga, clube) {
   const serieDoGrupo = g => PAISES[g] ? 0 : g === "A" ? 1 : 2; // desde a T14 só há A e B (grupos B, C, D...: GRUPOS_DA_B)
   // faixa da posição i (0 = 1º) numa tabela de n clubes: Libertadores e Sul-Americana na Série A e nos países, descenso na A;
   // na Série B o 1º e o 2º vão direto à semifinal do playoff e do 3º ao 6º jogam a preliminar; a B não cai
+  // com a B em dois grupos (rodada.js, chavesDoPlayoff), o 1º sobe direto, o 2º vai à semifinal e o playoff é um só para os dois
+  const bConjunta = chavesDoPlayoff(grupos.filter(g => serieDoGrupo(g) === 2))[0]?.length > 1;
   // com a final da Copa do Brasil decidida, as vagas da Série A já saem redistribuídas pela regra do calendário (vagasContinentais); o 1º ganha a cor de campeão
   // e quem cai mas tem vaga pela copa leva as duas cores
   const faixaDaTabela = (serie, i, n, tab) => { const cai = serie && i >= n - 3, v = serie === 1 && tab && vagasDaA(tab), id = tab && tab[i].clube.id;
     const vaga = v ? (v.libBrasil.includes(id) ? "lib" : v.sulBrasil.includes(id) ? "sul" : "") : i <= 2 ? "lib" : i <= 5 && !cai ? "sul" : "";
     return serie <= 1 ? [i === 0 ? "camp" : vaga, cai ? "cai" : ""].filter(Boolean).join(" ")
-    : i <= 1 ? "sobe" : i <= 5 ? "playoff" : ""; };
+    : bConjunta && !i ? "acesso" : i <= 1 ? "sobe" : i <= 5 ? "playoff" : ""; };
   const vagasDaA = tab => { const f = copaJogos.find(p => p.copa_fase === 6 && copaRes[p.id]), campeao = f && quemPassou(f);
     return campeao ? vagasContinentais(tab.map((t, k) => ({ clube_id: t.clube.id, grupo: "A", posicao: k + 1 })), campeao, f.casa === campeao ? f.fora : f.casa) : null; };
-  const LEGENDA_DA_B = `<span class="ok">▌</span> semifinal do playoff · <span class="casa">▌</span> preliminar do playoff (3º x 6º e 4º x 5º) · o vencedor do playoff sobe`;
+  const LEGENDA_DA_B = `${bConjunta ? `<span class="ok">▌</span> sobe direto · ` : ""}<span style="color:var(--sul)">▌</span> semifinal do playoff · <span class="casa">▌</span> preliminar do playoff (3º x 6º e 4º x 5º${bConjunta ? ", entre os dois grupos" : ""}) · o vencedor do playoff sobe`;
   // quadro do playoff do grupo: cada confronto com o placar (somado na ida e volta), quem passou em negrito
   const playoffDoGrupo = (partidas, res) => {
     const po = partidas.filter(p => p.fase && p.fase !== "liga"); if (!po.length) return "";
-    return `<h2 style="margin-top:14px">Playoff do acesso</h2>` + [["pre", "Preliminar"], ["semi", "Semifinal"], ["final", "Final"]].map(([f, nome]) => {
-      const pares = Object.values(po.filter(p => p.fase === f).reduce((m, p) => { const k = [p.casa, p.fora].sort((a, b) => a - b).join("x"); (m[k] = m[k] || []).push(p); return m; }, {}));
+    return `<h2 style="margin-top:14px">Playoff do acesso</h2>` + [["pre", "Preliminar", 1], ["pre", "Quartas", 0], ["semi", "Semifinal"], ["final", "Final"]].map(([f, nome, impar]) => {
+      const pares = Object.values(po.filter(p => p.fase === f && (impar == null || p.rodada % 2 === impar)).reduce((m, p) => { const k = [p.casa, p.fora].sort((a, b) => a - b).join("x"); (m[k] = m[k] || []).push(p); return m; }, {}));
       return pares.length ? `<div style="margin:6px 0"><b>${nome}</b>${pares.map(c => {
         const volta = c.reduce((a, b) => b.rodada > a.rodada ? b : a), g = { [volta.casa]: 0, [volta.fora]: 0 }, v = vencedorDoConfronto(c, res);
         c.forEach(p => { if (res[p.id]) { g[p.casa] += res[p.id].gols_casa; g[p.fora] += res[p.id].gols_fora; } });
@@ -1569,7 +1572,7 @@ async function telaClube(liga, clube) {
     const tabela = `<table class="t-tabela t-liga-tab t-camp-tab"><tr><th></th><th class="t-esq">Clube</th>${COLS.map(([, k, n, c]) => `<th title="${n}"><span class="t-camp-th">${ico(k)}<span class="t-camp-longo">${n}</span><span class="t-camp-curto">${c}</span></span></th>`).join("")}</tr>
       ${linhas.map((l, i) => `<tr class="${l.id === clube.id ? "t-eu" : i >= 12 ? "t-camp-mais" : ""}"><td>${i + 1}</td><td class="t-esq">${cel(l.id)}</td>${COLS.map(([ks], c) => { const v = ks.split(",").reduce((t, k) => t + (l.m[k] || []).length, 0); return `<td>${v ? c < 2 ? `<b>${v}</b>` : v : ""}</td>`; }).join("")}</tr>`).join("")}</table>
       ${linhas.length > 12 ? `<button type="button" class="t-botao t-camp-todos" data-camtodos>Ver os ${linhas.length} clubes</button>` : ""}
-      <p class="t-fajuda">Ordem: Libertadores, Série A, Copa do Brasil, Sul-Americana, Supercopa, Recopa e Série B. Título de série é o 1º do grupo; na Série B, desde a temporada 14, o vencedor do playoff.</p>`;
+      <p class="t-fajuda">Ordem: Libertadores, Série A, Copa do Brasil, Sul-Americana, Supercopa, Recopa e Série B. Título de série é o 1º do grupo; na Série B com três grupos ou mais, o vencedor do playoff.</p>`;
     const temporada = t => { const i = temporadas.indexOf(t), da = trofeus.filter(x => x.temporada === t);
       return `<div class="t-liga-nav"><button type="button" data-camt="${temporadas[i + 1] ?? ""}" ${i < temporadas.length - 1 ? "" : "disabled"} aria-label="Temporada anterior">‹</button><b>Temporada ${t}</b>
         <button type="button" data-camt="${temporadas[i - 1] ?? ""}" ${i > 0 ? "" : "disabled"} aria-label="Temporada seguinte">›</button></div>
@@ -1620,7 +1623,7 @@ async function telaClube(liga, clube) {
     $("tabela").className = "";
     $("tabela").innerHTML = linhas.length ? `<table class="mini" style="width:100%"><tr><th></th><th class="esq">Clube</th><th title="Libertadores">Lib.</th><th title="Brasileiro Série A">A</th><th title="Copa do Brasil">Copa</th><th title="Sul-Americana">Sul</th><th title="Série B1, B2 e B3">B</th></tr>
       ${linhas.map((l, i) => `<tr><td>${i + 1}</td><td class="esq ${l.id === clube.id ? "nota" : ""}">${lk(l.id)}</td>${[["lib"], ["A"], ["copa"], ["sul"], ["B", "C", "D"]].map((ks, k) => `<td>${k < 2 ? "<b>" : ""}${ks.reduce((t, x) => t + (l.m[x] || []).length, 0) || ""}${k < 2 ? "</b>" : ""}</td>`).join("")}</tr>`).join("")}</table>
-      <div class="mut" style="margin-top:6px;font-size:12px">Ordem: títulos da Libertadores, depois Série A, Copa do Brasil, Sul-Americana, Supercopa, Recopa e Série B. O título de série é o 1º lugar do grupo na temporada; na Série B, desde a temporada 14, é o vencedor do playoff.</div>`
+      <div class="mut" style="margin-top:6px;font-size:12px">Ordem: títulos da Libertadores, depois Série A, Copa do Brasil, Sul-Americana, Supercopa, Recopa e Série B. O título de série é o 1º lugar do grupo na temporada; na Série B com três grupos ou mais, é o vencedor do playoff.</div>`
       : `<div class="mut">Nenhum título ainda: os campeões entram aqui a cada virada de temporada.</div>`;
     $("tabela").insertAdjacentHTML("beforeend", `<div id="recLiga"><h2 style="margin-top:14px">Recordes da liga</h2><span class="mut">Carregando…</span></div>`);
     recordesDaLiga(liga.id).then(d => { if ($("recLiga")) $("recLiga").innerHTML = `<h2 style="margin-top:14px">Recordes da liga</h2>${htmlDosRecordes(d)}`; });
@@ -3221,7 +3224,7 @@ async function telaClube(liga, clube) {
         const serie = serieDoGrupo(g), na = f => tab.filter((t, i) => faixaDaTabela(serie, i, tab.length, tab).split(" ").some(x => x === f || (f === "lib" && x === "camp"))).map(t => lk(t.clube.id)), lista = x => x.length > 1 ? x.slice(0, -1).join(", ") + " e " + x[x.length - 1] : x[0];
         const aCopa = serie === 1 && !vagasDaA(tab); // a nota só enquanto a final da copa não saiu (depois as vagas já vêm certas)
         const vagas = [["🌎", "lib", "Vão à Libertadores", aCopa ? " (a 4ª vaga é do campeão da Copa do Brasil)" : ""], ["🌐", "sul", "Vão à Sul-Americana", aCopa ? " (mais o vice da Copa do Brasil)" : ""],
-          ["⬆️", "sobe", "Vão direto à semifinal do playoff", ""], ["🎟️", "playoff", "Disputam a preliminar do playoff", ""], ["⬇️", "cai", "Rebaixados", ""]];
+          ["⬆️", "acesso", "Sobe para a Série A", ""], ["🎯", "sobe", "Vão direto à semifinal do playoff", ""], ["🎟️", "playoff", "Disputam a preliminar do playoff", ""], ["⬇️", "cai", "Rebaixados", ""]];
         l.push(item("🏆", `Fim do ${nomeDoGrupo(g)}: ${lk(tab[0].clube.id)} é campeão com ${tab[0].pts} pontos${tab[1] ? `, ${tab[0].pts - tab[1].pts ? `${tab[0].pts - tab[1].pts} à frente do` : "no saldo sobre o"} ${lk(tab[1].clube.id)}` : ""}.`));
         vagas.forEach(([ic, f, rot, obs]) => { const x = na(f); if (x.length) l.push(item(ic, `${nomeDoGrupo(g)} · ${rot}: ${lista(x)}${obs}.`)); });
       }
@@ -4781,14 +4784,14 @@ ${historicoDaBase()}`}
   // fim da fase de liga: o que a posição deu, para o carimbo da faixa (Central e Competições › Liga); sem vaga nem queda, sem carimbo
   const carimboDoFim = f => { const z = (f || "").split(" ");
     return z.includes("cai") ? ["Rebaixado", `temporada ${liga.temporada}`] : z.includes("camp") ? ["Campeão", "com vaga na Libertadores"] : z.includes("lib") ? ["Libertadores", "classificado"]
-      : z.includes("sul") ? ["Sul-Americana", "classificado"] : z.includes("sobe") ? ["Semifinal", "direto no playoff do acesso"] : z.includes("playoff") ? ["Playoff", "do acesso"] : null; };
-  const NOME_DA_FAIXA = { camp: "campeão", sobe: "semifinal do playoff", lib: "Libertadores", playoff: "preliminar do playoff", sul: "Sul-Americana", cai: "rebaixamento" };
+      : z.includes("sul") ? ["Sul-Americana", "classificado"] : z.includes("acesso") ? ["Acesso", "campeão do grupo"] : z.includes("sobe") ? ["Semifinal", "direto no playoff do acesso"] : z.includes("playoff") ? ["Playoff", "do acesso"] : null; };
+  const NOME_DA_FAIXA = { camp: "campeão", acesso: "sobe direto", sobe: "semifinal do playoff", lib: "Libertadores", playoff: "preliminar do playoff", sul: "Sul-Americana", cai: "rebaixamento" };
   const legendaDoRecorte = fs => { const z = Object.keys(NOME_DA_FAIXA).filter(n => fs.some(f => f.split(" ").includes(n)));
     return z.length ? `<div class="t-recorte-legenda">${z.map(n => `<span class="${n}">${NOME_DA_FAIXA[n]}</span>`).join("")}</div>` : ""; };
   function preencherCentralNova({ g, tab, serie, partidas, res, meus, proximo, rival, ultimo, faixa }) {
     const ehDaLiga = p => !p.fase || p.fase === "liga", meusDaLiga = partidas.filter(p => ehDaLiga(p) && (p.casa === clube.id || p.fora === clube.id));
     const faixas = tab.map((t, i) => faixa(i)), eu = tab.find(t => t.clube.id === clube.id);
-    const boa = f => /\b(camp|lib|sul|sobe|playoff)\b/.test(f), ultimaBoa = faixas.reduce((u, f, i) => boa(f) ? i + 1 : u, 0);
+    const boa = f => /\b(camp|acesso|lib|sul|sobe|playoff)\b/.test(f), ultimaBoa = faixas.reduce((u, f, i) => boa(f) ? i + 1 : u, 0);
     const lt = leituraDaTabela({ tab, clubeId: clube.id, faixas, rodadasRestantes: meusDaLiga.length ? meusDaLiga.filter(p => !res[p.id]).length : null });
     if ($("cnFoco") && lt) $("cnFoco").innerHTML = faixaFoco({ rotulo: meusDaLiga.length ? `${nomeDoGrupo(g)} · rodada ${eu ? eu.j : 0} de ${meusDaLiga.length}` : nomeDoGrupo(g), ...lt,
       carimbo: lt.apagado === "fim da linha" && eu ? carimboDoFim(faixas[tab.indexOf(eu)]) : null, lado: recorteDaTabela(tab, faixas) });
@@ -4866,7 +4869,7 @@ ${historicoDaBase()}`}
     let topo = "";
     if (f) {
       const lt = leituraDaTabela({ tab, clubeId: foco, faixas, rodadasRestantes: dele.length ? faltam : null });
-      const boa = x => /\b(camp|lib|sul|sobe|playoff)\b/.test(x), ultimaBoa = faixas.reduce((u, x, i) => boa(x) ? i + 1 : u, 0);
+      const boa = x => /\b(camp|acesso|lib|sul|sobe|playoff)\b/.test(x), ultimaBoa = faixas.reduce((u, x, i) => boa(x) ? i + 1 : u, 0);
       const pos = posicoesPorRodada(clubes.filter(c => c.grupo === g), partidas, Object.values(res), foco);
       const acabou = dele.length && !faltam && partidas.filter(daLiga).every(p => res[p.id]);
       const numeros = f.j ? `<div class="t-elenco-numeros">${numero({ rotulo: "Pontos", valor: String(f.pts), legenda: `${f.v}V · ${f.e}E · ${f.d}D` })}
@@ -4874,7 +4877,7 @@ ${historicoDaBase()}`}
         ${iF ? numero({ rotulo: "Do líder", valor: String(tab[0].pts - f.pts), legenda: tab[0].pts === f.pts ? "empatado em pontos" : "pontos atrás" }) : numero({ rotulo: "Do 2º", valor: tab[1] ? String(f.pts - tab[1].pts) : "—", legenda: "pontos à frente" })}
         ${numero({ rotulo: "Esperados", valor: f1(f.esp), legenda: "pontos pelas chances criadas", tom: f.pts > f.esp + 2 ? "ok" : f.pts < f.esp - 2 ? "bad" : "" })}</div>` : "";
       // fase decidida: o carimbo, reto, embaixo do gráfico (o seu destino; noutro campeonato, o campeão — na Série B quem sobe sai do playoff, não da tabela)
-      const carimbo = meu ? lt.apagado === "fim da linha" && carimboDoFim(faixas[iF]) : serieDoGrupo(g) <= 1 ? acabou && ["Campeão", `temporada ${liga.temporada}`] : foco === subiu && ["Acesso", "venceu o playoff"];
+      const carimbo = meu ? lt.apagado === "fim da linha" && carimboDoFim(faixas[iF]) : serieDoGrupo(g) <= 1 ? acabou && ["Campeão", `temporada ${liga.temporada}`] : foco === subiu ? ["Acesso", "venceu o playoff"] : bConjunta && acabou && !iF && ["Acesso", "campeão do grupo"];
       const lado = (pos.length > 1 ? `<div class="t-numero-rotulo">${meu ? "Sua posição" : iF ? "Posição na fase de liga" : "Posição do líder"} rodada a rodada</div>${graficoDePosicoes(pos, tab.length, ultimaBoa || undefined)}` : "")
         + (carimbo ? `<div class="t-carimbo t-carimbo-lado">${esc(carimbo[0])}${carimbo[1] ? `<small>${esc(carimbo[1])}</small>` : ""}</div>` : "");
       topo = faixaFoco({ rotulo: `${nomeDoGrupo(g)} · ${dele.length ? `rodada ${f.j} de ${dele.length}` : "calendário a sortear"}`,

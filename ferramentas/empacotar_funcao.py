@@ -52,7 +52,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 '''
 
 RODAPE = r'''// <<< motor embutido
-const { calcularPartida, aplicarSituacao, proximaFaseDosPlayoffs, DIAS_PARA_BOT, CLASSIFICADOS_DO_PLAYOFF, vencedorDoGrupo, classificacaoFinal, meritoDaSerieC, tecnicosDoAno, tecnicoGeral } = __rodada;
+const { calcularPartida, aplicarSituacao, proximaFaseDosPlayoffs, DIAS_PARA_BOT, CLASSIFICADOS_DO_PLAYOFF, chavesDoPlayoff, vencedorDoGrupo, classificacaoFinal, meritoDaSerieC, tecnicosDoAno, tecnicoGeral } = __rodada;
 const { treinar, noLimite, CONFIG_TREINO, qualidadeDoTreino, aprenderPosicao, ctDoClube, fatorDaTemporada } = __treino;
 const { saudeDoClube } = __saude;
 const { CONFIG } = __motor;
@@ -134,7 +134,7 @@ async function avancarPlayoffs(sb) {
     const clubes = (await sb.from("clubes").select("id, nome, grupo, divisao").eq("liga_id", liga.id)).data || [];
     // só os grupos com playoff que têm tudo calculado e ainda não chegaram à final: o resto da liga não precisa ser lido
     const comPlayoff = new Set(clubes.filter(c => c.divisao > 1).map(c => c.grupo));
-    const prontos = new Set([...comPlayoff].filter(g => { const l = todas.filter(p => p.grupo === g); return l.length && l.every(p => p.processada) && !l.some(p => p.fase === "final"); }));
+    const prontos = new Set(chavesDoPlayoff([...comPlayoff].filter(g => todas.some(p => p.grupo === g))).filter(c => { const l = todas.filter(p => c.includes(p.grupo)); return l.every(p => p.processada) && !l.some(p => p.fase === "final"); }).flat());
     if (!prontos.size) continue;
     const partidas = todas.filter(p => prontos.has(p.grupo)), resultados = [], agora = new Date().toISOString(), ids = partidas.map(p => p.id);
     for (let i = 0; i < ids.length; i += 200) resultados.push(...((await sb.from("resultados").select("partida_id, gols_casa, gols_fora").in("partida_id", ids.slice(i, i + 200)).lte("libera_em", agora)).data || []));
@@ -174,7 +174,7 @@ async function fecharTemporadas(sb) {
     // playoff de acesso: sem a final criada em todo grupo que disputa, a temporada ainda não acabou (avancarPlayoffs cria a fase seguinte)
     const semPlayoffs = !!(liga.copa || {}).sem_playoffs;
     const comPlayoff = [...new Set(clubes.filter(c => c.divisao > 1).map(c => c.grupo))].filter(g => clubes.filter(c => c.grupo === g).length >= CLASSIFICADOS_DO_PLAYOFF && partidas.some(p => p.grupo === g));
-    if (!semPlayoffs && comPlayoff.some(g => !partidas.some(p => p.grupo === g && p.fase === "final"))) continue;
+    if (!semPlayoffs && chavesDoPlayoff(comPlayoff).some(c => !partidas.some(p => c.includes(p.grupo) && p.fase === "final"))) continue;
     const resultados = [], ids = partidas.map(p => p.id), agora = new Date().toISOString();
     for (let i = 0; i < ids.length; i += 200) resultados.push(...((await sb.from("resultados").select("partida_id, gols_casa, gols_fora").in("partida_id", ids.slice(i, i + 200)).lte("libera_em", agora)).data || []));
     const elencos = {};

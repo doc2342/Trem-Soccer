@@ -37,7 +37,7 @@ const DE_GOLEIRO = new Set(ATRIBUTOS.map((a, i) => a.grupo === "gol" ? i : -1).f
 const numero = id => +String(id).replace(/^j/, "");
 
 // playoffs de acesso: a montagem das fases mora em rodada.js, porque o servidor também usa (cria as fases sozinho)
-import { DESCENSO_DA_PRIMEIRA, vencedorDoPlayoff, vencedorDoGrupo, proximaFaseDosPlayoffs } from "./rodada.js";
+import { DESCENSO_DA_PRIMEIRA, vencedorDoPlayoff, vencedorDoGrupo, proximaFaseDosPlayoffs, chavesDoPlayoff } from "./rodada.js";
 export { DESCENSO_DA_PRIMEIRA, vencedorDoPlayoff, proximaFaseDosPlayoffs };
 // Pirâmide: Série A e Série B em grupos (B1 = "B", B2 = "C", B3 = "D"; se faltar vaga, B4 = "E"). Não existe terceira divisão.
 // Clube GUARDADO fica no grupo "X" (rodada.js): sem partidas, fora de liga, copa, base e mercado; envelhece na virada e volta numa expansão.
@@ -49,17 +49,19 @@ export const ehDaLiga = g => g !== GUARDADO && !PAISES[g];
 export const forcaDoOnze = elenco => { const s = (elenco || []).map(j => ({ pos: j.pos, n: notaBruta(j.at, j.pos) })).sort((a, b) => b.n - a.n), g = s.find(j => j.pos === "GK");
   const onze = [g, ...s.filter(j => j.pos !== "GK").slice(0, 10)].filter(Boolean); return onze.length ? onze.reduce((t, j) => t + j.n, 0) / onze.length : 0; };
 // Acesso e descenso: caem os 3 últimos da Série A; de cada grupo da Série B sobe o vencedor do playoff (rodada.js) e a B não cai.
+// Com a B em dois grupos (rodada.js, chavesDoPlayoff), sobem o 1º de cada um (campeão) e o vencedor do playoff único (subiu): 3 sobem, 3 caem.
 // Os que caem são sorteados entre os grupos que cederam o clube que subiu (um para cada).
 export function movimentos({ rng, clubes, grupos, partidas, resultados }) {
   const divDoGrupo = g => (clubes.find(c => c.grupo === g) || {}).divisao;
-  const destino = {}, lista = [], vagas = [];
+  const destino = {}, lista = [], vagas = [], sobe = (id, g, como) => { destino[id] = como; vagas.push(g); lista.push({ clube_id: id, grupo: "A", divisao: 1, caiu: false }); };
   for (const [g, linhas] of Object.entries(grupos)) {
     linhas.forEach(l => { destino[l.clube_id] = l.posicao === 1 && divDoGrupo(g) === 1 ? "campeão" : "ficou"; });
-    if (divDoGrupo(g) === 1) continue;
-    const v = vencedorDoGrupo(partidas, resultados, g);
+  }
+  for (const chave of chavesDoPlayoff(Object.keys(grupos).filter(g => divDoGrupo(g) !== 1))) {
+    const g = chave[0], v = vencedorDoGrupo(partidas, resultados, g);
     if (!v) throw new Error(`Falta a final do playoff da ${nomeCurto(g)}. Os playoffs saem sozinhos depois da última rodada do grupo (ou pelo botão "Gerar a próxima fase").`);
-    destino[v] = "campeão"; vagas.push(g); // o vencedor do playoff é o campeão da B e sobe (a lista é que move)
-    lista.push({ clube_id: v, grupo: "A", divisao: 1, caiu: false });
+    if (chave.length > 1) for (const x of chave) sobe(grupos[x].find(l => l.posicao === 1).clube_id, x, "campeão");
+    sobe(v, chave.find(x => grupos[x].some(l => l.clube_id === v)), chave.length > 1 ? "subiu" : "campeão"); // com um playoff por grupo, quem vence é o campeão
   }
   const daA = grupos.A || [];
   if (vagas.length) rng.embaralhar(daA.slice(daA.length - DESCENSO_DA_PRIMEIRA).map(l => l.clube_id)).forEach((id, k) => {

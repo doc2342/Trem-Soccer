@@ -61,9 +61,9 @@ export function posicoesPorRodada(clubes, partidas, resultados, clubeId) {
   return rodadas.map(r => classificacao(clubes, daLiga.filter(p => p.rodada <= r), resultados).findIndex(t => t.clube.id === clubeId) + 1);
 }
 
-const BOAS = ["camp", "lib", "sul", "sobe", "playoff"];
-const NOME_DA_ZONA = { camp: "liderança", lib: "Libertadores", sul: "Sul-Americana", sobe: "zona da semifinal", playoff: "zona do playoff" }; // "sobe" na Série B desde a T14: os dois primeiros vão direto à semifinal do playoff
-const DESTINO = { camp: "Campeão!", lib: "Classificado para a Libertadores.", sul: "Classificado para a Sul-Americana.", sobe: "Direto na semifinal do playoff do acesso.", playoff: "Classificado para o playoff do acesso." };
+const BOAS = ["camp", "acesso", "lib", "sul", "sobe", "playoff"];
+const NOME_DA_ZONA = { camp: "liderança", acesso: "vaga de acesso direto", lib: "Libertadores", sul: "Sul-Americana", sobe: "zona da semifinal", playoff: "zona do playoff" }; // "sobe" na Série B desde a T14: os dois primeiros vão direto à semifinal do playoff
+const DESTINO = { camp: "Campeão!", acesso: "Campeão do grupo, sobe direto para a Série A!", lib: "Classificado para a Libertadores.", sul: "Classificado para a Sul-Americana.", sobe: "Direto na semifinal do playoff do acesso.", playoff: "Classificado para o playoff do acesso." };
 const boa = f => (f || "").split(" ").find(t => BOAS.includes(t));
 const cai = f => (f || "").split(" ").includes("cai");
 

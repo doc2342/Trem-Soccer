@@ -347,6 +347,11 @@ export function classificacao(clubes, partidas, resultados) {
 // empate no agregado classifica a melhor campanha (sem prorrogação nem pênaltis). O vencedor da final sobe.
 // Rodadas, contadas depois das R rodadas de liga do grupo: preliminar R+1, semifinal R+2 e R+3, final R+4 e R+5.
 // etapa = rodada − R − 1 (0 a 4): o calendário reserva uma data para cada etapa (ligas.copa.playoffs).
+// Com a B em DOIS grupos (dono, 28/11): o 1º de cada um sobe direto e os de 2º a 6º das duas jogam um playoff só, pela terceira vaga (caem 3 da A).
+// Preliminar (3º a 6º, cruzando os grupos: 3º x 6º e 4º x 5º) e quartas em jogo único na casa do melhor; os 2º esperam na semifinal;
+// semifinal e final em ida e volta. São 6 etapas. Os jogos ficam todos no primeiro grupo ("B"), mesmo os de clubes do outro.
+// Rodadas: preliminar R+1, quartas R+2 (fase "pre", na rodada par), semifinal R+4 e R+5, final R+6 e R+7: pula a R+3 para a ida cair sempre em rodada par.
+export const chavesDoPlayoff = grupos => { const gs = [...grupos].sort(); return gs.length === 2 ? [gs] : gs.map(g => [g]); }; // cada chave: os grupos que jogam o mesmo playoff
 export const DESCENSO_DA_PRIMEIRA = 3;
 export const CLASSIFICADOS_DO_PLAYOFF = 6;
 const daLiga = p => !p.fase || p.fase === "liga";
@@ -427,9 +432,10 @@ export function pontosDoTecnicoGeral({ linhas, partidas, resultados, donos }) {
     pts[x.clube_id] = pts[x.clube_id] || 0;
     if (x.divisao === 1 && !PAISES[x.grupo]) dar(x.clube_id, P.A[x.posicao - 1] || 0);
     else if (x.divisao === 2 && !PAISES[x.grupo]) {
-      const final = partidas.filter(p => p.grupo === x.grupo && p.fase === "final"), naFinal = final.some(p => p.casa === x.clube_id || p.fora === x.clube_id);
-      const campeao = final.length ? vencedorDoGrupo(partidas, resultados, x.grupo) === x.clube_id : x.posicao === 1;
-      const semi = partidas.some(p => p.grupo === x.grupo && p.fase === "semi" && (p.casa === x.clube_id || p.fora === x.clube_id));
+      const chave = chavesDoPlayoff(new Set(linhas.filter(l => l.divisao === 2 && !PAISES[l.grupo]).map(l => l.grupo))).find(c => c.includes(x.grupo)), direto = chave.length > 1 && x.posicao === 1;
+      const final = partidas.filter(p => p.grupo === chave[0] && p.fase === "final"), naFinal = final.some(p => p.casa === x.clube_id || p.fora === x.clube_id);
+      const campeao = direto || (final.length ? vencedorDoGrupo(partidas, resultados, chave[0]) === x.clube_id : x.posicao === 1);
+      const semi = partidas.some(p => p.grupo === chave[0] && p.fase === "semi" && (p.casa === x.clube_id || p.fora === x.clube_id));
       dar(x.clube_id, Math.max(P.B[x.posicao - 1] || 0, campeao ? P.playoff.campeao : naFinal ? P.playoff.vice : semi ? P.playoff.semi : 0));
     }
   }
@@ -455,6 +461,32 @@ export function tecnicoGeral({ linhas, partidas, resultados, elencos, donos }) {
   const t = Object.keys(pts).map(Number).filter(id => pts[id] > 0).sort((a, b) => pts[b] - pts[a] || (s[b] || 0) - (s[a] || 0) || (pos[a] || 99) - (pos[b] || 99))[0];
   return t ? { grupo: "TODOS", clube_id: t, numero: pts[t] } : null;
 }
+// playoff único dos dois grupos da B (ver o alto da seção): põe em jogos a próxima fase, ou em esperando quem ainda joga
+function playoffConjunto({ grupos, clubes, partidas, resultados, res, jogos, esperando }) {
+  const [a, b] = grupos, dos = partidas.filter(p => grupos.includes(p.grupo)), R = Math.max(...grupos.map(g => rodadasDeLiga(partidas, g)));
+  const emJogo = grupos.filter(g => dos.some(p => p.grupo === g && daLiga(p) && !res[p.id])); if (emJogo.length) { esperando.push(...emJogo); return; }
+  const tab = Object.fromEntries(grupos.map(g => [g, classificacao(clubes.filter(c => c.grupo === g), dos, resultados)])), info = {};
+  if (grupos.some(g => tab[g].length < CLASSIFICADOS_DO_PLAYOFF)) return;
+  for (const g of grupos) tab[g].forEach((x, i) => { info[x.clube.id] = [-i, x.pts, x.gp - x.gc, x.gp, g === a ? 1 : 0]; });
+  // melhor campanha entre grupos diferentes: posição, pontos, saldo, gols pró e, por fim, o grupo
+  const melhor = (x, y) => { const k = info[x].findIndex((v, i) => v !== info[y][i]); return k < 0 || info[x][k] > info[y][k] ? [x, y] : [y, x]; };
+  const cria = (fase, rodada, etapa, casa, fora) => jogos.push({ grupo: a, rodada, fase, etapa, casa, fora });
+  const unico = (rodada, etapa, x, y) => { const [m, p] = melhor(x, y); cria("pre", rodada, etapa, m, p); };
+  const idaEVolta = (fase, rodada, etapa, x, y) => { const [m, p] = melhor(x, y); cria(fase, rodada, etapa, p, m); cria(fase, rodada + 1, etapa + 1, m, p); };
+  const t = (g, pos) => tab[g][pos - 1].clube.id, da = (fase, rodada) => dos.filter(p => p.fase === fase && (rodada == null || p.rodada === rodada));
+  const pre = da("pre", R + 1), quartas = da("pre", R + 2), semis = da("semi"), finais = da("final"), naoSaiu = () => { esperando.push(a); };
+  if (finais.length) return;
+  const passou = (lista, ids) => { const p = lista.find(x => ids.includes(x.casa) && ids.includes(x.fora)); return p && res[p.id] ? vencedorDoPlayoff(p, res[p.id]) : null; };
+  // chave de cada 2º: do outro lado estão o 3º do outro grupo e o 4º do próprio
+  const lado = (eu, outro) => { const v = [passou(pre, [t(outro, 3), t(eu, 6)]), passou(pre, [t(eu, 4), t(outro, 5)])]; return v.includes(null) ? null : v; };
+  if (!pre.length) { for (const [x, y] of [[a, b], [b, a]]) { unico(R + 1, 0, t(x, 3), t(y, 6)); unico(R + 1, 0, t(x, 4), t(y, 5)); } return; }
+  const lados = [lado(a, b), lado(b, a)]; if (lados.includes(null)) return naoSaiu();
+  if (!quartas.length) { for (const l of lados) unico(R + 2, 1, ...l); return; }
+  if (!semis.length) { const v = lados.map(l => passou(quartas, l)); if (v.includes(null)) return naoSaiu();
+    idaEVolta("semi", R + 4, 2, t(a, 2), v[0]); idaEVolta("semi", R + 4, 2, t(b, 2), v[1]); return; }
+  const v = confrontos(semis).map(c => vencedorDoConfronto(c, res)); if (v.includes(null) || v.length !== 2) return naoSaiu();
+  idaEVolta("final", R + 6, 4, v[0], v[1]);
+}
 // Devolve os jogos a criar agora, de todos os grupos da segunda divisão em diante, cada um na fase em que está:
 // { jogos: [{ grupo, rodada, fase, etapa, casa, fora }] } ou { erro }. O grupo avança quando a liga DELE termina.
 export function proximaFaseDosPlayoffs({ clubes, partidas, resultados }) {
@@ -462,7 +494,8 @@ export function proximaFaseDosPlayoffs({ clubes, partidas, resultados }) {
   const grupos = [...new Set(clubes.filter(c => c.divisao > 1).map(c => c.grupo))].filter(g => partidas.some(p => p.grupo === g && daLiga(p))).sort();
   if (!grupos.length) return { erro: "Nenhum grupo disputa playoff (só as divisões abaixo da primeira)." };
   const jogos = [], esperando = [];
-  for (const g of grupos) {
+  if (chavesDoPlayoff(grupos)[0].length > 1) playoffConjunto({ grupos, clubes, partidas, resultados, res, jogos, esperando });
+  else for (const g of grupos) {
     const doGrupo = partidas.filter(p => p.grupo === g), R = rodadasDeLiga(partidas, g);
     if (doGrupo.some(p => daLiga(p) && !res[p.id])) { esperando.push(g); continue; }
     const t = classificacao(clubes.filter(c => c.grupo === g), doGrupo, resultados).map(x => x.clube.id);

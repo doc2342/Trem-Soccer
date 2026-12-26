@@ -330,9 +330,9 @@
 .t-pop-linha .t-apagado-tx { color:var(--t-tinta3); }
 .t-pop-nota { font-size:13.5px; color:var(--t-tinta2); margin:12px 0 0; } .t-pop-nota b { color:var(--t-tinta); }
 .t-pop .t-barra { margin:10px 0 0; } .t-pop .t-tabela td, .t-pop .t-tabela th { padding:7px 6px; }
-.t-pop .t-tabela tr.sobe td:first-child, .t-pop .t-tabela tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
+.t-pop .t-tabela tr.acesso td:first-child, .t-pop .t-tabela tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
 .t-pop .t-tabela tr.playoff td:first-child, .t-pop .t-tabela tr.lib td:first-child { box-shadow:inset 3px 0 var(--casa); }
-.t-pop .t-tabela tr.sul td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-pop .t-tabela tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
+.t-pop .t-tabela tr.sul td:first-child, .t-pop .t-tabela tr.sobe td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-pop .t-tabela tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
 .t-pop .t-reticencias td { text-align:center; color:var(--t-tinta3); border:0; padding:2px; }
 @media (prefers-reduced-motion:no-preference) { .t-pop:popover-open { animation:t-pop .22s cubic-bezier(.2, .8, .2, 1); } @keyframes t-pop { from { opacity:0; transform:translateY(12px); } } }
 @media (max-width:560px) and (pointer:coarse) { .t-pop { margin:auto 0 0; width:100vw; max-width:100vw; max-height:85vh; } .t-modulo-num { font-size:28px !important; } }
@@ -366,9 +366,9 @@
 }
 .t-previa-pe { font:700 11px/1 var(--t-letra); letter-spacing:.1em; text-transform:uppercase; color:var(--t-marca); margin-top:10px; }
 .t-previa .t-tabela td, .t-previa .t-tabela th { padding:6px 5px; font-size:13px; }
-.t-previa .t-tabela tr.sobe td:first-child, .t-previa .t-tabela tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
+.t-previa .t-tabela tr.acesso td:first-child, .t-previa .t-tabela tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
 .t-previa .t-tabela tr.playoff td:first-child, .t-previa .t-tabela tr.lib td:first-child { box-shadow:inset 3px 0 var(--casa); }
-.t-previa .t-tabela tr.sul td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-previa .t-tabela tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
+.t-previa .t-tabela tr.sul td:first-child, .t-previa .t-tabela tr.sobe td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-previa .t-tabela tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
 .t-previa .t-reticencias td { text-align:center; color:var(--t-tinta3); border:0; padding:2px; }
 .t-previa .t-pop-linha { padding:7px 0; font-size:13px; }
 /* bastidores na largura toda, em 4 colunas */
@@ -416,9 +416,9 @@
 .t-faixa .t-recorte th { color:var(--t-noite-mut); border-bottom:2px solid var(--t-noite-tx); }
 .t-faixa .t-recorte td { border-bottom:1px solid var(--t-noite-fio); padding:8px 6px; font-size:14px; }
 .t-faixa .t-recorte tr.t-eu td { background:rgba(255,255,255,.08); font-weight:800; }
-.t-faixa .t-recorte tr.sobe td:first-child, .t-faixa .t-recorte tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
+.t-faixa .t-recorte tr.acesso td:first-child, .t-faixa .t-recorte tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
 .t-faixa .t-recorte tr.playoff td:first-child, .t-faixa .t-recorte tr.lib td:first-child { box-shadow:inset 3px 0 var(--casa); }
-.t-faixa .t-recorte tr.sul td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-faixa .t-recorte tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
+.t-faixa .t-recorte tr.sul td:first-child, .t-faixa .t-recorte tr.sobe td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-faixa .t-recorte tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
 .t-faixa .t-recorte .t-reticencias td { text-align:center; color:var(--t-noite-mut); border:0; padding:2px; }
 /* o gráfico, agora na prévia do módulo Liga (fundo claro) */
 .t-previa-grafico { background:var(--t-noite); padding:10px 12px 6px; margin-top:6px; }
@@ -1113,9 +1113,9 @@ button.t-olheiro-op:hover { background:var(--t-marca); border-color:var(--t-marc
 /* Central: legenda das cores do recorte da tabela e a linha das outras copas no módulo */
 .t-recorte-legenda { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:10px; font-size:12px; color:var(--t-noite-mut); }
 .t-recorte-legenda span::before { content:""; display:inline-block; width:3px; height:11px; margin-right:6px; vertical-align:-1px; background:var(--t-noite-mut); }
-.t-recorte-legenda .camp::before, .t-recorte-legenda .sobe::before { background:var(--t-ok); }
+.t-recorte-legenda .camp::before, .t-recorte-legenda .acesso::before { background:var(--t-ok); }
 .t-recorte-legenda .lib::before, .t-recorte-legenda .playoff::before { background:var(--casa); }
-.t-recorte-legenda .sul::before { background:var(--sul); } .t-recorte-legenda .cai::before { background:var(--t-erro); }
+.t-recorte-legenda .sul::before, .t-recorte-legenda .sobe::before { background:var(--sul); } .t-recorte-legenda .cai::before { background:var(--t-erro); }
 .t-modulo-outras { color:var(--t-tinta3); }
 /* topo: a marca já diz Trem Soccer (o h1 antigo sai); relógio discreto; patrocinador só com a logo; Sair e Admin como texto */
 .t-topo .topo-jogo h1 { display:none; }
@@ -1522,9 +1522,9 @@ button.t-tr-taca { background:none; border:0; padding:0; margin:0; color:inherit
 .t-liga-tab th { white-space:nowrap; }
 .t-liga-tab .t-esq { width:100%; max-width:0; overflow:hidden; text-overflow:ellipsis; } /* o nome do clube cede espaço: a tabela nunca passa da largura */
 .t-liga-tab td { height:40px; padding-top:0; padding-bottom:0; white-space:nowrap; }
-.t-liga-tab tr.sobe td:first-child, .t-liga-tab tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
+.t-liga-tab tr.acesso td:first-child, .t-liga-tab tr.camp td:first-child { box-shadow:inset 3px 0 var(--t-ok); }
 .t-liga-tab tr.playoff td:first-child, .t-liga-tab tr.lib td:first-child { box-shadow:inset 3px 0 var(--casa); }
-.t-liga-tab tr.sul td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-liga-tab tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
+.t-liga-tab tr.sul td:first-child, .t-liga-tab tr.sobe td:first-child { box-shadow:inset 3px 0 var(--sul); } .t-liga-tab tr.cai td:first-child { box-shadow:inset 3px 0 var(--t-erro); }
 .t-liga-tab td:first-child { width:26px; padding-left:10px; color:var(--t-tinta2); }
 .t-liga-tab td:nth-child(3) b { font-size:16px; }
 .t-lt-clube { display:flex; align-items:center; gap:9px; min-width:0; color:inherit; text-decoration:none; }

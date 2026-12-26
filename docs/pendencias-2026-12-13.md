@@ -100,3 +100,7 @@ Regra, a decidir pelo dono (para a virada):
 
 Loja do bnetto (torcida 23,4 mil, 22 rodadas): cada nível se paga em 0,4 / 1,1 / 2,3 / 3,9 / 7,5 temporadas; a manutenção do nível 4 é ~8,5 mil por rodada, não 34 mil.
 - Contratados por partida da base: subiu de 3 para 5 já na temporada 1 (dono, 26/12); vale nos jogos depois de colar a rodada.
+
+## Playoff único da Série B (dono, 28/11 e 26/12): FEITO no código
+Com a B em dois grupos, o 1º de cada um sobe direto e os de 2º a 6º jogam um playoff só pela terceira vaga (3 sobem, 3 caem). Preliminar 01/01, quartas 03/01, semifinal 04 e 06/01, final 10 e 11/01.
+Precisa da função `rodada` colada ANTES da última rodada da B (30/12, 8h): é ela que cria os jogos.

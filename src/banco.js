@@ -159,7 +159,11 @@ export const definirTreino = lista => sb.rpc("definir_treino", { p_lista: lista.
 export const minhaTatica = clubeId => sb.from("taticas").select("dados, atualizada_em").eq("clube_id", clubeId).maybeSingle().then(ok);
 export const salvarTatica = (clubeId, dados) => sb.from("taticas").upsert({ clube_id: clubeId, dados, atualizada_em: new Date().toISOString() }).then(ok);
 export const taticaFechada = clubeId => sb.rpc("tatica_fechada", { p_clube: clubeId }).then(ok);
-export const partidasDoGrupo = (ligaId, grupo) => sb.from("partidas").select("*").eq("liga_id", ligaId).eq("grupo", grupo).order("rodada").order("id").then(ok);
+// com a B em dois grupos, o playoff é um só e fica gravado no B1 (rodada.js, chavesDoPlayoff): os outros grupos da B leem também os jogos dele, se algum clube seu estiver lá
+export const comPlayoffConjunto = (jogos, grupo) => { const seus = new Set(jogos.filter(p => p.grupo === grupo).flatMap(p => [p.casa, p.fora])), dele = p => p.grupo === grupo;
+  return jogos.some(p => !dele(p) && (seus.has(p.casa) || seus.has(p.fora))) ? jogos : jogos.filter(dele); };
+export const partidasDoGrupo = (ligaId, grupo) => { const q = sb.from("partidas").select("*").eq("liga_id", ligaId);
+  return (/^[CDE]$/.test(grupo) ? q.or(`grupo.eq.${grupo},and(grupo.eq.B,fase.in.(pre,semi,final))`) : q.eq("grupo", grupo)).order("rodada").order("id").then(ok).then(l => comPlayoffConjunto(l, grupo)); };
 // vários grupos numa leitura só (cada pedido vira linha de log no Supabase)
 export const partidasDosGrupos = (ligaId, grupos) => grupos.length ? sb.from("partidas").select("*").eq("liga_id", ligaId).in("grupo", grupos).order("rodada").order("id").then(ok) : Promise.resolve([]);
 export const partidasDaLiga = ligaId => sb.from("partidas").select("*").eq("liga_id", ligaId).order("rodada").order("id").then(ok);
@@ -299,8 +303,8 @@ export const lancarRodada = partidaId => sb.rpc("lancar_rodada", { p_partida: pa
 import { PAISES, paisDoGrupo, PE_FRACO_DESDE } from "./modelo.js";
 export { PAISES, paisDoGrupo };
 // grupos em ordem de tela: os do Brasil primeiro (A a E), depois os países
-// jogos do playoff da Série B (desde a T14): preliminar em jogo único, semifinal e final em ida (rodada par) e volta (ímpar)
-export const nomeDoPlayoff = p => ({ pre: "Playoff · preliminar", semi: "Playoff · semifinal", final: "Playoff · final" })[p.fase] + (p.fase === "pre" ? "" : p.rodada % 2 ? " (volta)" : " (ida)");
+// jogos do playoff da Série B (desde a T14): preliminar em jogo único (na rodada par são as quartas, do playoff único de dois grupos), semifinal e final em ida (rodada par) e volta (ímpar)
+export const nomeDoPlayoff = p => ({ pre: p.rodada % 2 ? "Playoff · preliminar" : "Playoff · quartas", semi: "Playoff · semifinal", final: "Playoff · final" })[p.fase] + (p.fase === "pre" ? "" : p.rodada % 2 ? " (volta)" : " (ida)");
 export const ordenarGrupos = gs => gs.slice().sort((a, b) => !!PAISES[a] - !!PAISES[b] || String(a).localeCompare(String(b)));
 export const nomeDoGrupo = g => batizar(g, nomeBaseDoGrupo(g)); // com o naming rights (src/patrocinio.js)
 export const nomeBaseDoGrupo = g => ({ A: "Brasileiro Série A", B: "Brasileiro Série B1", C: "Brasileiro Série B2", D: "Brasileiro Série B3", E: "Brasileiro Série B4", X: "Clubes guardados", COPA: "Copa do Brasil", LIB: "Libertadores", SUL: "Sul-Americana", REC: "Recopa",

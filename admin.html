@@ -532,8 +532,8 @@ async function tela(aviso = "") {
       await atualizarLiga(liga.id, { minutos_transmissao: duracao, prazo_escalacao_seg: +$("prazo").value });
       // Calendário (desde a T14, 22 datas de liga): Copa do Brasil depois das rodadas 2, 5, 9, 13, 17 e 21; Recopa depois da 3;
       // Libertadores e Sul-Americana depois das 6, 11, 16 e 20. Cada data ocupa um "espaço" do calendário; os espaços ficam a um intervalo um do outro.
-      // Grupo com menos rodadas se espalha pelas datas: os países (18) pelas 22, a Série B (14) pelas 17 primeiras; as 5 últimas são do
-      // playoff da B (preliminar, semifinal ida e volta, final ida e volta), reservadas em ligas.copa.playoffs.
+      // Grupo com menos rodadas se espalha pelas datas: os países (18) pelas 22, a Série B (14) pelas 17 primeiras; as últimas são do
+      // playoff da B (ETAPAS_DO_PLAYOFF, abaixo), reservadas em ligas.copa.playoffs.
       const COPA_DEPOIS = [2, 5, 9, 13, 17, 21], CONTINENTAL_DEPOIS = [6, 11, 16, 20], RECOPA_DEPOIS = 3;
       // mata-mata da B: 5 etapas com um playoff por grupo (pré, semi ida e volta, final ida e volta); com 2 grupos (T1, dono 28/11), o 1º de cada
       // sobe direto e os de 2º a 6º das duas chaves jogam juntos: pré, quartas, semi ida e volta e final ida e volta = 6 etapas
@@ -602,7 +602,7 @@ async function tela(aviso = "") {
         linhas.push({ liga_id: liga.id, grupo: g, rodada: j.rodada, fase: "liga", copa_fase: null, chave: null, casa: j.casa, fora: j.fora, inicio: iso(ini), fim: iso(ini + duracao * 60000) });
       }
       let copa = "";
-      // datas do playoff da Série B (o servidor cria os jogos nelas): as últimas 5 datas da liga
+      // datas do playoff da Série B (o servidor cria os jogos nelas): as últimas datas da liga
       const playoffs = gruposDe(clubes).some(comPlayoff) ? Array.from({ length: ETAPAS_DO_PLAYOFF }, (_, k) => { const t = hora(espacoDaRodada(nDatas - ETAPAS_DO_PLAYOFF + 1 + k)); return { inicio: iso(t), fim: iso(t + duracao * 60000) }; }) : null;
       if (comCopa) {
         // preliminar: os 2 × (n − 32) de pior campanha na temporada anterior, em sorteio livre (36 clubes: 8, em 4 jogos); os outros entram direto na fase de 32
@@ -720,8 +720,8 @@ async function tela(aviso = "") {
       // a hora: a data reservada da etapa (ligas.copa.playoffs); sem ela, a hora escolhida, e a volta um intervalo depois da ida
       const escolhida = new Date($("inicioPlayoff").value).getTime(), passo = (+$("intervalo").value || 0) * 60000, primeira = Math.min(...r.jogos.map(j => j.etapa));
       const reservada = (liga.copa || {}).playoffs || [], hora = j => reservada[j.etapa] ? new Date(reservada[j.etapa].inicio).getTime() : escolhida + (j.etapa - primeira) * passo;
-      const nome = Object.fromEntries(clubes.map(c => [c.id, c.nome])), FASE = { pre: "preliminar", semi: "semifinal", final: "final" };
-      if (!confirm(`Criar ${r.jogos.length} jogos?\n\n${r.jogos.map(j => `${nomeDoGrupo(j.grupo)}, ${FASE[j.fase]} (${new Date(hora(j)).toLocaleString("pt-BR")}): ${nome[j.casa]} x ${nome[j.fora]}`).join("\n")}`)) return;
+      const nome = Object.fromEntries(clubes.map(c => [c.id, c.nome])), FASE = { pre: "preliminar", semi: "semifinal", final: "final" }, fase = j => j.fase === "pre" && j.rodada % 2 === 0 ? "quartas" : FASE[j.fase];
+      if (!confirm(`Criar ${r.jogos.length} jogos?\n\n${r.jogos.map(j => `${nomeDoGrupo(j.grupo)}, ${fase(j)} (${new Date(hora(j)).toLocaleString("pt-BR")}): ${nome[j.casa]} x ${nome[j.fora]}`).join("\n")}`)) return;
       await criarPartidas(r.jogos.map(j => ({ liga_id: liga.id, grupo: j.grupo, rodada: j.rodada, fase: j.fase, casa: j.casa, fora: j.fora, inicio: new Date(hora(j)).toISOString(), fim: new Date(hora(j) + (liga.minutos_transmissao || 0) * 60000).toISOString() })));
       await tela(`Playoffs: ${r.jogos.length} jogos criados.`);
     } catch (e) { $("previaVirada").innerHTML = `<span class="bad">Não deu: ${esc(e.message)} (o 17_acesso_e_descenso.sql já foi executado?)</span>`; }
