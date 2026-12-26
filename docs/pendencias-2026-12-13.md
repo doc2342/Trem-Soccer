@@ -88,3 +88,14 @@ contato e pesar a energia baixa; medir com sim antes.
 | retranca | 42,0% | 0,224 | 0,310 | 0,72 |
 
 Conclusão: o time que fica mais com a bola se machuca mais (pressão +44%, retranca/direto −30%), porque o sorteio é só para quem tem a bola. Para a virada: sortear no contato (os dois jogadores, mais no carrinho/falta) e pesar a energia baixa.
+
+## Lista do amigo (bnetto) de 25/12
+
+Feito (site + função rodada): "sim" do limite também depois dos 30; teto exato para quem está no limite; Guia com os 5 atributos por posição; finanças em Salários, Luvas, Comissão técnica e Relatórios de olheiro; texto de quem fica fora da base; "Salvar" da base não acendia ao tirar um reserva automático; manutenção da loja (5%, não 20%) na tela de Estruturas.
+
+Regra, a decidir pelo dono (para a virada):
+- Prevenção de lesão por nível do departamento médico (proposta: 3% por nível, 15% no nível 5, somando com o preparador).
+- Peneira: liberar na rodada 1 ou duas por temporada.
+- Base em dias próprios: já decidido, começa na temporada 2 (SQL 198).
+
+Loja do bnetto (torcida 23,4 mil, 22 rodadas): cada nível se paga em 0,4 / 1,1 / 2,3 / 3,9 / 7,5 temporadas; a manutenção do nível 4 é ~8,5 mil por rodada, não 34 mil.

@@ -36,10 +36,16 @@ import { DIAS_PARA_BOT, AMARELOS_PARA_SUSPENSAO, COPA, DESCENSO_DA_PRIMEIRA } fr
 import { CONFIG_BASE, LIMITE_DE_CONTRATADOS, LIMITE_DE_JUVENIS } from "./src/base.js";
 import { CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { CONFIG_LIGA_DE_BASE } from "./src/ligabase.js";
+import { ATRIBUTOS, POSICOES, PESOS_T1 } from "./src/modelo.js";
 
 const pct = x => Math.round(x * 100) + "%";
 const tabela = (cab, linhas) => `<div class="tab"><table><tr>${cab.map(c => `<th>${c}</th>`).join("")}</tr>${linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 const premios = p => `${p.fases.map((v, i) => v ? `${FASES_DA_COPA[i].toLowerCase()} ${dinheiro(v)}` : "").filter(Boolean).join(" · ")} · vice ${dinheiro(p.vice)} · campeão ${dinheiro(p.campeao)}`;
+
+// os 5 atributos que mais pesam na nota de cada posição; as posições com os mesmos pesos (direita e esquerda) vão na mesma linha
+const nomeDoAtributo = Object.fromEntries(ATRIBUTOS.map(a => [a.k, a.nome]));
+const cincoAtributos = Object.entries(PESOS_T1).map(([papel, pesos]) => [Object.values(POSICOES).filter(p => p.papel === papel).map((p, i) => i ? p.nome.toLowerCase() : p.nome).join(" e "),
+  ...Object.entries(pesos).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${nomeDoAtributo[k]} <b>${v}</b>`)]);
 
 let div = {};
 try { const liga = await ligaAtual(); if (liga) for (const d of [1, 2]) div[d] = await valoresDaDivisao(liga.id, d); } catch (e) {}
@@ -82,6 +88,9 @@ const secoes = [
     <li>Lesionado ou suspenso que ficar na escalação é trocado sozinho pelo melhor disponível.</li>
     <li>Contratado novo precisa de entrosamento: nos primeiros 8 jogos pelo clube ele tira até 10% do rendimento do setor em que joga.</li>
   </ul>
+  <h3>Os 5 atributos de cada posição</h3>
+  <p>A nota na posição é a média dos atributos com estes pesos (somam 100; a tabela mostra os cinco maiores). A função escolhida na Tática usa pesos próprios.</p>
+  ${tabela(["Posição", "1º", "2º", "3º", "4º", "5º"], cincoAtributos)}
   <h3>Instruções</h3>
   ${tabela(["Instrução", "Opções"], [
     ["Mentalidade", "muito defensiva, defensiva, normal, ofensiva ou muito ofensiva"], ["Agressividade", "5 níveis, de muito baixa a muito alta; mais alta defende melhor e leva mais cartões"],
@@ -149,7 +158,7 @@ const secoes = [
     <li>O teto é de nota, na melhor posição em que o jogador é natural. Quando a nota chega lá, ela não sobe mais: trocar o foco ou os atributos complementares não destrava.</li>
     <li>No teto, a ficha de treino do jogador oferece duas opções. <b>Trocar atributos</b> (padrão): o treino continua, mas cada nível que o foco ganha custa um nível de outro atributo que pesa na posição (o de maior peso, espalhando a perda). Serve para mudar o perfil sem mudar a nota. <b>Manter o perfil</b>: ele não treina mais e fica como está.</li>
     <li>O teto cede um pouco: cerca de um em cada três jogadores passa 1 ponto do teto do talento, e um em cada dezoito passa 2. É sorte de cada jogador e não muda. Por isso um jogador pode terminar acima do máximo da faixa do olheiro.</li>
-    <li>Quem bateu o limite ganha a marca <b>no limite</b> em Elenco › Treino, e a coluna "Por rodada" mostra "troca (no teto)". A marca aparece a partir da primeira rodada de liga em que a nota não subiu por causa do teto, e não precisa de olheiro.</li>
+    <li>Quem bateu o limite ganha a marca <b>no limite</b> em Elenco › Treino, e a coluna "Por rodada" mostra "troca (no teto)"; o teto dele deixa de ser uma faixa e passa a ser o número exato. A marca aparece a partir da primeira rodada de liga em que a nota não subiu por causa do teto, e não precisa de olheiro.</li>
     <li>Depois dos 30 anos o treino para pela idade (a coluna mostra "parou"), e a partir dos 31 o físico cai a cada temporada.</li>
   </ul>
   <h3>Treinadores</h3>

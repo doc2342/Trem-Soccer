@@ -246,6 +246,7 @@ const fimDaObra = o => o && o.termina_em ? ` (termina ${quando(o.termina_em)})` 
 import { escalacaoDaBase, esquemaDaBase, contratadoNaBase, CONFIG_LIGA_DE_BASE, INSTRUCOES_DA_BASE } from "./src/ligabase.js";
 import { FORMACOES, TAMANHO_DO_BANCO } from "./src/escalacao.js";
 import { AREA_DO_ATRIBUTO } from "./src/treino.js";
+import { notaDeTeto } from "./src/modelo.js";
 import { FOCOS, CONFIG_TREINO, AREAS, focoAutomatico, focoDoJogador, pontosDaSessao, fatorDaTemporada, partilha, treinavel, qualidadeDoTreino, multDoAtributo, CONFIG_POSICAO, posicaoEmEstudo, distanciaDaPosicao, prazoDaPosicao, degrauRecente } from "./src/treino.js";
 import { PREMIOS as PREMIOS_DA_LIGA, premioDaLiga, vagasContinentais, GUARDADO, divisaoDoGrupo } from "./src/virada.js";
 import { minhaTaticaDaBase, salvarTaticaDaBase, meusLances, transferenciasDoClube, sair, ligaAtual, reveladosDoClube, nomeDoPlayoff, profissionalizar, definirPosicaoNova, tornarPrincipal, RESERVA_DO_FUNDO, COPA_BASE, resumoDoFundo, cotacaoDoAgente, periodoDePreAcordo, meusPreContratos, proporPreContrato, venderPeloAgente, relatorioDoElenco, noTetoDoElenco, meusRelatorios, comprarRelatorio, dispensarJogador, multaDaDispensa, fazerPeneira, definirTreino, treinadoresDoClube, candidatosATreinador, procurarCandidatos, BUSCA_DE_CANDIDATOS, contratarTreinador, dispensarTreinador, designarTreinador, clubesDaLiga, meuClube, pedirClube, meuPedido, registrarAcesso, elencoDoClube, minhaTatica, ehAdmin, ajustarContrato, nomeDoGrupo, nomeBaseDoGrupo, PAISES, paisDoGrupo, ordenarGrupos, valoresDaDivisao, venderAoBanco, anteciparPremio, janelaDoMercado, jogadoresDoMercado, transferenciasDaLiga, protegerJogador, comprarPelaMulta, definirDirigente, clubePorId, jogadoresDoClube, minhasPropostas, listarJogador, taxaDaVenda, fazerProposta, responderProposta, decidirContraproposta, pedirEmprestimo, emprestarABot, emprestadosDoClube, resolverLeiloes, livresDaLiga, lancesDosLivres, ofertasDaLiga, darLanceLivre, vitrineDaLiga, darLanceVitrine, oferecerALiga, comprarOfertaDaLiga, extratoDoClube, caixaDoClube, obrasAtivas, iniciarObra, editarVisual, enviarEscudo, tirarEscudoEnviado, pedirTroca, renomearClube, podeRenomearClube, ITENS_DA_TROCA, FASES_DA_COPA, PREMIOS_DA_COPA, PREMIOS_DA_LIB, PREMIOS_DA_SUL, PREMIO_DA_RECOPA, CONTINENTAIS, ehCopa, nomeDaCopa } from "./src/banco.js";
@@ -365,7 +366,7 @@ import { editorVisual, reduzirImagem } from "./src/ui-visual.js";
 import { rotulo, faixa as faixaFoco, numero, botao, manchete, destacar, reguaDoJogo, leitura, leituras, linhaDeEstacoes, ESTACOES, graficoDePosicoes, poligonoDeAtributos, GRUPOS_DE_ATRIBUTOS, ALTURA_DA_FAIXA } from "./src/ui-trem.js";
 import { leiturasDoVestiario, leituraDaTabela, leituraDoProximoJogo, posicoesPorRodada } from "./src/leituras.js";
 // faixa do olheiro em texto: "33–37", ou o número sozinho quando ele já conhece o jogador o bastante (176_teto_que_estreita.sql)
-const faixaDoTeto = t => t.minimo === t.maximo ? String(t.minimo) : t.minimo + "–" + t.maximo;
+const faixaDoTeto = t => t.cravado ? t.maximo.toFixed(1).replace(".", ",") : t.minimo === t.maximo ? String(t.minimo) : t.minimo + "–" + t.maximo;
 
 const $ = id => document.getElementById(id);
 // visual novo (V2, o padrão; mo_visual = "velho" no atualiza.js volta à V1)
@@ -733,6 +734,7 @@ async function telaClube(liga, clube) {
   const premiosDoJogador = id => premiosTodos.filter(p => p.jogador_id != null && String(p.jogador_id).replace(/\D/g, "") === String(id).replace(/\D/g, "")); // liga de base: nula antes do 61_liga_de_base.sql
   const tetoDe = Object.fromEntries((tetosDoElenco || []).map(t => ["j" + t.jogador_id, t]));
   const noTeto = new Set(noTetoIds || []); // pararam no teto (163_no_teto.sql): a função rodada marca quando a sessão não rende
+  for (const j of elenco) if (noTeto.has(j.id)) { const v = notaDeTeto(j); tetoDe[j.id] = { ...tetoDe[j.id], minimo: v, maximo: v, cravado: true }; } // chegou ao limite: o teto é a nota dele, sem faixa (25/12)
   const relatorioDe = id => (relatorios || []).filter(r => r.jogador_id === +String(id).replace(/^\D+/, "")).sort((a, b) => b.nivel - a.nivel)[0] || null;
   // janela de saídas (79_janela_de_saidas.sql): entre a última rodada e a virada, 2 vendas pelo agente além das da temporada
   const SAIDAS = 2, janelaDeSaidas = !janela && !!prePeriodo, doAgente = (transferencias || []).filter(t => t.tipo === "agente" && t.de_clube === clube.id && t.temporada === liga.temporada);
@@ -1646,7 +1648,7 @@ async function telaClube(liga, clube) {
     (tatica.dados.banco || []).forEach(id => { if (!naTatica[id]) naTatica[id] = { titular: false }; });
   }
   const treinoLigado = elenco.some(j => j.treino !== undefined); // false antes do 27_treino.sql
-  const temTeto = Object.keys(tetoDe).length > 0; // há olheiro contratado
+  const temTeto = (tetosDoElenco || []).length > 0; // há olheiro contratado
   const papel = j => !naTatica[j.id] ? "" : naTatica[j.id].titular ? `<span class="act tit" title="Titular na tática salva">TIT</span>` : `<span class="act res" title="No banco, na tática salva">RES</span>`;
   const selo = j => { const t = naTatica[j.id]; return t && t.titular && t.pos && t.pos !== j.pos ? ` <small class="mut" title="Titular na tática salva, jogando de ${sg(t.pos)}">→${sg(t.pos)}</small>` : ""; };
   const linha = j => `<tr class="clk ${naTatica[j.id] ? (naTatica[j.id].titular ? "e-tit" : "e-res") : ""}" data-jog="${j.id}"><td class="c-tat">${papel(j)}</td><td>${pp(j.pos)}${selo(j)}</td><td><button class="info" data-info="${j.id}" title="Atributos">i</button></td>
@@ -1695,12 +1697,12 @@ async function telaClube(liga, clube) {
         + td(j.idade) + td(nota, f1(nota), ` class="nota"`) + td(xp)
         + [j.forma, j.moral].map(v => (v => td(v, v, ` class="${v >= 70 ? "pa-otimo" : v >= 60 ? "pa-bom" : v < 40 ? "pa-fraco" : ""}"`))(v == null ? 50 : v)).join("") // forma e moral: 0 a 100, neutras em 50
         + td(t ? t.maximo : -1, t ? faixaDoTeto(t) : "—", ` title="Faixa de teto pelo olheiro"`)
-        + td(noTeto.has(j.id) && j.idade <= 30 ? 1 : 0, noTeto.has(j.id) && j.idade <= 30 ? `<b class="aviso">sim</b>` : "")
+        + td(noTeto.has(j.id) ? 1 : 0, noTeto.has(j.id) ? `<b class="aviso">sim</b>` : "")
         + td(j.contratoAte ?? 99, j.contratoAte == null ? "—" : "T" + j.contratoAte, fim ? ` class="aviso"` : "") + td(j.salario || 0, j.salario == null ? "—" : dinheiro(j.salario))
         + ats.map((a, i) => (v => td(v ?? -1, v ?? "—", v == null ? "" : ` class="${v >= 40 ? "pa-otimo" : v >= 30 ? "pa-bom" : v < 20 ? "pa-fraco" : ""}"`))(j.at[i])).join("") /* cor por faixa: 40+ forte, 30+ bom, abaixo de 20 apagado */ + `</tr>`; };
     const lista = [...elenco].sort((a, b) => !!a.juvenil - !!b.juvenil || LISTA_POSICOES.indexOf(a.pos) - LISTA_POSICOES.indexOf(b.pos) || notaNaPosicao(b, b.pos) - notaNaPosicao(a, a.pos));
     return `<div class="${visualNovo ? "t-setor" : "card"}">${visualNovo ? rotulo(`Planilha do elenco · ${elenco.length} · clique no cabeçalho para ordenar`) : `<h2>Planilha do elenco <span class="tag">clique no cabeçalho para ordenar</span></h2>`}
-      <div class="planilha-caixa"><table class="${visualNovo ? "t-tabela" : "mini"} planilha" id="planilha"><thead><tr><th class="esq t-esq" data-ord title="Ordena por posição, do goleiro ao atacante">Jogador</th><th data-ord title="Idade">Id.</th><th data-ord title="Nota na posição dele">Nota</th><th data-ord title="Experiência (0 a 100): quanto menos, mais oscila de um jogo para o outro">XP</th><th data-ord title="Forma (0 a 100, normal 50): sobe com bons jogos e com o preparador de forma; vale até 6% a mais ou a menos em campo">Frm</th><th data-ord title="Moral (0 a 100, normal 50): sobe com vitórias e jogando, cai com derrotas e no banco; vale até 3% a mais ou a menos em campo">Mor</th><th data-ord title="Faixa de teto pelo olheiro">Teto</th><th data-ord title="No limite: chegou ao teto, o treino não rende mais">Lim</th><th data-ord title="Contrato: última temporada coberta">Con</th><th data-ord title="Salário">Sal</th>${ats.map(a => `<th data-ord title="${a.nome}">${a.k.toUpperCase()}</th>`).join("")}</tr></thead>
+      <div class="planilha-caixa"><table class="${visualNovo ? "t-tabela" : "mini"} planilha" id="planilha"><thead><tr><th class="esq t-esq" data-ord title="Ordena por posição, do goleiro ao atacante">Jogador</th><th data-ord title="Idade">Id.</th><th data-ord title="Nota na posição dele">Nota</th><th data-ord title="Experiência (0 a 100): quanto menos, mais oscila de um jogo para o outro">XP</th><th data-ord title="Forma (0 a 100, normal 50): sobe com bons jogos e com o preparador de forma; vale até 6% a mais ou a menos em campo">Frm</th><th data-ord title="Moral (0 a 100, normal 50): sobe com vitórias e jogando, cai com derrotas e no banco; vale até 3% a mais ou a menos em campo">Mor</th><th data-ord title="Faixa de teto pelo olheiro">Teto</th><th data-ord title="No limite: chegou ao teto, a nota não sobe mais">Lim</th><th data-ord title="Contrato: última temporada coberta">Con</th><th data-ord title="Salário">Sal</th>${ats.map(a => `<th data-ord title="${a.nome}">${a.k.toUpperCase()}</th>`).join("")}</tr></thead>
       <tbody>${lista.map(lin).join("")}</tbody></table></div></div>`; };
   // treino: o texto do "Como funciona" (os dois visuais)
   const explicaTreino = () => `<div class="mut" style="font-size:12.5px">Cada sessão dá pontos aos atributos dos focos do jogador, e a cada ${CONFIG_TREINO.pontosPorNivel} pontos o atributo sobe 1. O <b>foco principal</b> fica com 70% dos pontos e o <b>complementar</b> (3 atributos à sua escolha) com 30%.
@@ -1899,7 +1901,7 @@ async function telaClube(liga, clube) {
     const opcao = k => `<label style="display:inline-block;margin:4px 12px 0 0">${ROTULOS_DA_BASE[k][0]} <select data-tbinstr="${k}" ${editavel ? "" : "disabled"}><option value="">como o bot</option>${INSTRUCOES_DA_BASE[k].map(v => `<option value='${JSON.stringify(v)}' ${R.instr[k] === v ? "selected" : ""}>${ROTULOS_DA_BASE[k][1][v]}</option>`).join("")}</select></label>`;
     const esquema = editavel ? `<div class="row" style="margin-top:6px;gap:6px;align-items:center"><b>Partir de</b> <select id="tbEsquema"><option value="">escolher um esquema…</option>${formacaoDaBase ? `<option value="=">o do time principal</option>` : ""}${Object.keys(FORMACOES).map(k => `<option>${esc(k)}</option>`).join("")}</select>
       <span class="mut" style="font-size:12px">${R.segue ? "segue o esquema do time principal" : "esquema próprio da base"}</span></div>` : "";
-    const mudou = JSON.stringify([R.segue, R.vagas, R.fixos, R.trocas, R.banco, R.subs, R.instr]) !== JSON.stringify((({ segue, vagas, fixos, trocas, banco, subs, instr }) => [segue, vagas, fixos, trocas, banco, subs, instr])(baseInicial()));
+    const mudou = JSON.stringify([R.segue, R.vagas, R.fixos, R.trocas, R.banco, R.fora || [], R.subs, R.instr]) !== JSON.stringify((({ segue, vagas, fixos, trocas, banco, fora, subs, instr }) => [segue, vagas, fixos, trocas, banco, fora || [], subs, instr])(baseInicial()));
     return `${esquema}${campo}${jovens}${intervalo}${fora}
       <div style="margin-top:10px"><b>Estilo</b> <span class="mut" style="font-size:12px">· em "como o bot", fica o que o bot escolheria</span></div><div>${Object.keys(INSTRUCOES_DA_BASE).map(opcao).join("")}</div>
       ${editavel ? `<div class="row" style="margin-top:10px"><button id="tbSalvar" ${mudou ? "" : "disabled"}>Salvar a escalação da base</button>${mudou ? `<button id="tbDesfazer" class="sec">Desfazer</button><span class="aviso">alterações não salvas</span>` : ""}<span id="tbAviso"></span></div>` : ""}`;
@@ -1946,7 +1948,7 @@ async function telaClube(liga, clube) {
       return `<div class="t-reserva${bsel === i ? " sel" : ""}"${editavel ? ` data-bbanco="${id}" data-tbbsel="${i}"` : ""}><span class="t-bola camisa">${camisa(j, j.pos)}</span><span class="t-reserva-nome" title="${esc(j.nome)}">${esc(curtoB(j))}<small>${sg(j.pos)}${sub ? ` · ${sub.min}'` : ""}${escolhido ? " · escolhido" : ""}</small></span><span class="t-reserva-nota">${f1(notaNaPosicao(j, j.pos))}${editavel ? ` <button type="button" class="t-esc-fecha" data-tbtirabanco="${id}" title="Tirar do banco: fica fora desta rodada">✕</button>` : ""}</span></div>`; };
     const semJogo = candidatosBase.filter(j => !P.vagas.some(v => v.j && semJ(v.j.id) === semJ(j.id)) && !P.banco.some(b => semJ(b.id) === semJ(j.id)));
     const banco = `<div class="t-banco"><div class="t-numero-rotulo">Banco · ${P.banco.length} de ${TAMANHO_DO_BANCO}</div>${P.banco.map(noBanco).join("")}${Array.from({ length: TAMANHO_DO_BANCO - P.banco.length }, (_, k) => `<div class="t-reserva vazia${bsel === P.banco.length + k ? " sel" : ""}"${editavel ? ` data-bbanco="" data-tbbsel="${P.banco.length + k}"` : ""}><span class="t-bola"></span><span class="t-reserva-nome">vazio</span></div>`).join("")}
-      ${semJogo.length ? `<div class="t-numero-rotulo t-besc-fora-rot">Fora desta rodada · ${semJogo.length}</div><p class="t-besc-fora">${semJogo.map(j => esc(curtoB(j)) + ((R.fora || []).includes(semJ(j.id)) ? " (tirado do banco)" : "")).join(", ")}. O rodízio dá a vez a eles nas próximas${(R.fora || []).length ? "; quem você tirou do banco só volta se você o puser lá" : ""}.</p>` : ""}</div>`;
+      ${semJogo.length ? `<div class="t-numero-rotulo t-besc-fora-rot">Fora desta rodada · ${semJogo.length}</div><p class="t-besc-fora">${semJogo.map(j => esc(curtoB(j)) + ((R.fora || []).includes(semJ(j.id)) ? " (tirado do banco)" : "")).join(", ")}. ${editavel ? `Cabem 11 em campo e ${TAMANHO_DO_BANCO} no banco: para um deles jogar, arraste-o para uma vaga ou para o banco. Se você não mexer, o rodízio dá a vez a eles nas próximas` : "O rodízio dá a vez a eles nas próximas"}${(R.fora || []).length ? "; quem você tirou do banco só volta se você o puser lá" : ""}.</p>` : ""}</div>`;
     // coluna da direita: esquema, lista dos jovens (com uma vaga escolhida, só quem pode jogar nela) e o salvar
     const iguais = (a, b) => [...a].sort().join() === [...b].sort().join();
     const formas = `<div class="t-tatica-montar"><div class="t-formacoes">${formacaoDaBase ? `<button type="button" data-tbforma="=" aria-pressed="${R.segue}" title="O esquema do time principal">Do principal</button>` : ""}${Object.keys(FORMACOES).map(k => `<button type="button" data-tbforma="${esc(k)}" title="${esc(k)}" aria-pressed="${!R.segue && iguais(FORMACOES[k], R.vagas)}"${editavel ? "" : " disabled"}>${esc(k.split(" (")[0].replace(/ (com|do) /, " "))}</button>`).join("")}</div>
@@ -1973,7 +1975,7 @@ async function telaClube(liga, clube) {
       ${lista.map(j => linha(j, posSel || j.pos)).join("") || `<p class="t-fajuda">Nenhum jovem neste setor.</p>`}</div>`;
     const avisos = [...P.vagas.filter(v => v.j && fam(v.j, v.pos) === "I").map(v => `${esc(v.j.nome)} está improvisado de ${sg(v.pos)}.`),
       ...(garotos ? [`${garotos === 1 ? "Uma vaga fica" : `${garotos} vagas ficam`} com garotos da escolinha.`] : [])].map(t => `<div class="t-alerta">${t}</div>`).join("");
-    const mudou = JSON.stringify([R.segue, R.vagas, R.fixos, R.trocas, R.banco, R.subs, R.instr]) !== JSON.stringify((({ segue, vagas, fixos, trocas, banco, subs, instr }) => [segue, vagas, fixos, trocas, banco, subs, instr])(baseInicial()));
+    const mudou = JSON.stringify([R.segue, R.vagas, R.fixos, R.trocas, R.banco, R.fora || [], R.subs, R.instr]) !== JSON.stringify((({ segue, vagas, fixos, trocas, banco, fora, subs, instr }) => [segue, vagas, fixos, trocas, banco, fora || [], subs, instr])(baseInicial()));
     const fim = `<div class="t-tatica-fim"><div class="t-besc-avisos">${avisos}</div>${editavel ? `<div class="t-tatica-acao"><span id="tbAviso">${mudou ? `<span class="aviso">Alterações não salvas</span>` : taticaBase ? `Salva em <b>${quandoB(taticaBase.atualizada_em)}</b>` : "Automática: nada salvo ainda"}</span>${mudou ? `<button type="button" class="t-botao" id="tbDesfazer">Desfazer</button>` : ""}
       <button type="button" class="t-botao t-botao-principal" id="tbSalvar"${mudou ? "" : " disabled"}>Salvar a escalação da base</button></div>` : `<p class="t-fajuda">A tática da base ainda não está ligada no servidor: a escalação é automática.</p>`}</div>`;
     // embaixo: o estilo, em três painéis; "Auto" é o que o bot escolheria
@@ -2285,7 +2287,7 @@ async function telaClube(liga, clube) {
   // visual novo: faixa escura com nome, nota e o radar; quatro números do contrato; uma linha de fatos; atributos com barrinha
   const nomesDaArea = a => a.at.filter(k => elenco.some(j => IDX[k] < j.at.length)).map(k => ATRIBUTOS[IDX[k]].nome).join(", "); // os atributos da T1 só aparecem quando o elenco os tem
   const quadroNovo = (j, conta) => {
-    const t = tetoDe[j.id] || relatorioDe(j.id), limite = noTeto.has(j.id) && j.idade <= 30, xp = Math.round(experienciaDe(j)), fim = j.contratoAte != null && j.contratoAte <= liga.temporada;
+    const t = tetoDe[j.id] || relatorioDe(j.id), limite = noTeto.has(j.id), xp = Math.round(experienciaDe(j)), fim = j.contratoAte != null && j.contratoAte <= liga.temporada;
     const outras = Object.entries(j.fam).filter(([p]) => p !== j.pos), premios = premiosDoJogador(j.id);
     const uni = (dono => dono === clube.id ? clube.uniforme || {} : cPor[dono] && cPor[dono].uniforme)("clube_id" in j ? j.clube_id : clube.id); // camisa do clube dele; livre não tem
     const fatos = [
@@ -2297,7 +2299,7 @@ async function telaClube(liga, clube) {
       <header class="t-qa-topo"><div class="t-qa-quem"><div class="t-qa-pos">${rotulo(`${sg(j.pos)} · ${POSICOES[j.pos].nome}`)}${outras.map(([p, f]) => `<span class="t-qa-outra${f !== "N" && f !== "C" ? " t-qa-impro" : ""}" title="Também joga de ${esc(POSICOES[p].nome)} (${f === "N" ? "natural" : f === "C" ? "competente" : "improvisado"})">${pp(p)}</span>`).join("")}</div>
         <h2 class="t-qa-nome">${esc(j.nome)}</h2>${(c => c && c !== j.nome ? `<div class="mut">${esc(c)}</div>` : "")(j.nomeCompleto || j.nome_completo)}
         <div class="t-qa-sub">${j.idade} anos${j.pe ? ` · ${textoDoPe(j.pe, j.peFraco)}${peNaPosicao(j.pe, j.pos) === "trocado" ? " (trocado para o lado dele)" : ""}` : ""}${j.pais ? " · " + bandeira(j.pais) : ""}</div>
-        <div class="t-qa-nota"><b>${f1(notaNaPosicao(j, j.pos))}</b><span>nota na posição${(m => m && liga.temporada >= PAPEIS_DESDE ? `<br>melhor função <b>${PAPEIS_DE_JOGO[m.papel].nome}</b>` : "")(melhorPapel(j, j.pos))}${t ? `<br>teto <b>${faixaDoTeto(t)}</b>, pelo olheiro${t.jogos ? ` (viu ${t.jogos} ${t.jogos === 1 ? "jogo" : "jogos"} dele pelo clube)` : ""}` : ""}${limite ? `<br><b class="t-qa-nolimite">no limite</b>: parou de evoluir` : ""}</span></div></div>
+        <div class="t-qa-nota"><b>${f1(notaNaPosicao(j, j.pos))}</b><span>nota na posição${(m => m && liga.temporada >= PAPEIS_DESDE ? `<br>melhor função <b>${PAPEIS_DE_JOGO[m.papel].nome}</b>` : "")(melhorPapel(j, j.pos))}${t ? `<br>teto <b>${faixaDoTeto(t)}</b>${t.cravado ? "" : ", pelo olheiro"}${t.jogos && !t.cravado ? ` (viu ${t.jogos} ${t.jogos === 1 ? "jogo" : "jogos"} dele pelo clube)` : ""}` : ""}${limite ? `<br><b class="t-qa-nolimite">no limite</b>: parou de evoluir` : ""}</span></div></div>
         ${uni ? `<div class="t-qa-camisa">${svgCamisa(uni, 110, false, { nome: j.nome, numero: j.numero || "" })}</div>` : ""}
         <div class="t-qa-radar">${poligonoDeAtributos(j)}</div>
         <button class="t-qa-fecha" data-fecha-quadro aria-label="Fechar">✕</button></header>
@@ -2316,7 +2318,7 @@ async function telaClube(liga, clube) {
       <div class="qa-sub">${pp(j.pos)} <span class="mut">${esc(POSICOES[j.pos].nome)} · ${j.idade} anos${j.pe ? ` · ${textoDoPe(j.pe, j.peFraco)}${peNaPosicao(j.pe, j.pos) === "trocado" ? " (trocado para o lado dele)" : ""}` : ""}</span></div>
       ${poligonoDeAtributos(j)}
       ${j.salario == null ? "" : `<div class="mut" style="font-size:12.5px;margin-bottom:6px">Salário ${dinheiro(j.salario)} · multa rescisória ${j.protegido ? "não tem (protegido)" : dinheiro(multaDe(j)) + (j.protegidoAte != null && j.protegidoAte >= liga.temporada ? ", só vale a partir da próxima temporada" : "")} · contrato até o fim da temporada ${j.contratoAte}</div>`}
-      ${(t => t ? `<div style="font-size:12.5px;margin-bottom:6px">🔭 Teto ${t.minimo === t.maximo ? `pelo olheiro: <b>${t.minimo}</b>` : `estimado pelo olheiro: nota entre <b>${t.minimo}</b> e <b>${t.maximo}</b>`}</div>` : "")(tetoDe[j.id] || relatorioDe(j.id))}
+      ${(t => t ? `<div style="font-size:12.5px;margin-bottom:6px">🔭 Teto ${t.cravado ? `<b>${faixaDoTeto(t)}</b>: chegou ao limite` : t.minimo === t.maximo ? `pelo olheiro: <b>${t.minimo}</b>` : `estimado pelo olheiro: nota entre <b>${t.minimo}</b> e <b>${t.maximo}</b>`}</div>` : "")(tetoDe[j.id] || relatorioDe(j.id))}
       ${(l => l.length ? `<div style="font-size:12.5px;margin-bottom:6px">🏅 ${l.map(p => `${esc(nomeDoPremio(p))} <span class="mut">T${p.temporada}</span>`).join(" · ")}</div>` : "")(premiosDoJogador(j.id))}
       ${j.juvenil ? `<div style="font-size:12.5px;margin-bottom:6px">🌱 ${j.escolinha ? `Da escolinha: joga só a liga de base, não assina contrato nem é vendido, e sai da liga aos ${CONFIG_BASE.idadeDeJuvenil} anos.` : "Juvenil: sem contrato, não joga partida oficial."}</div>` : ""}${j.formador != null && cPor[j.formador] ? `<div style="font-size:12.5px;margin-bottom:6px" title="O clube formador recebe 3% por temporada que ele passou lá (de 3% a 15%) do valor de toda venda dele entre outros clubes">🎓 Formado no ${esc(cPor[j.formador].nome)}${j.formador === ("clube_id" in j ? j.clube_id : clube.id) && j.idade <= CONFIG_BASE.idadeDeJuvenil ? " · sem multa e sem pré-contrato até os " + CONFIG_BASE.idadeDeJuvenil + " anos" : ""}</div>` : ""}
       <div style="font-size:12.5px;margin-bottom:6px" title="Sobe 1 a cada partida oficial com pelo menos 45 minutos em campo. Não muda a nota: quanto mais experiência, menos o desempenho do jogador varia de um jogo para o outro, e ele rende até 3% a mais.">🎖️ Experiência <b>${Math.round(experienciaDe(j))}</b> de 100 <span class="mut">· ${experienciaDe(j) >= 70 ? "rende sempre perto do que sabe" : experienciaDe(j) >= 35 ? "ainda oscila um pouco de um jogo para o outro" : "oscila bastante de um jogo para o outro"}</span></div>
@@ -2330,9 +2332,10 @@ async function telaClube(liga, clube) {
   const CUSTO = { estadio: [null, null, 1500, 3000, 5000, 8000, 12000, 20000, 30000], outras: [null, 250, 500, 1000, 2000, 4000] }, PRAZO = [null, 2, 5, 10, 17, 26, 36, 51, 72], ACUMULADO = [0, 250, 750, 1750, 3750, 7750];
   const GASTO_NO_ESTADIO = [0, 0, 1500, 4500, 9500, 17500, 29500, 49500, 79500]; // para a manutenção do estádio
   // loja (188_loja.sql): por rodada de liga, torcida × humor × prestígio × gasto por torcedor do nível; manutenção 5% do que custou
+  const manutencaoDaLoja = n => Math.round(0.05 * ACUMULADO[n || 0]);
   const GASTO_NA_LOJA = [0, 1.0, 1.8, 2.6, 3.6, 4.8], receitaDaLoja = n => Math.round((clube.torcida || 0) * (0.85 + 0.3 * (clube.humor ?? 8) / 16) * (+clube.torcida_fator || 1) * GASTO_NA_LOJA[n || 0] / 1000);
   // manutenção por temporada, a mesma conta do manutencao_por_temporada (68_economia.sql)
-  const manutencaoDoClube = () => Math.round(MANUTENCAO.estruturas * ["ct_nivel", "medico_nivel", "fisio_nivel", "base_nivel"].reduce((t, x) => t + ACUMULADO[clube[x] || 0], 0)) + Math.round(MANUTENCAO.estadio * GASTO_NO_ESTADIO[clube.estadio_nivel || 1]) + manutencaoExtraDoEstadio(clube.estadio_nivel) + Math.round(0.05 * ACUMULADO[clube.loja_nivel || 0]);
+  const manutencaoDoClube = () => Math.round(MANUTENCAO.estruturas * ["ct_nivel", "medico_nivel", "fisio_nivel", "base_nivel"].reduce((t, x) => t + ACUMULADO[clube[x] || 0], 0)) + Math.round(MANUTENCAO.estadio * GASTO_NO_ESTADIO[clube.estadio_nivel || 1]) + manutencaoExtraDoEstadio(clube.estadio_nivel) + manutencaoDaLoja(clube.loja_nivel);
   // resultado de um lance meu em leilão de livre: frente / coberto (em andamento), venceu, perdeu (para e.clube) ou livre (ninguém levou)
   const estadoDoLance = h => {
     const ofertas = (lancesLivres || []).filter(o => o.jogador_id === h.jogador_id);
@@ -2442,7 +2445,7 @@ async function telaClube(liga, clube) {
       : k === "medico" ? [String(atendidosPeloMedico(n)), "lesionados tratados juntos"]
       : k === "fisio" ? [String(atendidosNaForma(n)), "atendidos na forma por rodada"]
       : k === "base" ? [fx(faixaDeJovens(n, "promocao")), `jovens na virada · ${fx(faixaDeJovens(n, "peneira"))} na peneira`]
-      : k === "loja" ? [n ? dinheiro(receitaDaLoja(n)) : "—", n ? "por rodada de liga, em casa ou fora" : "sem loja: construa para vender camisas"]
+      : k === "loja" ? [n ? dinheiro(receitaDaLoja(n)) : "—", n ? `por rodada de liga · manutenção ${dinheiro(manutencaoDaLoja(n))} por temporada` : "sem loja: construa para vender camisas"]
       : [mil(lugaresDoEstadio(n)), "lugares"];
     const feito = obra ? Math.round(100 * (1 - obra.rodadas_restantes / Math.max(1, obra.rodadas_total))) : 0;
     const lado = `<div class="t-elenco-numeros">${numero({ rotulo: "Caixa", valor: dinheiro(caixa), legenda: "a obra sai daqui na hora", tom: caixa < 0 ? "bad" : "" })}
@@ -2468,7 +2471,7 @@ async function telaClube(liga, clube) {
       <span class="mut" data-cand-aviso></span>${["analista", "medico,prevencao", "forma,psicologo"].map(t => `<div data-cand-lista="${t}" class="t-estr-lista"></div>`).join("")}</section>`;
     return `<div class="t-estruturas">${topo}<section class="t-secao">${rotulo("As cinco estruturas")}
       <div class="t-estr-cab"><span>Estrutura</span><span>Hoje</span><span>Próximo nível</span><span></span></div>${linhas}
-      <p class="t-fajuda">Manutenção: ${Math.round(MANUTENCAO.estruturas * 100)}% do que foi gasto nas quatro estruturas e ${Math.round(MANUTENCAO.estadio * 100)}% do gasto no estádio, por temporada, mais refletores e estacionamento. O prazo da obra corre em dias, com ou sem jogo.</p></section>${comissaoNova}</div>`;
+      <p class="t-fajuda">Manutenção: ${Math.round(MANUTENCAO.estruturas * 100)}% do que foi gasto no centro de treinamento, no departamento médico, na fisioterapia e na base, 5% do gasto na loja e ${Math.round(MANUTENCAO.estadio * 100)}% do gasto no estádio, por temporada, mais refletores e estacionamento. O prazo da obra corre em dias, com ou sem jogo.</p></section>${comissaoNova}</div>`;
   };
   // visual novo da Base › Estrutura: a faixa é o nível com a obra (ou o botão de ampliar); embaixo, a escada dos cinco níveis e o olheiro
   const estruturaDaBaseNova = () => {
@@ -2704,13 +2707,13 @@ async function telaClube(liga, clube) {
         : custo == null ? "" : `<div class="row" style="margin-top:10px;align-items:center"><button data-obra="${k}" ${obra || caixa < custo ? "disabled" : ""}>${n === 0 ? "Construir" : "Ampliar"} para o nível ${prox}</button>
           <span class="mut">${dinheiro(custo)} · ${PRAZO[prox]} ${PRAZO[prox] === 1 ? "dia" : "dias"}${obra ? (k === "estadio" ? " · o estádio já está em obra" : " · já há outra obra de estrutura em andamento") : caixa < custo ? " · caixa insuficiente" : ""}</span></div>`}
       ${comissaoDa(k)}
-      <div class="mut" style="margin-top:8px;font-size:12px">Manutenção de todas as estruturas: ${dinheiro(manutencaoDoClube())} por temporada (${Math.round(MANUTENCAO.estruturas * 100)}% do que foi gasto nas quatro estruturas, ${Math.round(MANUTENCAO.estadio * 100)}% do que foi gasto no estádio, mais refletores e estacionamento). O prazo da obra corre em rodadas de liga.</div></div>`;
+      <div class="mut" style="margin-top:8px;font-size:12px">Manutenção de todas as estruturas: ${dinheiro(manutencaoDoClube())} por temporada (${Math.round(MANUTENCAO.estruturas * 100)}% do que foi gasto nas quatro estruturas, 5% do que foi gasto na loja, ${Math.round(MANUTENCAO.estadio * 100)}% do que foi gasto no estádio, mais refletores e estacionamento). O prazo da obra corre em rodadas de liga.</div></div>`;
   };
   const nomeDoHumor = h => h < 3 ? "Revoltada" : h < 6 ? "Nervosa" : h < 10 ? "Calma" : h < 13 ? "Animada" : "Eufórica";
   // finanças: visão geral, folha e teto, resumo por categoria, evolução do caixa, previsão por rodada e extrato
   const rotRodada = r => r === 100 ? "Supercopa" : r === 406 ? "Recopa" : r > 300 ? "Sul-Americana, " + (FASES_DA_COPA[r - 300] || "").toLowerCase() : r > 200 ? "Libertadores, " + (FASES_DA_COPA[r - 200] || "").toLowerCase() : r > 100 ? "copa, " + (FASES_DA_COPA[r - 100] || "").toLowerCase() : r + "ª";
   const CATEGORIAS = [["Ingressos e Sócio-Torcedor", ["bilheteria", "carne"]], ["Comida e bebida", ["comida"]], ["Loja", ["loja"]], ["Patrocínio", ["patrocinio"]], ["Direitos de TV", ["tv", "paraquedas"]], ["Prêmios e fundo da liga", ["premio", "fundo", "antecipacao"]], ["Copas", ["copa"]],
-    ["Transferências", ["compra", "venda", "taxa", "banco", "anulacao", "formador"]], ["Salários e luvas", ["salarios", "luvas"]], ["Comissão técnica e olheiros", ["treinadores", "olheiro", "busca"]], ["Manutenção das estruturas", ["manutencao"]], ["Operação dos jogos", ["operacao"]], ["Obras", ["obra"]], ["Imposto", ["imposto"]]];
+    ["Transferências", ["compra", "venda", "taxa", "banco", "anulacao", "formador"]], ["Salários", ["salarios"]], ["Luvas", ["luvas"]], ["Comissão técnica", ["treinadores", "busca"]], ["Relatórios de olheiro", ["olheiro"]], ["Manutenção das estruturas", ["manutencao"]], ["Operação dos jogos", ["operacao"]], ["Obras", ["obra"]], ["Imposto", ["imposto"]]];
   const financas = () => {
     const n = rodadasDoGrupo, tv = Math.round((liga.receita_tv || 0) / n), pat = Math.round((liga.receita_patrocinio || 0) / n), sal = Math.round(folhaPaga / n);
     // bilheteria: só nos jogos em casa (metade das rodadas); público limitado pelos lugares do estádio
@@ -2783,7 +2786,7 @@ async function telaClube(liga, clube) {
     const tom = v => v < 0 ? "bad" : v > 0 ? "ok" : "";
     // ritmo: a média por rodada vezes as rodadas de liga que faltam (prêmio e imposto só na virada)
     const feitas = rodadasFeitas != null ? rodadasFeitas : ultima && ultima.rodada < 100 ? ultima.rodada : 0, restantes = Math.max(0, rodadasDoGrupo - feitas);
-    const salarios = (linhas.find(c => c.nome === "Salários e luvas") || { v: [0, 0, 0] }).v[1], fatia = temDesta && desta.entra > 0 ? Math.round(-salarios / desta.entra * 100) : 0;
+    const salarios = (linhas.find(c => c.nome === "Salários") || { v: [0, 0, 0] }).v[1], fatia = temDesta && desta.entra > 0 ? Math.round(-salarios / desta.entra * 100) : 0;
     const frase = (restantes ? `No ritmo atual, o caixa ${saldo < 0 ? "cai" : "sobe"} mais ${dinheiro(Math.abs(saldo * restantes))} nas ${restantes} rodadas de liga que faltam, antes do prêmio e do imposto da virada.` : "A liga acabou: falta a virada, com o prêmio e o imposto.")
       + (fatia ? ` A folha leva ${fatia}% do que entra.` : "");
     const socios = clube.carne != null && clube.carne_temporada === liga.temporada ? clube.carne : null;

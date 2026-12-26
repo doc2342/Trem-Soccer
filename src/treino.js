@@ -153,6 +153,10 @@ export const tetoDaNota = tal => CONFIG_TREINO.teto[0] + CONFIG_TREINO.teto[1] *
 // Chegou ao limite: ainda treinaria pela idade, mas a nota já bateu o teto (com a folga dele). Só o servidor sabe (precisa do talento).
 export const chegouAoTeto = (j, tal) => tal != null && ritmoDaIdade(j.idade) > 0 && notaDeTeto(j) >= tetoDaNota(tal) + folgaDoTeto(j.id, tal);
 
+// A marca "no limite" de quem não treinou na rodada (passou dos 30 ou mantém o perfil): a nota está colada no teto. Vale em qualquer idade;
+// o físico que cai depois dos 30 pode tirar o jogador do teto, e a marca apaga (Orides, 25/12).
+export const noLimite = (j, tal) => tal != null && notaDeTeto(j) >= tetoDaNota(tal) + folgaDoTeto(j.id, tal) - CONFIG_TREINO.margemDoLimite;
+
 // Fração de sessão que vale cada rodada: o grupo com menos rodadas treina mais por rodada e soma o mesmo na temporada (1 sem rodadas)
 export const fatorDaTemporada = rodadas => rodadas > 0 ? CONFIG_TREINO.rodadasDeReferencia / rodadas : 1;
 // Multiplicador do caminho: proporcional ao tamanho do caminho do jogador. teto: o teto da nota.

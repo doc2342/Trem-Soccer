@@ -2,7 +2,7 @@
 // Uso: node ferramentas/teste_no_teto.mjs
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
-import { chegouAoTeto, treinar, tetoDaNota, folgaDoTeto } from "../src/treino.js";
+import { chegouAoTeto, noLimite, treinar, tetoDaNota, folgaDoTeto } from "../src/treino.js";
 import { notaDeTeto } from "../src/modelo.js";
 import { gerarJogador } from "../src/gerador.js";
 import { criarRng } from "../src/rng.js";
@@ -25,6 +25,9 @@ assert.ok(subiram > 0 && desceram >= subiram, `subiram ${subiram}, desceram ${de
 assert.ok(notaDeTeto(k) <= Math.max(limite, notaAntes) + 1e-9, "a nota não cresce no teto");
 // depois dos 30 o treino para pela idade, não pelo teto; sem talento (telas), ninguém é marcado
 assert.equal(chegouAoTeto({ ...cheio, idade: 31 }, tal), false);
+assert.equal(noLimite({ ...cheio, idade: 31 }, tal), true); // passou dos 30: não treina, mas a marca fica (Orides, 25/12)
+assert.equal(noLimite(j, tal), false);
+assert.equal(noLimite(cheio, null), false);
 assert.equal(chegouAoTeto(cheio, null), false);
 // "manter o perfil" (177): no teto não treina; abaixo do teto treina normal
 assert.equal(treinar({ ...cheio, treino: { p: "meia", c: [], m: true } }, { tal }), null);
