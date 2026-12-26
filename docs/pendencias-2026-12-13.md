@@ -94,7 +94,7 @@ Conclusão: o time que fica mais com a bola se machuca mais (pressão +44%, retr
 Feito (site + função rodada): "sim" do limite também depois dos 30; teto exato para quem está no limite; Guia com os 5 atributos por posição; finanças em Salários, Luvas, Comissão técnica e Relatórios de olheiro; texto de quem fica fora da base; "Salvar" da base não acendia ao tirar um reserva automático; manutenção da loja (5%, não 20%) na tela de Estruturas.
 
 Regra, a decidir pelo dono (para a virada):
-- Prevenção de lesão por nível do departamento médico (proposta: 3% por nível, 15% no nível 5, somando com o preparador).
+- Prevenção de lesão por nível do departamento médico: APROVADA em 25/12 (3% por nível, soma com o preparador). Código pronto com trava: só vale da temporada 2 em diante; colar a rodada até a virada.
 - Peneira: liberar na rodada 1 ou duas por temporada.
 - Base em dias próprios: já decidido, começa na temporada 2 (SQL 198).
 

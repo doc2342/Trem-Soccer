@@ -711,7 +711,7 @@ async function jogar() {
   const minhaForca = V.esc11.reduce((s, x) => s + notaNaPosicao(x.j, x.pos), 0) / 11;
   const t = taticaDoAmistoso(adv, online ? online.observada : null, { mandante: !casa, forcaAdversario: minhaForca, perfil: online ? online.perfil : null });
   // o preparador de prevenção vale no amistoso como no jogo oficial
-  const prevencao = clubeOnline ? saudeDoClube(await B.treinadoresDoClube(clubeOnline.id)).prevencao : 0;
+  const prevencao = clubeOnline ? saudeDoClube(await B.treinadoresDoClube(clubeOnline.id), clubeOnline, temporadaDaLiga).prevencao : 0;
   const meu = prepararTime({ nome: nomeMeu, escalacao: V.esc11, banco: E.banco.map(jogDe), instrucoes: instrucoesParaOMotor(), mandante: casa, prevencao });
   const bot = prepararTime({ nome: nomeAdv, escalacao: t.escalacao, banco: t.banco, instrucoes: t.instrucoes, mandante: !casa });
   const n = +(ler("mo_partidas") || 0) + 1; guardar("mo_partidas", n);

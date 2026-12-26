@@ -236,7 +236,7 @@
 <script type="module">
 import { criarRng } from "./src/rng.js";
 import { ATRIBUTOS, IDX, atributosDe, pesosDe, POSICOES, LISTA_POSICOES, notaNaPosicao, notaBruta, peNaPosicao, textoDoPe } from "./src/modelo.js";
-import { experienciaDe, nivelDoAnalista, FUNCOES_DE_SAUDE, saudeDoClube, reducaoDeLesao, reducaoDoMedico, atendidosPeloMedico, ganhoDeForma, atendidosNaForma, corteDoPsicologo } from "./src/saude.js";
+import { experienciaDe, nivelDoAnalista, FUNCOES_DE_SAUDE, saudeDoClube, reducaoDeLesao, prevencaoDoDepartamento, reducaoDoMedico, atendidosPeloMedico, ganhoDeForma, atendidosNaForma, corteDoPsicologo } from "./src/saude.js";
 import { CONFIG_BASE, faixaDeJovens, LIMITE_DE_CONTRATADOS, LIMITE_DE_JUVENIS } from "./src/base.js";
 import { CONFIG_MERCADO_BOTS } from "./src/mercadobots.js";
 const prazoEmTexto = h => h >= 48 ? Math.round(h / 24) + " dias" : h >= 1 ? Math.round(h) + " horas" : Math.round(h * 60) + " minutos";
@@ -721,7 +721,9 @@ async function telaClube(liga, clube) {
   // comissão técnica: treinadores (T2) e profissionais de saúde (T3). Nula: ainda não ligada (treino a 100%, sem médico).
   const IDADE_DE_APOSENTAR_DA_COMISSAO = 65; // 65_aposentadoria_da_comissao.sql: na virada todos envelhecem um ano e quem chega aos 65 se aposenta
   const comissao = comissaoToda && comissaoToda.filter(t => (t.funcao || "treinador") === "treinador"), equipeDeSaude = (comissaoToda || []).filter(t => t.funcao && t.funcao !== "treinador");
-  const saude = saudeDoClube(equipeDeSaude, clube);
+  const saude = saudeDoClube(equipeDeSaude, clube, liga.temporada);
+  // prevenção do departamento médico na próxima temporada também aparece, com o aviso (vale da temporada 2 em diante)
+  const prevencaoMedica = n => `${Math.round(prevencaoDoDepartamento(n, Math.max(2, liga.temporada)) * 100)}% menos lesões${liga.temporada < 2 ? " (na próxima temporada)" : ""}`;
   const adultos = elenco.filter(j => j.idade > CONFIG_TREINO.idadeSemContar).length; // os que contam no limite de 35 do elenco e nos 7 por treinador
   const areasDoTreino = qualidadeDoTreino(comissao, adultos);
   // para mostrar quanto o geral soma em cada área: o mesmo treinador "sem área" (físico e tática somam a skill de todos, em qualquer área)
@@ -2411,7 +2413,7 @@ async function telaClube(liga, clube) {
     if (caixa == null || clube.ct_nivel == null) return `<div class="card mut">As estruturas aparecem aqui quando o caixa da liga for ligado pelo administrador.</div>`;
     const pct = v => Math.round(v * 100) + "%", fx = ([a, b]) => a === b ? String(a) : `${a} a ${b}`, mil = v => v.toLocaleString("pt-BR");
     const efeito = (k, n) => k === "ct" ? `treino a ${pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * n)}`
-      : k === "medico" ? `médico cuida de ${atendidosPeloMedico(n)} ao mesmo tempo`
+      : k === "medico" ? `médico cuida de ${atendidosPeloMedico(n)} ao mesmo tempo, ${prevencaoMedica(n)}`
       : k === "fisio" ? `preparador de forma atende ${atendidosNaForma(n)} por rodada`
       : k === "base" ? `${fx(faixaDeJovens(n, "promocao"))} jovens na virada, ${fx(faixaDeJovens(n, "peneira"))} na peneira`
       : k === "loja" ? (n ? `vende ${dinheiro(receitaDaLoja(n))} por rodada de liga` : "sem loja")
@@ -2442,7 +2444,7 @@ async function telaClube(liga, clube) {
   // visual novo: faixa com a obra de estrutura (o estádio tem canteiro próprio), uma linha por estrutura (hoje → próximo nível → ação) e a comissão que trabalha nelas
   const estruturasNova = ({ mil, fx, pct, manut, nomeObra, reforma, total, maxTotal }) => {
     const efeito = (k, n) => k === "ct" ? [pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * n), "do treino normal"]
-      : k === "medico" ? [String(atendidosPeloMedico(n)), "lesionados tratados juntos"]
+      : k === "medico" ? [String(atendidosPeloMedico(n)), `lesionados tratados juntos · ${prevencaoMedica(n)}`]
       : k === "fisio" ? [String(atendidosNaForma(n)), "atendidos na forma por rodada"]
       : k === "base" ? [fx(faixaDeJovens(n, "promocao")), `jovens na virada · ${fx(faixaDeJovens(n, "peneira"))} na peneira`]
       : k === "loja" ? [n ? dinheiro(receitaDaLoja(n)) : "—", n ? `por rodada de liga · manutenção ${dinheiro(manutencaoDaLoja(n))} por temporada` : "sem loja: construa para vender camisas"]
@@ -2693,7 +2695,7 @@ async function telaClube(liga, clube) {
     const pct = v => Math.round(v * 100) + "%";
     const efeito = {
       ct: [`Treino rendendo <b>${pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * n)}</b> do normal`, prox <= 5 ? `${pct(CONFIG_TREINO.ct[0] + CONFIG_TREINO.ct[1] * prox)}` : null, `Treinadores: <b>${comissao ? comissao.length : 0}</b> (em Treinamento).`],
-      medico: [`O médico cuida de <b>${atendidosPeloMedico(n)}</b> ${atendidosPeloMedico(n) === 1 ? "lesionado" : "lesionados"} ao mesmo tempo`, prox <= 5 ? `${atendidosPeloMedico(prox)} ao mesmo tempo` : null, ""],
+      medico: [`O médico cuida de <b>${atendidosPeloMedico(n)}</b> ${atendidosPeloMedico(n) === 1 ? "lesionado" : "lesionados"} ao mesmo tempo`, prox <= 5 ? `${atendidosPeloMedico(prox)} ao mesmo tempo e ${prevencaoMedica(prox)}` : null, `Prevenção do departamento: <b>${prevencaoMedica(n)}</b>, somando com o preparador de prevenção.`],
       fisio: [`O preparador de forma atende <b>${atendidosNaForma(n)}</b> jogadores por rodada`, prox <= 5 ? `${atendidosNaForma(prox)} jogadores` : null, ""],
       loja: [n ? `A loja vende cerca de <b>${dinheiro(receitaDaLoja(n))}</b> por rodada de liga, em casa ou fora` : "O clube ainda não tem loja", prox <= 5 ? `${dinheiro(receitaDaLoja(prox))} por rodada` : null, `Vende pela torcida, pelo humor dela e pelo prestígio do clube. Manutenção: 5% do que a loja custou, por temporada.`],
       base: [`Jovens que sobem da base na virada: <b>${fx(faixaDeJovens(n, "promocao"))}</b>; na peneira: <b>${fx(faixaDeJovens(n, "peneira"))}</b>`, prox <= 5 ? `${fx(faixaDeJovens(prox, "promocao"))} na virada e ${fx(faixaDeJovens(prox, "peneira"))} na peneira` : null, ""],

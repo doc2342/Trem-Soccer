@@ -6,6 +6,7 @@
 // Módulo puro: usado pelo motor, pela função do servidor e pelas páginas.
 export const CONFIG_SAUDE = {
   prevencao: [0.10, 0.30], // reduz a chance de lesão de 10% (skill 1) a 40% (skill 50)
+  prevencaoPorNivel: 0.03, prevencaoPorNivelDesde: 2, // cada nível do departamento médico tira mais 3 pontos da chance de lesão, com ou sem o preparador (dono, 25/12; vale da temporada 2 em diante)
   medico: 0.01,            // a skill do médico é o corte na duração da lesão: skill 50, metade do tempo (mínimo de 1 jogo fora)
   atendidos: [1, 1],       // o médico cuida de 1 lesionado ao mesmo tempo, mais 1 por nível do departamento médico
   efeitoDaForma: 0.06, efeitoDaMoral: 0.03,
@@ -28,17 +29,19 @@ export const nivelDoAnalista = skill => !skill ? 1 : skill < 25 ? 2 : 3;
 export const FUNCOES_DE_SAUDE = { medico: "Médico", prevencao: "Preparador de prevenção", forma: "Preparador de forma", psicologo: "Psicólogo" };
 const escala = ([base, extra], skill) => skill ? base + extra * Math.min(50, skill) / 50 : 0;
 export const reducaoDeLesao = skill => escala(CONFIG_SAUDE.prevencao, skill);
+// o que o departamento médico reduz sozinho na chance de lesão: 3% por nível, a partir da temporada 2; soma com o preparador (no máximo 40% + 15%)
+export const prevencaoDoDepartamento = (nivel, temporada) => temporada >= CONFIG_SAUDE.prevencaoPorNivelDesde ? CONFIG_SAUDE.prevencaoPorNivel * (nivel || 0) : 0;
 export const reducaoDoMedico = skill => CONFIG_SAUDE.medico * Math.min(50, skill || 0);
 export const atendidosPeloMedico = nivel => CONFIG_SAUDE.atendidos[0] + CONFIG_SAUDE.atendidos[1] * (nivel || 0);
 export const ganhoDeForma = skill => escala(CONFIG_SAUDE.preparador, skill);
 export const atendidosNaForma = nivel => CONFIG_SAUDE.atendidosNaForma[0] + CONFIG_SAUDE.atendidosNaForma[1] * (nivel || 0);
 export const corteDoPsicologo = skill => escala(CONFIG_SAUDE.psicologo, skill);
 // equipe: funcionários contratados do clube ([{ funcao, skill }]); clube: { medico_nivel, fisio_nivel }.
-export function saudeDoClube(equipe, clube) {
+export function saudeDoClube(equipe, clube, temporada = 0) {
   const de = f => (equipe || []).filter(x => x.funcao === f).reduce((m, x) => Math.max(m, x.skill || 0), 0);
   const medico = de("medico"), forma = de("forma");
   return {
-    prevencao: reducaoDeLesao(de("prevencao")),
+    prevencao: reducaoDeLesao(de("prevencao")) + prevencaoDoDepartamento(clube && clube.medico_nivel, temporada),
     medico: medico ? { reducao: reducaoDoMedico(medico), vagas: atendidosPeloMedico(clube && clube.medico_nivel) } : null,
     forma: forma ? { ganho: ganhoDeForma(forma), vagas: atendidosNaForma(clube && clube.fisio_nivel) } : null,
     psicologo: corteDoPsicologo(de("psicologo")),
