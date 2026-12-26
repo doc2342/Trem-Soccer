@@ -33,7 +33,7 @@ import { ligaAtual, valoresDaDivisao, FASES_DA_COPA, PREMIOS_DA_COPA, PREMIOS_DA
 import { dinheiro, TETO_DE_FOLHA, MULTIPLO_DA_CLAUSULA, MAXIMO_INDIVIDUAL, PESO_DO_FORMADO, FAIXAS_DO_IMPOSTO, LIMITE_DA_DIVIDA, RODADAS_DE_PRAZO, VENDAS_PELO_AGENTE, lugaresDoEstadio } from "./src/economia.js";
 import { PREMIOS } from "./src/virada.js";
 import { DIAS_PARA_BOT, AMARELOS_PARA_SUSPENSAO, COPA, DESCENSO_DA_PRIMEIRA } from "./src/rodada.js";
-import { CONFIG_BASE, LIMITE_DE_CONTRATADOS, LIMITE_DE_JUVENIS } from "./src/base.js";
+import { CONFIG_BASE, rodadaDaPeneira, LIMITE_DE_CONTRATADOS, LIMITE_DE_JUVENIS } from "./src/base.js";
 import { CONFIG_DIRETORIA } from "./src/diretoria.js";
 import { CONFIG_LIGA_DE_BASE } from "./src/ligabase.js";
 import { ATRIBUTOS, POSICOES, PESOS_T1 } from "./src/modelo.js";
@@ -187,7 +187,7 @@ const secoes = [
   <p>A base entrega jovens de ${CONFIG_BASE.idade[0]} a ${CONFIG_BASE.idade[1]} anos duas vezes por temporada; eles chegam fracos (nota entre ${CONFIG_BASE.nota[3]} e ${CONFIG_BASE.nota[4]}) e valem pelo teto.</p>
   ${tabela(["Nível da base", "Jovens na virada", "Jovens na peneira"], CONFIG_BASE.promocao.map(([a, b], n) => [n, a === b ? a : `${a} a ${b}`, (([c, d]) => !d ? "nenhum" : c === d ? c : `${c} a ${d}`)(CONFIG_BASE.peneira[n])]))}
   <ul>
-    <li>A peneira é um botão em Base, uma vez por temporada, liberado depois da rodada ${CONFIG_BASE.rodadaDaPeneira}.</li>
+    <li>A peneira é um botão em Base, uma vez por temporada, liberado depois da rodada ${rodadaDaPeneira(1)} na temporada 1 e, da temporada 2 em diante, desde o começo da temporada.</li>
     <li>Base de nível mais alto traz gente mais pronta: a nota de chegada fica perto de 15 mais 1,5 por nível. O talento não depende da base. A cada temporada a liga revela uns poucos talentos raros, sorteados entre os clubes; base melhor dá mais chance.</li>
     <li>O jovem chega como juvenil: sem contrato nem salário. Treina, joga a base, mas não joga partida oficial e não sai pela multa. A partir dos 18 anos pode ser vendido por proposta aceita, só com a janela aberta (nunca em acordo); a faixa de valor é calculada sobre o salário de mercado dele, e ele chega ao comprador profissional, com o contrato da proposta. Para usá-lo, profissionalize-o na ficha dele (contrato de 1 a 3 temporadas pelo salário de mercado). Quem chegar à virada com ${CONFIG_BASE.idadeDeJuvenil} anos ainda juvenil fica livre.</li>
     <li>O elenco comporta ${LIMITE_DE_CONTRATADOS} jogadores com contrato e ${LIMITE_DE_JUVENIS} juvenis.</li>

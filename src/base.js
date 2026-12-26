@@ -1,4 +1,4 @@
-// Base: os jovens que o clube revela. Chegam na virada da temporada (promoção) e numa peneira a partir da rodada 9.
+// Base: os jovens que o clube revela. Chegam na virada da temporada (promoção) e numa peneira (rodadaDaPeneira).
 // O nível da base dá quantidade e nota de chegada (15 + 1,5 por nível); o talento não depende dele. Os talentos raros vêm da safra (virada.js).
 // Módulo puro: usado pela virada (página do administrador) e pela função "mercado" do servidor (peneira).
 import { limitar } from "./rng.js";
@@ -8,8 +8,7 @@ import { salarioDeMercado } from "./economia.js";
 
 export const CONFIG_BASE = {
   promocao: [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4]], // por nível da base (0 a 5): mínimo e máximo de jovens na virada
-  peneira: [[0, 0], [0, 1], [0, 1], [0, 2], [1, 2], [1, 3]],  // idem, na peneira do meio da temporada
-  rodadaDaPeneira: 9,
+  peneira: [[0, 0], [0, 1], [0, 1], [0, 2], [1, 2], [1, 3]],  // idem, na peneira
   nota: [15, 1.5, 1.5, 13, 25], // nota de chegada: 15 + 1,5 por nível, com desvio de 1,5, entre 13 e 25
   idade: [16, 18], contrato: 3,
   idadeDeJuvenil: 21,           // juvenil que chega à virada com esta idade sem contrato fica livre; o formado no clube fica protegido até ela
@@ -21,6 +20,8 @@ export const LIMITE_DE_CONTRATADOS = 30;
 export const LIMITE_DE_JUVENIS = 25;
 // posições sorteadas para os jovens: mais gente de linha do que goleiro
 const POSICOES_DA_BASE = ["GK", "DC", "DC", "DR", "DL", "DMC", "MC", "MC", "MR", "ML", "AMC", "AMR", "AML", "FC", "SC", "RW", "LW"];
+// rodadas completas para a peneira liberar: 9 até a temporada 1; depois, desde o começo (199_peneira_desde_a_rodada_1.sql)
+export const rodadaDaPeneira = temporada => temporada >= 2 ? 0 : 9;
 export const faixaDeJovens = (nivel, momento) => CONFIG_BASE[momento === "peneira" ? "peneira" : "promocao"][limitar(nivel || 0, 0, 5)];
 
 // Devolve os jovens prontos para gravar: { nome, pais, idade, pos, fam, at, tal, salario, salario_mercado, contrato_ate, protegido_ate }.

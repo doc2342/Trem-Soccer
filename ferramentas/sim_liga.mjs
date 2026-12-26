@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { criarRng } from "../src/rng.js";
 import { notaBruta, melhorPosicao, talentoMinimo, PAISES } from "../src/modelo.js";
 import { gerarElenco, gerarJogador, TALENTO_COMUM, PERFIS } from "../src/gerador.js";
-import { jovensDaBase, CONFIG_BASE, juvenisDoReinicio } from "../src/base.js";
+import { jovensDaBase, CONFIG_BASE, rodadaDaPeneira, juvenisDoReinicio } from "../src/base.js";
 import { CONFIG_TREINO, treinar, ctDoClube, fatorDaTemporada } from "../src/treino.js";
 import { gerarTabela, classificacaoFinal, PREMIOS, PREMIOS_DE_FORA } from "../src/rodada.js";
 import { planejarVirada, divisaoDoGrupo, forcaDoOnze, GRUPOS_DA_B, CONFIG_SAFRA, SAFRA_DE_FORA, NOTA_DO_JOVEM_POR_DIVISAO,
@@ -130,8 +130,8 @@ function rodar(semente, temporadas) {
           for (const j of el) { const r = treinar(j, { tal: j.tal, ct: ctDoClube(c), jogou: jogam.has(j), areas, fator }); if (r) { j.at = r.at; j.pts = r.pts; } }
         }
       }
-      // peneira dos donos (juvenis do meio da temporada)
-      if (rodada === CONFIG_BASE.rodadaDaPeneira) for (const c of clubes.filter(c => c.dono))
+      // peneira dos donos (rodada 9 até a T1, rodada 1 depois)
+      if (rodada === Math.max(1, rodadaDaPeneira(t))) for (const c of clubes.filter(c => c.dono))
         for (const j of jovensDaBase(rng, { nivel: c.base_nivel, momento: "peneira", perfil: c.perfil, nomes, usados, temporada: t, juvenis: true })) registrar(c, daBase(j), { desde: t, formador: c.id });
     }
     // liga de base: os juvenis dos donos ganham uma fração de sessão por jogo

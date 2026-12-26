@@ -43,7 +43,7 @@ atributo, somando 100 como os do Xerife (conferir antes se essa regra reproduz o
 11. **[feito 15/12, SQL 198 — rodar no SQL Editor] Jogos da base em dias próprios.** Dono: dia seguinte ao jogo do profissional (ou o anterior se o
     seguinte tiver jogo), 8h, só a partir da próxima temporada, vale para Copinha e Lib. Juvenil. Falta depois: o rótulo "nas datas da Copa do Brasil"
     da Copinha fica impreciso na próxima temporada (vira "um dia antes ou depois").
-12. **Peneira: duas por temporada ou liberar mais cedo** (hoje libera depois da rodada 9). Dono: "precisamos discutir mais tarde".
+12. **Peneira: duas por temporada ou liberar mais cedo** (hoje libera depois da rodada 9). DECIDIDO em 26/12, ver o fim do arquivo.
 13. **"COPINHA" ainda mal posicionado** segundo o amigo (só a rolagem foi resolvida). Conferir na página real logado: na página de teste o nome
     ficou acima da chave, sem encostar em caixa.
 
@@ -95,7 +95,7 @@ Feito (site + função rodada): "sim" do limite também depois dos 30; teto exat
 
 Regra, a decidir pelo dono (para a virada):
 - Prevenção de lesão por nível do departamento médico: APROVADA em 25/12 (3% por nível, soma com o preparador). Código pronto com trava: só vale da temporada 2 em diante; colar a rodada até a virada.
-- Peneira: liberar na rodada 1 ou duas por temporada.
+- Peneira: DECIDIDO em 26/12: uma por temporada, liberada desde a rodada 1, da temporada 2 em diante (SQL 199; aviso na Central enquanto não for feita).
 - Base em dias próprios: já decidido, começa na temporada 2 (SQL 198).
 
 Loja do bnetto (torcida 23,4 mil, 22 rodadas): cada nível se paga em 0,4 / 1,1 / 2,3 / 3,9 / 7,5 temporadas; a manutenção do nível 4 é ~8,5 mil por rodada, não 34 mil.
